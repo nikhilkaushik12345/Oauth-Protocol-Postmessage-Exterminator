@@ -1,0 +1,35 @@
+# Custom Semgrep rules for postMessage cross-check (Phase 10).
+# These are intentionally narrow: they reproduce the two checks our analyser
+# makes that a generic taint rule would also flag, so agreement/disagreement
+# can be read off directly. Run: semgrep --config semgrep/rules/postmessage.yml fixtures/
+rules:
+  - id: postmessage-wildcard-target-origin
+    languages: [javascript]
+    severity: WARNING
+    message: "postMessage called with wildcard targetOrigin '*' — any origin can receive the message"
+    pattern-either:
+      - pattern: $WIN.postMessage($MSG, "*")
+      - pattern: $WIN.postMessage($MSG, '*', ...)
+    metadata:
+      category: security
+      references:
+        - https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage
+  - id: postmessage-missing-origin-check-before-innerhtml
+    languages: [javascript]
+    severity: WARNING
+    message: "message listener writes event data to innerHTML with no event.origin check in the handler"
+    # Semgrep cannot express "no origin check anywhere in the handler" as a
+    # pure negative pattern, so this rule flags the sink pattern itself and
+    # the cross-check table records which flagged fixtures our analyser
+    # classifies as guarded vs unguarded. The rule is a locator, not a verdict.
+    patterns:
+      - pattern-inside: |
+          $WIN.addEventListener("message", function ($EVT) {
+            ...
+          })
+      - pattern-either:
+          - pattern: $EL.innerHTML = $EVT.data
+          - pattern: $EL.innerHTML = $EVT.data.$PROP
+    metadata:
+      category: security
+      note: "Locator rule: every hit must be checked against the analyser's validation-to-operation linking (guarded=true/false) before it counts as a finding."

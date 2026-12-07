@@ -1,0 +1,958 @@
+{
+  "fixtures": [
+    {
+      "file": "01-exact-origin.js",
+      "listeners": 1,
+      "notes": "exact guard, sink guarded",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "02-no-origin.js",
+      "listeners": 1,
+      "notes": "data only, innerHTML sink",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "03-allowlist.js",
+      "listeners": 1,
+      "notes": "allowlist includes",
+      "originStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "04-regex-anchored.js",
+      "listeners": 1,
+      "notes": "anchored regex",
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "05-regex-partial.js",
+      "listeners": 1,
+      "notes": "unanchored regex, still REGEX not EXACT",
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "06-hostname-only.js",
+      "listeners": 1,
+      "notes": "hostname only, not full origin",
+      "originStates": [
+        "HOSTNAME_ONLY_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "07-indirect-helper.js",
+      "listeners": 1,
+      "notes": "helper isTrustedOrigin",
+      "originStates": [
+        "INDIRECT_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "08-partial-startswith.js",
+      "listeners": 1,
+      "notes": "startsWith partial",
+      "originStates": [
+        "PARTIAL_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "09-aliased-listener.js",
+      "listeners": 1,
+      "notes": "separate callback ref",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "10-wrapper.js",
+      "listeners": 1,
+      "notes": "wrapper call-site resolves handleAuth in Phase 2 (was UNKNOWN in v1); ground truth corrected",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "11-class-method.js",
+      "listeners": 1,
+      "notes": "class method",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "12-callback-success-error.js",
+      "listeners": 0,
+      "notes": "OAuth callback success+error senders to opener",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "senders": 2
+    },
+    {
+      "file": "13-minified.js",
+      "listeners": 1,
+      "notes": "minified, must still parse",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "14-unresolved-callback.js",
+      "listeners": 1,
+      "notes": "undefined callback - UNKNOWN, never guess",
+      "originStates": [
+        "UNKNOWN"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "15-false-positive-origin-after-sink.js",
+      "listeners": 1,
+      "notes": "validation exists but sink runs before it - origin state EXACT, operation unguarded",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "16-false-positive-wrong-value.js",
+      "listeners": 1,
+      "notes": "checks data.origin, not event.origin",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "17-wildcard-sender.js",
+      "listeners": 0,
+      "notes": "wildcard targetOrigin",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "18-static-sender.js",
+      "listeners": 0,
+      "notes": "static sender to parent",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "19-event-source-check.js",
+      "listeners": 1,
+      "notes": "source + origin checks",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "20-conditional-async.js",
+      "listeners": 1,
+      "notes": "conditional registration",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "21-bound-listener.js",
+      "listeners": 1,
+      "notes": "bound class method",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "project": "22-cross-module-helper",
+      "listeners": 1,
+      "notes": "cross-file helper isTrustedOrigin resolves INDIRECT",
+      "originStates": [
+        "INDIRECT_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "project": "23-cross-module-allowlist",
+      "listeners": 1,
+      "notes": "allowlist imported from config module",
+      "originStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "project": "24-sender-receiver-pair",
+      "listeners": 1,
+      "notes": "sender + receiver in same project, shared static origin",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1,
+      "expectedCorrelations": 1
+    },
+    {
+      "file": "25-dynamic-regex.js",
+      "listeners": 1,
+      "notes": "dynamic RegExp built from string concat",
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "26-regex-from-config.js",
+      "listeners": 1,
+      "notes": "regex pattern from config string constant",
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "27-callback-params.js",
+      "listeners": 0,
+      "notes": "callback page code/error/state, success+error senders",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "senders": 2,
+      "expectedCallbackPaths": [
+        "success",
+        "error",
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "28-callback-cancel.js",
+      "listeners": 0,
+      "notes": "cancellation path access_denied",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1,
+      "expectedCallbackPaths": [
+        "cancellation"
+      ]
+    },
+    {
+      "file": "29-async-listener.js",
+      "listeners": 1,
+      "notes": "async callback, fetch + postMessage guarded",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "30-promise-chain.js",
+      "listeners": 1,
+      "notes": "Promise.then sink after early-return guard",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "31-aliased-sender.js",
+      "listeners": 0,
+      "notes": "aliased postMessage pm = window.parent.postMessage",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "32-wrapper-callsite.js",
+      "listeners": 1,
+      "notes": "wrapper call-site resolves handler, no double count",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "33-bracket-notation.js",
+      "listeners": 1,
+      "notes": "window['addEventListener'] bracket notation",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "project": "34-sourcemap-valid",
+      "listeners": 2,
+      "notes": "minified + original both analysed; mapping tested separately in sourcemap tests",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "senders": 2
+    },
+    {
+      "file": "35-sourcemap-broken.js",
+      "listeners": 1,
+      "notes": "broken map reference; analysis uses generated location, never fabricated",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "36-dynamic-eval.js",
+      "listeners": 0,
+      "notes": "listener inside eval string: static cannot resolve, runtime-only case",
+      "originStates": [],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "37-wrong-origin-value.js",
+      "listeners": 1,
+      "notes": "checks window.location.origin, not event.origin",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "38-regex-subdomain-trap.js",
+      "listeners": 1,
+      "notes": "unanchored regex matches subdomain; REGEX not EXACT",
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "39-allowlist-async.js",
+      "listeners": 1,
+      "notes": "allowlist + async callback",
+      "originStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "40-dataflow-helper.js",
+      "listeners": 1,
+      "notes": "event.data passed to helper that fetches; helper-call dataflow",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "41-frame-sender.js",
+      "listeners": 0,
+      "notes": "iframe contentWindow sender",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "42-two-listeners.js",
+      "listeners": 2,
+      "notes": "two listeners, one exact one no-origin",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "43-multi-hop-dataflow.js",
+      "listeners": 1,
+      "notes": "multi-hop dataflow, 2 helper hops to fetch",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "44-try-catch-guard.js",
+      "listeners": 1,
+      "notes": "try/catch origin guard",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "45-else-branch.js",
+      "listeners": 1,
+      "notes": "else branch is unguarded",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "46-switch-origin.js",
+      "listeners": 1,
+      "notes": "switch is not a resolved validation \u2014 gap, recorded honestly",
+      "originStates": [
+        "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "47-ternary-guard.js",
+      "listeners": 1,
+      "notes": "ternary origin check",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "48-nested-guards.js",
+      "listeners": 1,
+      "notes": "nested origin + type guards",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "49-throw-guard.js",
+      "listeners": 1,
+      "notes": "throw guard",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "50-async-await.js",
+      "listeners": 1,
+      "notes": "async listener with await",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "51-promise-then.js",
+      "listeners": 1,
+      "notes": "promise.then continuation",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "52-destructured-origin.js",
+      "listeners": 1,
+      "notes": "destructured origin/data",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "53-aliased-origin.js",
+      "listeners": 1,
+      "notes": "aliased origin variable",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "54-hostname-plus-exact.js",
+      "listeners": 1,
+      "notes": "hostname + exact, exact wins",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "55-regex-flag.js",
+      "listeners": 1,
+      "notes": "anchored regex with flag",
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "56-regex-template.js",
+      "listeners": 1,
+      "notes": "regex from template literal",
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "57-set-has-gap.js",
+      "listeners": 1,
+      "notes": "Set.has not resolved \u2014 recorded gap, not guessed",
+      "originStates": [
+        "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "58-allowlist-indexof.js",
+      "listeners": 1,
+      "notes": "allowlist via indexOf",
+      "originStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "59-indirect-two-hop.js",
+      "listeners": 1,
+      "notes": "two-hop indirect helper",
+      "originStates": [
+        "INDIRECT_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "60-indirect-negated.js",
+      "listeners": 1,
+      "notes": "indirect helper, negated guard",
+      "originStates": [
+        "INDIRECT_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "61-callback-state-mismatch.js",
+      "listeners": 0,
+      "notes": "callback state mismatch + success",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "senders": 2,
+      "expectedCallbackPaths": [
+        "success",
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "62-callback-error-desc.js",
+      "listeners": 0,
+      "notes": "callback error_description",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1,
+      "expectedCallbackPaths": [
+        "error"
+      ]
+    },
+    {
+      "file": "63-callback-popup-close.js",
+      "listeners": 0,
+      "notes": "callback popup close",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1,
+      "expectedCallbackPaths": [
+        "success"
+      ]
+    },
+    {
+      "file": "64-callback-null-opener.js",
+      "listeners": 0,
+      "notes": "callback null-opener guard",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "65-callback-session-storage.js",
+      "listeners": 0,
+      "notes": "callback sessionStorage + notify",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "66-callback-frame.js",
+      "listeners": 0,
+      "notes": "callback frame parent notify",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1,
+      "expectedCallbackPaths": [
+        "success"
+      ]
+    },
+    {
+      "file": "67-callback-hash.js",
+      "listeners": 0,
+      "notes": "callback hash fragment code",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1,
+      "expectedCallbackPaths": [
+        "success"
+      ]
+    },
+    {
+      "file": "68-wildcard-no-check.js",
+      "listeners": 1,
+      "notes": "no origin check + wildcard sender",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "69-const-target-origin.js",
+      "listeners": 0,
+      "notes": "const targetOrigin is DYNAMIC \u2014 not guessed as static",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "DYNAMIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "70-frame-by-id.js",
+      "listeners": 0,
+      "notes": "frame sender by id",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "71-two-senders.js",
+      "listeners": 0,
+      "notes": "static + wildcard senders",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC",
+        "WILDCARD"
+      ],
+      "senders": 2
+    },
+    {
+      "file": "72-self-removing-listener.js",
+      "listeners": 1,
+      "notes": "self-removing listener",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "73-source-plus-origin.js",
+      "listeners": 1,
+      "notes": "source + origin checks",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "74-url-object-origin.js",
+      "listeners": 1,
+      "notes": "URL object origin comparison",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "75-endswith-trap.js",
+      "listeners": 1,
+      "notes": "endsWith is hostname-style",
+      "originStates": [
+        "HOSTNAME_ONLY_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "76-origin-indexof-gap.js",
+      "listeners": 1,
+      "notes": "origin.indexOf(full URL) is a partial check \u2014 analyser classifies PARTIAL, correctly",
+      "originStates": [
+        "PARTIAL_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "77-dynamic-target-origin.js",
+      "listeners": 0,
+      "notes": "dynamic targetOrigin variable",
+      "originStates": [],
+      "senderTargetOrigins": [
+        "DYNAMIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "78-onmessage-assignment.js",
+      "listeners": 1,
+      "notes": "onmessage assignment",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "79-class-constructor-listener.js",
+      "listeners": 1,
+      "notes": "bound class method in constructor",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "81-regex-match.js",
+      "listeners": 1,
+      "notes": "regex via .match",
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "82-allowlist-two-fetch.js",
+      "listeners": 1,
+      "notes": "two-origin allowlist, fetch sink",
+      "originStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "project": "80-cross-file-dataflow",
+      "listeners": 1,
+      "notes": "cross-file multi-hop dataflow event.data -> step1 -> step2 -> fetch",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    }
+  ],
+  "notes": "All fixtures are synthetic. No real tokens, codes, or credentials. Expected values are ground truth for the benchmark runner.",
+  "version": "3.0.0"
+}

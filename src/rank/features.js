@@ -1,0 +1,56 @@
+'use strict';
+// Phase 2 — neural/ranking layer, feature extraction (local-first, zero-spend).
+// Features are deterministic AST facts, never model guesses. The ranking
+// layer ranks hypotheses and retrieves similar cases; it never decides a
+// fact, location, or finding. Deterministic analysis stays the authority.
+const FEATURE_NAMES = [
+  'originRead', 'sourceRead', 'dataRead',
+  'hasExact', 'hasAllowlist', 'hasRegex', 'regexAnchored', 'hasHostname',
+  'hasIndirect', 'hasPartial', 'hasUrlComponent',
+  'sinkPresent', 'guardedSink', 'unguardedSink',
+  'conditional', 'asyncCtx', 'wrapper', 'bound', 'classMethod',
+  'minified', 'dataflowHelper', 'callbackParams',
+];
+
+function featuresForListener({ listener, originAnalysis, dataflow, isMinified = false, callbackPage = null }) {
+  const reads = new Set((listener.reads || []).map((r) => r.prop));
+  const vals = new Set((originAnalysis.validations || []).map((v) => v.kind));
+  const ops = originAnalysis.operations || [];
+  const f = {};
+  f.originRead = reads.has('origin') ? 1 : 0;
+  f.sourceRead = reads.has('source') ? 1 : 0;
+  f.dataRead = reads.has('data') ? 1 : 0;
+  f.hasExact = vals.has('EXACT_ORIGIN_VALIDATION') ? 1 : 0;
+  f.hasAllowlist = vals.has('ALLOWLIST_VALIDATION') ? 1 : 0;
+  f.hasRegex = vals.has('REGEX_VALIDATION') ? 1 : 0;
+  f.regexAnchored = (originAnalysis.regexes || []).some((r) => r.anchored) ? 1 : 0;
+  f.hasHostname = vals.has('HOSTNAME_ONLY_VALIDATION') ? 1 : 0;
+  f.hasIndirect = vals.has('INDIRECT_VALIDATION') ? 1 : 0;
+  f.hasPartial = vals.has('PARTIAL_VALIDATION') ? 1 : 0;
+  f.hasUrlComponent = vals.has('URL_COMPONENT_VALIDATION') ? 1 : 0;
+  f.sinkPresent = ops.length > 0 ? 1 : 0;
+  f.guardedSink = ops.some((o) => o.validationLinked) ? 1 : 0;
+  f.unguardedSink = ops.some((o) => !o.validationLinked) ? 1 : 0;
+  f.conditional = listener.context && listener.context.conditional ? 1 : 0;
+  f.asyncCtx = listener.context && listener.context.async ? 1 : 0;
+  f.wrapper = listener.registration && typeof listener.registration.via === 'string' && listener.registration.via.startsWith('wrapper:') ? 1 : 0;
+  f.bound = listener.callback && listener.callback.kind === 'bound' ? 1 : 0;
+  f.classMethod = listener.callback && listener.callback.fnKind === 'class-method' ? 1 : 0;
+  f.minified = isMinified ? 1 : 0;
+  f.dataflowHelper = (dataflow && dataflow.chain || []).some((c) => c.kind === 'helper-call') ? 1 : 0;
+  f.callbackParams = callbackPage && callbackPage.isCallbackPage ? 1 : 0;
+  return f;
+}
+
+function toVector(features) {
+  return FEATURE_NAMES.map((n) => features[n] || 0);
+}
+
+function cosine(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+  if (!na || !nb) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+module.exports = { FEATURE_NAMES, featuresForListener, toVector, cosine };

@@ -1,0 +1,10 @@
+<!doctype html><html><body>
+<iframe id="child" src="/rt1-child.html" style="width:100px;height:100px"></iframe>
+<script>
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  if (event.data && event.data.type === 'child-ready') {
+    event.source.postMessage({ type: 'ack' }, event.origin);
+  }
+});
+</script></body></html>

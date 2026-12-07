@@ -1,0 +1,630 @@
+# PHASE REPORT — Phase 0 + Phase 1 (first working vertical slice)
+
+Date: 2026-12-06. Project: `~/workspace/oauth-postmessage-platform/`
+Scope: synthetic fixtures only. No live Gmail login, no real OAuth consent,
+no real codes/tokens/cookies, no unauthorized live-site testing.
+
+## 1. Phase and objective
+Phase 0 (repository discovery) + Phase 1 (evidence foundation) + first
+discovery slice (listeners, senders, origin/regex, benchmark lab).
+Objective: a runnable, tested, evidence-backed analyser for postMessage /
+OAuth browser communication — not a plan, not a mock.
+
+## 2. Files inspected
+- `~/workspace/mcp-oauth-automation/DESIGN_BRIEF.md` — earlier MCP OAuth
+  finder brief (DOM indexing, deterministic verification, consent gate,
+  redacted evidence, abstention over forced progress). Design only.
+- `~/workspace/mcp-oauth-automation/STACK_DECISION_2026-10-08.md` — DOM-first
+  + vision-fallback stack decision. Design only.
+- No existing platform codebase exists to extend. `mcp-oauth-automation/`
+  contains only those design docs plus `refs/`; no runnable code, package
+  manifest, tests, database, queue, or frontend. This is recorded honestly
+  here and in README.md — the project was therefore created fresh at
+  `~/workspace/oauth-postmessage-platform/`, and `mcp-oauth-automation/`
+  was not overwritten.
+
+## 3. Files created
+- `package.json`, `package-lock.json`, `.gitignore`, `README.md`, `PHASE_REPORT.md`
+- `src/redact.js`, `src/ids.js`, `src/evidence.js`, `src/parser.js`,
+  `src/discovery.js`, `src/origin.js`, `src/analyze.js`, `src/index.js`
+- `fixtures/` — 21 synthetic `.js` fixtures + `manifest.json` (ground truth)
+- `benchmark/run.js`, `benchmark/results.json`, `benchmark/baseline.json`
+- `tests/discovery.test.js` (8 tests)
+
+## 4. Architectural decisions
+- **Language/runtime: Node.js 24 + plain CommonJS, no framework, no database.**
+  Evidence is in-memory + JSON files in v1. A DB/queue is premature until
+  the analysis core is proven; the evidence model is designed to map to
+  one later.
+- **Parser: @babel/parser (installed version 8.1.5) + @babel/traverse.**
+  Chosen over Acorn because Babel handles JSX, TypeScript, decorators and
+  newer syntax in one parser — real OAuth callback pages are often
+  TS/React. Parse errors are recorded with `errorRecovery`, never silently
+  skipped. Minified detection: average line length / short-file heuristic,
+  recorded per file.
+- **Deterministic first, LLM/neural never as authority.** No LLM call is
+  made anywhere in v1 (no LLM call per file, no LLM call at all). A
+  neural/ranking layer, if added later, will rank hypotheses and hunt
+  counter-evidence only; facts, locations and findings stay deterministic.
+- **Stable IDs:** `kind:<scriptHash12>:<sha256(kind|name|structuralPath)12>`.
+  Not line number alone. Limitation: a change above an entity can change
+  its structural path; the script content-hash in the ID forces
+  invalidation on any file change, which is the safe direction.
+- **Evidence model:** entities (Script/Listener/Sender), evidence records
+  (category, entity IDs, location, method, STATIC/RUNTIME/INFERRED/REVIEWED,
+  resolution, role, analysis version, timestamp) and edges
+  (`VALIDATION_GUARDS_OPERATION` / `DATA_FLOWS_TO_OPERATION`) with
+  evidence IDs. Sender↔listener correlation across files is explicitly
+  NOT_ANALYZED in v1 — no correlation is invented.
+- **Redaction:** string literals ≥20 chars in snippets are replaced with
+  `<redacted:<hash12>>`; secret-like names are never persisted as values.
+- **Cache:** in-memory, key = content hash + analysis version
+  (`1.0.0`). Unchanged files are not re-parsed; changed content gets a
+  new key and is never served stale results.
+- **No safe/unsafe reduction.** Origin states are the 11-state vocabulary
+  from the master prompt, plus guard linkage per operation.
+
+## 5. Features implemented
+- Listener discovery: `addEventListener('message', …)` and `onmessage`
+  assignment; direct, arrow/anonymous, separate callback refs, aliases,
+  bound (`.bind`), wrapper/helper (recorded, callback unresolved),
+  class methods (incl. `this.`/instance suffix resolution), conditional
+  registration context. Callback resolution: EXACTLY_RESOLVED /
+  PARTIALLY_RESOLVED / UNKNOWN.
+- Listener inspection: `event.origin` / `event.source` / `event.data`
+  reads, including destructuring (`const {origin, data} = event`) and
+  param destructuring.
+- Sender discovery: `*.postMessage(data, targetOrigin)`; target window
+  classified parent / opener / top / frame / event-source / window /
+  variable-popup-or-window / unknown; targetOrigin STATIC / DYNAMIC /
+  WILDCARD / UNKNOWN.
+- Origin analysis: EXACT / ALLOWLIST / URL_COMPONENT / HOSTNAME_ONLY /
+  REGEX / INDIRECT (helper) / PARTIAL (`startsWith`) / ORIGIN_ACCESSED_
+  NO_VALIDATION / NO_ORIGIN_ACCESS / UNKNOWN, with hostname-derived
+  variables (`new URL(origin).hostname`) tracked separately so hostname
+  checks are never misreported as full-origin checks.
+- Regex analysis: literal + `new RegExp` + `.test` / `.match`; pattern,
+  flags, input meaning (origin/hostname/url/other), anchoring
+  (`^…$`), used-in-condition flag.
+- Validation-to-operation linking: sinks (postMessage, fetch, eval,
+  innerHTML, storage, window.open, document.write) are marked guarded
+  only if inside a validated branch or after an early-return guard.
+  Fixture 15 proves the distinction: validation exists, sink is
+  unguarded (`guarded=false`).
+- Dataflow (first cut): intra-callback tracing of `event.data` through
+  assignments to sinks; interprocedural across modules is NOT resolved
+  (recorded as a limitation, not claimed).
+- Benchmark lab + promotion rule: see §8.
+
+## 6. Database / API changes
+None — no database, no API in v1 (deliberate; see §4).
+
+## 7. Tests added
+`tests/discovery.test.js` — 8 tests:
+exact-origin guarded sink; no-origin-access; unresolved callback is
+UNKNOWN; wildcard sender; allowlist vs regex distinguished; parse errors
+recorded; cache hit/miss on identical/changed content; full benchmark
+(21/21, precision/recall 1.0) as a regression test.
+
+## 8. Commands actually run and results
+All run in `~/workspace/oauth-postmessage-platform/` on 2026-12-06.
+- `npm install --save @babel/parser @babel/traverse` — added 17 packages
+  in 16s. Installed versions: `@babel/parser 8.1.5`, `@babel/traverse 8.1.5`.
+- `node src/index.js analyze fixtures/01-exact-origin.js` — 1 listener
+  (EXACT_ORIGIN_VALIDATION, sink guarded=true), 1 sender (parent, STATIC).
+- `node src/index.js analyze fixtures/06-hostname-only.js` — HOSTNAME_ONLY_VALIDATION.
+- `node src/index.js analyze fixtures/10-wrapper.js` — listener UNKNOWN
+  (correct: callback is a wrapper parameter), 1 sender.
+- `node src/index.js analyze fixtures/12-callback-success-error.js` — 0 listeners, 2 senders (opener, STATIC, success + error paths).
+- `node src/index.js analyze fixtures/15-false-positive-origin-after-sink.js` — EXACT_ORIGIN_VALIDATION but operation `guarded=false`.
+- `node src/index.js analyze fixtures/16-false-positive-wrong-value.js` — NO_ORIGIN_ACCESS_OBSERVED (checks `event.data.origin`, not `event.origin`).
+- `node src/index.js benchmark` — **21/21 fixtures passed. Listener
+  precision=1.000 recall=1.000 (tp=18 fp=0 fn=0). Sender precision=1.000
+  recall=1.000 (tp=17 fp=0 fn=0). Origin classification accuracy=1.000.
+  Origin resolution rate=0.889 (16/18 resolved; the 2 UNKNOWN are the
+  wrapper and the undefined-callback fixtures, which are correct
+  abstentions). Promotion: NO_REGRESSION.** Runtime ~0.33s for the
+  full benchmark.
+- `npm test` — **8 tests passed, 0 failed** (duration ~0.39s).
+  Note: the first `npm test` run failed with `Cannot find module
+  '.../tests'` because `node --test tests/` is not accepted by Node 24
+  in this layout; the test script was fixed to
+  `node --test tests/discovery.test.js` and then passed. That failure
+  was a harness invocation error, not a product failure, and is recorded here.
+- `cp benchmark/results.json benchmark/baseline.json` — baseline recorded
+  for the promotion rule.
+
+## 9. Demonstration / sample output
+```
+$ node src/index.js benchmark
+Benchmark: 21/21 fixtures passed
+Listener  precision=1.000 recall=1.000 (tp=18 fp=0 fn=0)
+Sender    precision=1.000 recall=1.000 (tp=17 fp=0 fn=0)
+Origin classification accuracy=1.000  resolution rate=0.889
+Promotion: NO_REGRESSION
+```
+```
+$ node src/index.js analyze fixtures/01-exact-origin.js
+File: 01-exact-origin.js  hash=8c74f3659c1b  parseOk=true  minified=false
+Listeners: 1  Senders: 1
+  [listener] anonymous (EXACTLY_RESOLVED) reads=origin,data origin=EXACT_ORIGIN_VALIDATION
+    validation EXACT_ORIGIN_VALIDATION: event.origin !== 'https://app.example.com'
+    operation postMessage guarded=true
+  [sender] window.parent (parent) targetOrigin=STATIC ('https://app.example.com')
+```
+
+## 10. Integrations verified in this environment (no tools invented)
+- **@babel/parser + @babel/traverse 8.1.5** — installed via npm, verified
+  by the passing tests/benchmark above.
+- **Playwright / Chromium:** NOT installed as a project dependency.
+  Playwright browser binaries are cached in `~/.cache/ms-playwright`
+  (chromium-1248, chromium_headless_shell-1248, firefox-1555) from
+  earlier work, but there is no `chromium`/`google-chrome` binary on
+  PATH and no `playwright` package in this project. Runtime fixtures
+  are therefore NOT in v1; this is a gap for Phase 5, not a claimed
+  capability.
+- **Chrome DevTools MCP:** no DevTools MCP server, binary, or config
+  was found in this environment (`find` over `/opt/hatch` and the
+  workspace returned nothing). Its actual tools/schemas were NOT
+  inspected because none is installed here — recorded as a gap for
+  Phase 5; no tool name or capability is claimed.
+- **GitHub:** no repository was created (public or private). No repo
+  creation was requested in the task; creating one needs the user's
+  go-ahead. The project is a local folder ready to push.
+- **Cloud browser / live checks:** none in v1, by design (synthetic only).
+- **LLM / neural:** none called in v1 (see §4).
+
+## 11. Known limitations
+- Interprocedural dataflow across modules/files is not resolved; wrapper
+  callbacks passed as parameters are UNKNOWN (correct abstention, but
+  unresolved). Cross-file sender↔receiver correlation is NOT_ANALYZED.
+- Regex `usedInCondition` is derived from validation co-location, not
+  full control-flow proof; treat as first-cut.
+- Stable IDs can change if code above an entity changes (mitigated by
+  content-hash invalidation; see §4).
+- No runtime evidence, no source-map handling, no frontend, no DB/queue.
+- Benchmark is 21 synthetic fixtures — precision 1.0 is on that labelled
+  set only. It is NOT a claim of 1.0 precision on arbitrary real code.
+- No Antigravity / IDE integration exists: there is no direct control
+  channel from this environment to Antigravity. The honest integration
+  path is a shared Git repo + the benchmark/CI gate as referee.
+
+## 12. Remaining work
+Phase 2: script/module discovery, source-map handling, more listener
+forms (framework abstractions, `removeEventListener`), richer dataflow.
+Phase 3: deeper interprocedural origin tracing, dynamic-regex evaluation
+in a sandbox, validation-to-operation across functions.
+Phase 4: OAuth lifecycle reconstruction (callback pages, popup/opener
+graphs). Phase 5: runtime integration — install and inspect the real
+Chrome DevTools MCP tools first, then add Playwright runtime fixtures.
+Phase 6+: verification/review states, research orchestration, adaptive
+knowledge, frontend/reporting, neural ranking layer (hypothesis only).
+
+## 13. Risks / migration requirements
+None for v1: no existing data, APIs, or functionality were changed;
+`mcp-oauth-automation/` is untouched. The only new dependency is
+`@babel/parser` + `@babel/traverse` (MIT, maintained).
+
+## 14. Next recommended phase
+Phase 2 (discovery hardening) + Phase 5 spike (inspect real DevTools MCP
+tools, add one Playwright runtime fixture) — in that order, keeping the
+benchmark green after each change.
+
+======================================================================
+# PHASE 2 REPORT — Advanced discovery, runtime recorder, ranking layer,
+# continuous-improvement harness (2026-12-07)
+======================================================================
+
+## 1. Phase and objective
+Phase 2 (discovery hardening) + Phase 5 spike (runtime integration) +
+ranking layer + continuous-improvement harness. Objective: interprocedural
+analysis across modules, a Playwright runtime recorder that captures ALL
+postMessages on localhost test pages, a measured local ranking layer, and
+a harness that keeps making the platform stronger — all with the benchmark
+green after every change.
+
+## 2. Files inspected
+- All v1 files (src/*.js, fixtures/manifest.json, benchmark/run.js,
+  tests/discovery.test.js, PHASE_REPORT.md §1-14).
+- Environment: Node v24.22.1, npm 10.9.4, Chromium binaries cached in
+  ~/.cache/ms-playwright (chromium-1248, chromium_headless_shell-1248).
+
+## 3. Files created or modified
+Created:
+- src/modules.js — import/export graph, helper-validation kinds, config values, registration wrappers
+- src/project.js — analyzeProject(), cross-file correlation (evidence-backed only), data-helper map
+- src/callback.js — OAuth callback-page reconstruction (URLSearchParams, success/error/cancellation/state)
+- src/sourcemap.js — source-map validation + resolution via @jridgewell/trace-mapping
+- src/runtime/server.js — localhost-only static server for runtime pages
+- src/runtime/recorder.js — Playwright recorder (every send + invocation, redacted; popups/frames/network POST metadata)
+- src/runtime/devtools-mcp-adapter.js — DevTools MCP status (UNAVAILABLE) + verified CDP provider
+- src/runtime/pages/ rt1-parent.html, rt1-child.html, rt2-main.html, rt2-callback.html, rt3-wildcard.html
+- src/rank/features.js, rank.js, classifier.js, evaluate.js — AST-feature similarity + fixture-nb 1.0.0
+- src/harness/mutate.js, gap-report.js — mutation generator + gap report
+- src/knowledge/store.js — versioned knowledge/feedback store
+- docs/devtools-mcp-spike.md — DevTools MCP availability spike (checks + verdict)
+- fixtures/22-42 (21 new: 3 project fixtures + 18 single-file), fixtures/manifest.json v2.0.0
+- tests/project.test.js (8), tests/sourcemap.test.js (4), tests/rank.test.js (4), tests/harness.test.js (3), tests/runtime.test.js (4)
+- knowledge/knowledge.json (6 seeded items K-001..K-006)
+- src/harness/generated/ (8 mutation variants + manifest), src/harness/gap-report.json
+Modified:
+- src/discovery.js — wrapper call-site resolution (with dedup post-pass), aliased postMessage, bracket notation
+- src/origin.js — cross-file helpers (helperResolved/helperKind), file-level + config regex vars, dynamic RegExp resolution, hostname-in-expression fix, helper-call dataflow hops
+- src/analyze.js — moduleContext threading, file-level string consts / regex vars / data helpers, context-aware cache key, callbackPage per file
+- src/index.js — CLI: project | rank | gap | devtools | runtime
+- benchmark/run.js — project fixtures, expectedCorrelations, expectedCallbackPaths
+- fixtures/manifest.json — 21 -> 42 entries; fixture 10 ground truth CORRECTED (v1 said UNKNOWN; Phase 2 resolves the wrapper call-site, so EXACT is correct — recorded, not hidden)
+- package.json — version 2.0.0, playwright-core 1.49.1 added, test/rank/gap/mutate scripts
+- README.md — Phase 2 layout + commands
+- benchmark/baseline.json — updated to the 42-fixture Phase 2 results
+
+## 4. Architectural decisions
+- Interprocedural analysis is explicit and bounded: import/export graph +
+  helper/config resolution; anything not resolvable is UNKNOWN/NOT_ANALYZED.
+- Correlation requires a shared STATIC origin + a validating listener in
+  the same project; otherwise the sender is listed under
+  unresolvedCorrelations with the reason stated.
+- Runtime recorder patches postMessage/addEventListener via addInitScript
+  in every frame; data is keys/types/length/hash only — the recorder tests
+  assert no raw SYNTHETIC_CODE value appears in recorded events.
+- DevTools MCP: checked (find/grep/connector list/config) — none exists;
+  the provider is Playwright + CDP, verified (protocol 1.3, Chrome 156).
+- Ranking: TF-IDF-style AST-feature cosine retrieval + naive-Bayes-style
+  scorer trained ONLY on fixtures; evaluated on a deterministic held-out
+  split (index % 5 === 0). transformers.js / a downloaded neural model was
+  NOT used: for 42 labelled fixtures it would add download size and
+  latency for no measured gain; the local scorer is the honest baseline.
+  A larger model is a later phase, gated on the same held-out evaluation.
+- Cache key now includes the module context (helpers/config keys), so a
+  single-file result is never served for a project analysis.
+- @babel/parser + @babel/traverse are now 7.29.17 (npm resolved ^7.26.0
+  during the playwright-core install; v1 had 8.1.5). Benchmark is still
+  42/42, so the downgrade did not regress anything; recorded here.
+
+## 5. Features implemented
+- Cross-module: imported validation helpers (INDIRECT + helperKind),
+  imported allowlists, dynamic regex from string concat / config strings,
+  wrapper call-site resolution, aliased postMessage, bracket notation.
+- Callback pages: params code/error/state/error_description, branches
+  success/error/cancellation/state-check, per-branch senders.
+- Dataflow: one helper-call hop with helperReachesSink (CONFIRMED when
+  the helper body reaches fetch/postMessage).
+- Source maps: validateMap / resolveLocation / extractSourceMappingURL;
+  statuses MAPPED / UNMAPPED / INVALID_MAP / NO_MAP / SOURCE_MAPPING_FAILED.
+  Real bug found and fixed during testing: @jridgewell/trace-mapping 0.3.31
+  exposes originalPositionFor as a standalone function, not a TraceMap
+  method — the first implementation called it as a method and failed.
+- Runtime: 3 localhost pages (iframe parent/child, popup callback,
+  wildcard self-message), 4 tests; correlation by targetOrigin + data keys
+  + frame context.
+- Ranking: 23 AST features, cosine retrieval, fixture-nb classifier.
+- Harness: 8 mutation transforms on the exact template, gap report with
+  per-state accuracy + unresolved questions, knowledge store with
+  CONFIRMED/REJECTED/... feedback and versioning.
+
+## 6. Database / API changes
+None — still no database/API (deliberate; evidence is JSON files in v2).
+
+## 7. Tests added
+- tests/project.test.js — 8 tests (cross-module helper/allowlist/correlation,
+  dynamic regex, callback paths, dataflow helper, aliases/brackets, eval)
+- tests/sourcemap.test.js — 4 tests (valid/invalid/no-map/URL extraction)
+- tests/rank.test.js — 4 tests (retrieval, feature length, classifier predict, held-out honesty)
+- tests/harness.test.js — 3 tests (mutations agree with analyser, gap report, knowledge store)
+- tests/runtime.test.js — 4 tests (iframe, popup, wildcard, correlation)
+Total: 31 tests (was 8).
+
+## 8. Commands actually run and results (2026-12-07, in ~/workspace/oauth-postmessage-platform/)
+- `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --save playwright-core@1.49.1` — added 4 packages, changed 11 (incl. @babel 8.1.5 -> 7.29.17); playwright-core 1.49.1 installed.
+- Chromium launch check (executablePath chromium-1248/chrome-linux64/chrome) — LAUNCH_OK.
+- CDP check — CDP_OK protocol 1.3, product Chrome/156.0.8078.4; Runtime.evaluate 1+1 -> 2.
+- `node src/index.js benchmark` — **42/42 fixtures passed. Listener precision=1.000 recall=1.000 (tp=36 fp=0 fn=0). Sender precision=1.000 recall=1.000 (tp=35 fp=0 fn=0). Origin classification accuracy=1.000. Origin resolution rate=0.972 (was 0.889 in v1). Promotion: NO_REGRESSION.**
+- `npm test` — **31/31 tests passed, 0 failed** (~13.3s, incl. 4 Playwright runtime tests).
+- `node src/rank/evaluate.js` — **fixture-nb 1.0.0, train=28 heldOut=8, classifier held-out accuracy=0.875 (7/8), deterministic=1.000. Verdict: HYPOTHESIS_ONLY.** Per class: EXACT 5/5, HOSTNAME_ONLY 0/1, NO_ORIGIN_ACCESS 2/2. Held-out covers only 3 classes (small sample — recorded).
+- `node src/harness/gap-report.js` — 42/42 passed, NO_REGRESSION, **1 unresolved question** (14-unresolved-callback.js: UNKNOWN — correct abstention, not a failure).
+- `npm run mutate` — 8 generated variants (swapOriginString, guardToAllowlist, guardToRegexPartial, guardToHostname, dropGuard, senderToWildcard, wrapAsync, renameEventParam); harness test verifies the analyser agrees with every generated label.
+- `node src/index.js project fixtures/24-sender-receiver-pair` — files=2 listeners=1 senders=1 correlations=1 (shared origin https://app.example.com), unresolvedSenders=0.
+- `node src/index.js devtools` — mcp: UNAVAILABLE (4 checks, all not found).
+- `cp benchmark/results.json benchmark/baseline.json` — baseline updated to Phase 2; re-ran benchmark: still NO_REGRESSION.
+- Failures fixed during the build (recorded, not hidden):
+  1. First benchmark after adding fixtures: 39/42. Fixture 10's v1 ground truth (UNKNOWN) was stale — Phase 2 resolves the wrapper call-site, so EXACT is correct; manifest corrected with a note.
+  2. Fixtures 27/28 failed because analyzeFile never ran callback-page analysis; fixed by running analyseCallbackPage in analyzeSource.
+  3. Sourcemap test failed (SOURCE_MAPPING_FAILED): trace-mapping 0.3.31 API — originalPositionFor is standalone, not a method; fixed in src/sourcemap.js.
+  4. Rank test float: cosine self-similarity 0.9999999999999998 != 1; test now asserts > 0.999.
+  5. Dynamic-regex test failed: `const re = new RegExp(...)` lives at module scope, outside the callback; fixed by collecting file-level regex vars in analyze.js.
+  6. Dataflow-helper test failed: single-file analysis had no dataHelpers; fixed by computing file-level data helpers in analyze.js.
+
+## 9. Demonstration / sample output
+```
+$ npm test
+tests 31, pass 31, fail 0, duration ~13.3s
+$ node src/index.js benchmark
+Benchmark: 42/42 fixtures passed
+Listener  precision=1.000 recall=1.000 (tp=36 fp=0 fn=0)
+Sender    precision=1.000 recall=1.000 (tp=35 fp=0 fn=0)
+Origin classification accuracy=1.000  resolution rate=0.972
+Promotion: NO_REGRESSION
+$ node src/rank/evaluate.js
+Classifier held-out accuracy=0.875 (7/8)
+Deterministic held-out accuracy=1.000
+Verdict: HYPOTHESIS_ONLY
+$ node src/index.js project fixtures/24-sender-receiver-pair
+Project: fixtures/24-sender-receiver-pair  files=2 listeners=1 senders=1 correlations=1 unresolvedSenders=0
+  correlated: sender.js -> receiver.js shared origin https://app.example.com
+```
+
+## 10. Integrations verified in this environment (no tools invented)
+- @babel/parser + @babel/traverse 7.29.17 (see §4 note on the version change).
+- playwright-core 1.49.1 + Chromium 1248 binary (executablePath) — launch + CDP verified.
+- Chrome DevTools MCP: NOT installed (see docs/devtools-mcp-spike.md). No tool claimed.
+- GitHub: no repo created (needs user go-ahead). No Antigravity control channel exists.
+- LLM / neural: no LLM called; no downloaded model. Ranking is local TF-IDF-style + fixture-nb.
+
+## 11. Known limitations
+- Benchmark 1.000 is on 42 synthetic fixtures only — NOT a claim on arbitrary real code.
+- Interprocedural analysis is one hop (helper call) + import/export resolution; deeper call chains, framework abstractions (React/Vue wrappers), and dynamic import() are NOT_ANALYZED.
+- Runtime recorder covers pages it launches on localhost; it cannot attach to the user's own logged-in Chrome, and it cannot observe a flow that leaves the launched browser profile.
+- Classifier held-out set is only 8 listeners / 3 classes — the 0.875 number is indicative, not a strong estimate. More fixtures are needed before any promotion decision.
+- Source-map test uses a hand-written minimal map ("AAAA"); real-world maps with many segments are not yet covered.
+- No frontend, no DB/queue, no GitHub repo yet.
+
+## 12. Remaining work
+Phase 3: deeper interprocedural dataflow (multi-hop, cross-file chains), framework abstractions, dynamic import(), real-world source maps, more fixtures (target: 80+). Phase 4: OAuth lifecycle reconstruction across popup/frame graphs with runtime correlation. Phase 5+: install/inspect a real DevTools MCP server if one becomes available; GitHub repo + CI gate (benchmark as the gate) so Antigravity and this environment share one referee; frontend/explorer views; larger neural model gated on held-out evaluation.
+
+## 13. Risks / migration requirements
+- Cache keys changed (context-aware in v2) — old in-memory caches are not reused across versions (in-memory only, no migration needed).
+- Baseline updated to 42 fixtures; any future regression is measured against Phase 2, not v1.
+- No existing functionality was removed; `mcp-oauth-automation/` untouched.
+
+## 14. Next recommended phase
+Phase 3 (deeper dataflow + fixture expansion to 80+) and, in parallel, create the GitHub repo + CI gate so the benchmark runs on every change and Antigravity can work from the same referee. Do not add a downloaded neural model until the fixture set is large enough for a meaningful held-out evaluation.
+
+## Phase 6–8 report (2026-12-07)
+
+Scope: synthetic fixtures only. No live sites, no Gmail, no real tokens, no LLM calls. Untouched per instructions: `src/analyze.js`, `src/discovery.js`, `src/origin.js`, `src/modules.js`, `src/project.js`, `src/callback.js`, `benchmark/run.js`, `fixtures/manifest.json`. New/edited: `src/verify.js`, `src/orchestrator.js`, `src/research.js` (new); `src/knowledge/store.js` (extended with `proposeFeedback`/`listProposals`); `knowledge/knowledge.json` (K-007–K-012 added, K-001–K-006 byte-identical); `tests/verify.test.js`, `tests/orchestrator.test.js`, `tests/research.test.js` (new); README.md + this file (appended sections only).
+
+### Phase 6 — Verification (`src/verify.js`)
+- `verifyFinding(analysis, listenerId, { source, runtimeObservations })`: builds supporting evidence from the analysis (static origin state, guarded operations, CONFIRMED dataflow steps) and searches for counter-evidence: (a1) validation-after-sink by line order (fixture 15: postMessage line 3, check line 4); (a2) `INDIRECT_VALIDATION` with `helperResolved=false`; (a3) wrong-value check on `event.data.origin` via a source re-scan that reuses the existing parser + discovery to recover the callback AST (fixture 16); (a4) early-return branches before a sink whose test is not a validation; (a5) runtime observations — disagreement is counter-evidence, agreement is supporting, and no observations at all is recorded as the `RUNTIME_NOT_OBSERVED` limitation, never assumed.
+- State machine: `OBSERVED → UNDER_INVESTIGATION → EVIDENCE_SUPPORTED → INDEPENDENTLY_REVIEWED → VERIFIED`, plus terminal `INCONCLUSIVE / REJECTED / DUPLICATE`. Deterministic `transition()` refuses illegal moves with a reason. `VERIFIED` requires ≥2 supporting evidence records + zero unresolved counter-evidence + `independentReview: true`. `resolveCounterEvidence()` lets a reviewer clear a counter-evidence item with a recorded resolution.
+- Duplicate detection: same listener stable ID + same origin state → `DUPLICATE` with `duplicateOf` pointing at the canonical record. Bug found by tests and fixed in this phase: finding IDs were first `finding:<listenerId>`, so a duplicate shared the canonical record's ID and duplicate-marking could not distinguish them; IDs are now `finding:<listenerId>#<n>` (unique per record, grouping still by `listenerId`).
+
+### Phase 7 — Orchestration (`src/orchestrator.js`)
+- `runInvestigation({ files, tasks })`: analysis-kind tasks (`listener-discovery`, `origin-analysis`, `regex-analysis`, `dataflow`) call the real `analyzeFile` — verified by test (fixture 42 returns 2 listeners, states `EXACT_ORIGIN_VALIDATION` + `NO_ORIGIN_ACCESS_OBSERVED`). `runtime` tasks are `blocked` with an explicit limitation, never faked as done. `review` tasks collapse duplicates via `markDuplicates`.
+- Evidence merges by canonical entity/evidence ID: three tasks over fixture 42 produce exactly the single-analysis evidence count, no duplicates. `detectContradictions()` flags the same entity with conflicting origin states (tested with synthetic conflicting analyses and with real runs, which produce none). Unresolved questions are deduped and sorted HIGH → MEDIUM → LOW. Per-task `budgetMs` (default 5000) is enforced: a task overrunning it is marked `timeout` with partial results kept; a `budgetMs: 0` task times out in tests. Unknown kinds and missing `input.file` fail cleanly with an error message.
+
+### Phase 8 — Adaptive research + knowledge (`src/research.js`, `src/knowledge/store.js`, `knowledge/knowledge.json`)
+- `generateQuestions(analysis, { runtimeObservations })` derives questions only from real unresolved evidence. Verified against real analyser output: fixture 14 (UNKNOWN) → HIGH question citing the listener and its evidence; fixture 01 (fully resolved) → zero questions; fixture 15 → unguarded-operation question; fixture 42 → a question only for the unguarded second listener, none for the guarded first; fixture 17 (wildcard sender) → HIGH sender question; runtime/static disagreement raises a question only when an observation is supplied, and agreeing observations raise none. Each question carries `{ id, text, reason, relatedEntities, existingEvidence, missingEvidence, suggestedMethods, priority, status }`.
+- Knowledge base: K-007 (two listeners analysed independently, fixture 42), K-008 (wrapper call-site resolves `handleAuth`, fixture 10), K-009 (concatenated-literal `RegExp` resolves to its anchored pattern, fixture 25), K-010 (helper-call hop CONFIRMED when the helper reaches a sink, fixture 40), K-011 (dangling `sourceMappingURL` does not block static analysis, fixture 35), K-012 (HOSTNAME_ONLY links to operations but is not full-origin validation, fixture 06). All `CONFIRMED`, each with fixture + listener evidence references.
+- `proposeFeedback(itemId, decision)` accepts only the eight decisions `CONFIRMED / REJECTED / INCONCLUSIVE / NEEDS_MORE_EVIDENCE / DUPLICATE / INCORRECT_LOCATION / INCORRECT_DATAFLOW / INCORRECT_VALIDATION_ANALYSIS`, appends a `P-###` proposal record (`status: PROPOSED`, `applied: false`) to `knowledge.json` under `proposals`, and deliberately does NOT mutate the knowledge item. Constraint recorded in code comments: proposals never change detection logic; applying one is a separate explicit human decision. Tested against a temp store: item byte-identical after a proposal; invalid decisions and unknown IDs throw.
+
+### Commands and results
+- `node --test tests/verify.test.js tests/orchestrator.test.js tests/research.test.js` → **17 tests, 17 pass, 0 fail** (6 verify + 5 orchestrator + 6 research).
+- Full suite `node --test tests/*.test.js` → **64 tests, 63 pass, 1 fail**. The single failure is pre-existing and unrelated to this phase: `tests/harness.test.js` "gap report runs on the real benchmark and lists per-state accuracy" expects `report.benchmark.fixtures === 42`, but the benchmark now runs **82 fixtures (82/82 pass)** — 42 manifest + generated mutation fixtures present in `src/harness/generated/`. It fails identically on the untouched suite (`npm test`: 39 tests, 38 pass, 1 fail; `node --test tests/harness.test.js` alone: 3 tests, 2 pass, 1 fail). Left untouched: fixing it means editing the harness test or the benchmark, both out of scope.
+- `npm test` (original script, does not yet list the three new test files) → 39 tests, 38 pass, 1 pre-existing harness failure as above.
+
+### Limitations
+- Verification's source re-scan needs the raw `source` for the wrong-value and early-return checks; without it those two checks are skipped and recorded, not guessed (fixture 16 test asserts the no-source case finds no `WRONG_VALUE_CHECKED`).
+- Orchestrator budgets are enforced after a synchronous task completes (Node has no way to interrupt a sync `analyzeFile` mid-run); a task that overruns is marked `timeout` with its results kept, not aborted.
+- Runtime tasks are `blocked` in this phase — there is no live-browser runtime run wired into the orchestrator yet, so runtime confirmation of static findings remains manual.
+- `proposeFeedback` records proposals only; nothing in this phase applies a proposal to detection logic, by design.
+- Follow-up (not done here, `package.json` out of scope): add the three new test files to the `test` script so `npm test` covers them.
+
+## Phase 5 report — Runtime integration: chrome-devtools-mcp installed and used (2026-12-07)
+
+Scope: synthetic localhost pages only. No live sites, no Gmail, no real tokens. Untouched per instructions: `src/analyze.js`, `src/discovery.js`, `src/origin.js`, `benchmark/run.js`, `fixtures/manifest.json`. New/edited: `src/runtime/mcp-client.js` (new), `src/runtime/devtools-mcp-adapter.js` (extended: `getInstalledMcpInfo()`, `getDevToolsMcpStatus()` now reports INSTALLED), `docs/devtools-mcp-spike.md` (verdict updated), `tests/mcp.test.js` (new), README.md + this file (appended sections only). `package.json` changed only by the install itself (`chrome-devtools-mcp@^1.15.0` added to devDependencies); the `test` script was not edited, so it does not yet list `tests/mcp.test.js`.
+
+### Install
+- `npm install --save-dev chrome-devtools-mcp` → **1.15.0**, exit 0, Node v24.22.1, npm 10.9.4. Entry verified: `node_modules/chrome-devtools-mcp/out/Default/gen/src/bin/chrome-devtools-mcp.js` (also `node_modules/.bin/chrome-devtools-mcp`). `npx -y chrome-devtools-mcp@latest --help` exits 0.
+- No stable Chrome at `/opt/google/chrome/chrome` (confirmed absent); the server is launched with `--executablePath ~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome`.
+
+### Launch evidence (stdio — works)
+- Spawned over stdio, newline-delimited JSON-RPC 2.0: `initialize` returned `serverInfo: { name: "chrome_devtools", title: "Chrome DevTools MCP server", version: "1.15.0" }`, protocol `2024-11-05`.
+- `tools/list` returned **33 tools** (verbatim in `docs/devtools-mcp-spike.md`): `click, close_page, drag, emulate, evaluate_script, fill, fill_form, get_console_message, get_css_styles, get_network_request, handle_dialog, hover, lighthouse_audit, list_console_messages, list_network_requests, list_pages, navigate_page, new_page, performance_analyze_insight, performance_start_trace, performance_stop_trace, press_key, resize_page, screencast_start, screencast_stop, select_page, set_logpoints, take_heapsnapshot, take_screenshot, take_snapshot, type_text, upload_file, wait_for`. No tool name in this project is asserted beyond this list.
+- Full flow verified against localhost rt1-parent.html via the MCP server: `new_page` navigated, `evaluate_script(() => 1+1)` → `2`, `evaluate_script(() => document.title)` → `""`, `list_network_requests` returned the page + child iframe + favicon requests, `list_console_messages` returned the favicon 404.
+- Schemas verified from the server's own `inputSchema`: every page-scoped tool requires `pageId` (pageIdRouting defaults on); `evaluate_script` takes `function` (JS function source) or `sourcePath` + `format`; `navigate_page` takes `{ pageId, type, url }`; `new_page` takes `{ url }`.
+- Response formats observed from the real server, not assumed: `list_pages`/`new_page` return text (`## Pages\n1: about:blank\n2: <url> [selected]`, pageId = leading number); `evaluate_script` wraps the value in a ```json fenced block; `list_network_requests` returns a `reqid=1 GET <url> [200]` text table.
+
+### Launch quirk — root + `--chromeArg` form (verified, both directions)
+- First `new_page` failed: `Chrome failed to start: Protocol error (Target.setDiscoverTargets): Target closed / chrome-devtools-mcp is running as root and Chrome does not start as root (https://crbug.com/638180)`.
+- `--chromeArg --no-sandbox` (space-separated) did NOT fix it — identical error. `--chromeArg=--no-sandbox` (equals form, plus `--chromeArg=--disable-dev-shm-usage`) fixed it; full flow then worked. The client always passes the equals form.
+
+### HTTP mode — not supported by the installed version
+- `--http --headless --port 9223` tested: server prints `Unknown arguments: --http,--port` and nothing listens on port 9223. chrome-devtools-mcp 1.15.0 exposes stdio only via this CLI. Stdio works, so HTTP mode is not needed.
+
+### Client + adapter + fallback
+- `src/runtime/mcp-client.js`: `McpClient` spawns the installed binary directly with `node` (never `npx`, so it never re-downloads); `observe({ url, expression })` navigates a localhost-only URL (non-localhost rejected before any browser launches), evaluates, lists network requests redacted to url + method + status + resourceType (never headers/bodies), and returns `{ provider: 'mcp', ... }`. If the MCP server cannot launch or a required tool is missing, it falls back to the verified Playwright + CDP provider and returns `{ provider: 'cdp-fallback', mcpError, ... }`.
+- `src/runtime/devtools-mcp-adapter.js`: `getDevToolsMcpStatus()` returns `{ mcp: 'INSTALLED', version: '1.15.0', ... }` when the package resolves (old `UNAVAILABLE` shape otherwise); `createCdpProvider(page)` unchanged. `node src/index.js devtools` prints the INSTALLED status.
+
+### Commands and results
+- `node --test tests/mcp.test.js` → **4 tests, 4 pass, 0 fail, 0 skipped** (launch + tools/list incl. `evaluate_script`/`navigate_page`; `observe()` evaluates `1+1` → `2` on rt1-parent and lists its network requests redacted; adapter reports INSTALLED/1.15.0; `observe()` rejects non-localhost URLs). The launch test skips honestly if the server cannot launch — it never fakes a pass.
+- `npm test` at the time of this phase's run → **39 tests, 38 pass, 1 fail**. The single failure was pre-existing and unrelated: `tests/harness.test.js` "gap report runs on the real benchmark" expected 42 fixtures; the manifest then listed 82 — fixtures 43–82 were added 2026-12-07 06:28 by parallel Phase 3 fixture work, manifest rewritten 06:28:16; the benchmark itself passed **82/82, NO_REGRESSION**. That failure is outside this phase's scope (editing `fixtures/manifest.json`, `benchmark/run.js`, or the harness test was forbidden).
+- Final re-runs (2026-12-07 ~06:33 UTC, after parallel work fixed the harness test to be count-agnostic at 06:32:26 and updated `package.json` to v3.0.0 at 06:32:27): `npm test` → **56 tests, 56 pass, 0 fail**; `node --test tests/*.test.js` → **64 tests, 64 pass, 0 fail** (the 8 extra over `npm test` are `tests/mcp.test.js` (4) + `tests/report.test.js` (4), neither yet in the `test` script).
+
+### Limitations
+- The MCP server drives a Chromium instance this project launches; it cannot attach to the user's own logged-in Chrome, and it cannot observe a flow that leaves the launched browser profile — same limit as the CDP provider.
+- `package.json`'s `test` script does not yet list `tests/mcp.test.js` (follow-up: add it).
+- HTTP transport is unavailable in the installed 1.15.0 CLI; only stdio was verified.
+
+---
+
+## Phase 9 — Frontend / reporting (2026-12-07)
+
+Static HTML report generator, no new runtime dependencies, no fake findings.
+
+- `src/report/generate.js` + `npm run report` → writes `report.html` at the
+  project root. Reads at runtime: `benchmark/results.json`,
+  `src/harness/gap-report.json`, `knowledge/knowledge.json`,
+  `fixtures/manifest.json`, plus live `analyzeFile()` output for fixtures
+  01, 02, 15, 27. Works with 42 or 80+ fixtures — no fixture count is
+  hard-coded.
+- Views, all from real data: application overview (fixture counts, pass/fail,
+  precision/recall, resolution); communication explorer (one real path from
+  fixture 01: sender → target window → receiver → listener → validation →
+  guarded operation); listener explorer (live-analysed samples + full
+  benchmark table); origin/regex explorer (state distribution + regexes
+  observed in samples); research activity (knowledge store + gap report);
+  finding detail with evidence, counter-evidence, and limitations.
+- Missing inputs render honest empty states (verified by test): with no
+  `results.json` the page says "Benchmark results not available" and shows
+  no numbers.
+- Tests: `tests/report.test.js`, 4/4 pass — report generates with all six
+  sections; contains the real benchmark numbers read from `results.json`
+  (82 fixtures, 82 passed, listener precision 1, origin resolution 0.985);
+  honest empty state on an empty root; manifest count read live (82).
+
+## Phase 10 — Benchmark / optimize + cross-check tools (2026-12-07)
+
+### Performance (`src/perf.js`, `npm run perf` → `benchmark/perf.json`)
+Measured 2026-12-07 on the 82-fixture set (77 single-file fixtures; 5
+multi-file project fixtures — 22, 23, 24, 34, 80 — are skipped by the
+single-file timer and recorded as `skippedFixtureDirs`):
+- Cold pass (cache cleared, final run): total 289.46 ms, mean 3.759 ms/fixture,
+  max 46.472 ms (01-exact-origin.js, first parse in the process).
+- Warm pass (same process, content-hash cache): total 1.781 ms,
+  cache hits 77/77, hit rate 1.000.
+- Benchmark wall time (real `node src/index.js benchmark` spawn): 613.316 ms,
+  exit 0.
+- No optimisation was needed or attempted beyond measurement: analysis is
+  sub-millisecond per fixture warm; the cache already works (rate 1.000).
+  Incremental analysis = the existing content-hash cache in `src/analyze.js`
+  (key = contentHash + analysisVersion + module-context key); `perf.js`
+  only measures it.
+
+### Baseline promotion
+- Benchmark at promotion time: 82/82 fixtures passed, listener
+  precision=1.000 recall=1.000 (tp=65), sender precision=1.000
+  recall=1.000 (tp=74), origin classification accuracy=1.000, origin
+  resolution rate=0.985, promotion NO_REGRESSION.
+- `npm run promote` copied `results.json` → `baseline.json` (82 fixtures);
+  previous 42-fixture baseline preserved at `benchmark/baseline.prev.json`.
+  Rollback procedure in `docs/release.md`.
+
+### Cross-check tools
+See `docs/cross-check.md` for the full record (Semgrep install attempts,
+CodeQL CLI download + run, findings on fixtures, agreement table).
+Headline: **both tools ran.** Semgrep 1.187.0 installed on the 4th attempt
+(first three failed: PEP 668, proxy timeout to files.pythonhosted.org,
+then /tmp tmpfs full at 512 MB — fixed by moving the CodeQL zip out of
+/tmp) and ran 2 custom rules on 87 fixture files: 6 findings, all
+agreeing with our analyser on wildcard senders (3/3) and unguarded
+`innerHTML` sinks; it misses fixture 02 (sink via an intermediate
+variable) and the guard-ordering trap (15). CodeQL CLI v2.27.6 downloaded
+and run with 2 stock queries: `js/missing-origin-check` found 20
+fixtures (5 agree, 15 are validations its exact-comparison-only model
+does not recognise — regex, hostname-only, partial, URL-wrapped exact in
+74, switch in 46, Set allowlist in 57); `js/cross-window-information-leak`
+found 0 (it needs sensitive-data flow; fixtures send literals). The
+custom rules file `semgrep/rules/postmessage.yml` is shipped for reuse.
+
+### CI
+`.github/workflows/ci.yml`: Node 24, `npm ci`, `npm test`,
+`npm run benchmark`, `npm run report` on push/PR, uploads `report.html`.
+Repo initialised locally (`git init`, no remote, nothing pushed); exact push
+commands with a `<repo-url>` placeholder in `docs/release.md`.
+`.gitignore` verified: `node_modules/` and `.cache/` ignored.
+
+## Commands run (Phase 9–10)
+```bash
+$ npm test
+# Final run after the parallel fixture-expansion worker's updates:
+# 64 tests, 64 pass, 0 fail (incl. 4 report tests).
+# An earlier run in this phase showed 39 tests / 38 pass / 1 fail because
+# tests/harness.test.js hard-coded 42 fixtures while the set was already 82;
+# the fixture-expansion worker has since updated that test — NOT edited here.
+$ npm run benchmark
+Benchmark: 82/82 fixtures passed
+Listener  precision=1.000 recall=1.000 (tp=65 fp=0 fn=0)
+Sender    precision=1.000 recall=1.000 (tp=74 fp=0 fn=0)
+Origin classification accuracy=1.000  resolution rate=0.985
+Promotion: NO_REGRESSION
+$ npm run report
+Report written to <root>/report.html
+Benchmark: 82 fixtures, 82 passed, listener precision=1, origin resolution=0.9846153846153847
+Live samples analysed: 4/4
+$ npm run perf
+Perf written to <root>/benchmark/perf.json
+Fixtures: 77  cold total=289.46ms mean=3.759ms max=46.472ms (01-exact-origin.js)
+Warm total=1.781ms  cache hits=77/77 rate=1
+Benchmark wall=613.316ms exit=0
+$ npm run promote
+PROMOTED — promoted: 82 fixtures, 82 passed, listener precision=1, origin accuracy=1
+Previous baseline kept at benchmark/baseline.prev.json (rollback source)
+$ semgrep --version
+1.187.0
+$ semgrep --config semgrep/rules/postmessage.yml fixtures/ --json
+Ran 2 rules on 87 files: 6 findings.
+$ codeql/codeql version
+CodeQL command-line toolchain release 2.27.6.
+$ codeql database analyze db-fixtures <PostMessageStar.ql> <MissingOriginCheck.ql> --format=csv
+# 20 findings, all js/missing-origin-check; 0 js/cross-window-information-leak
+# (full commands + install failures in docs/cross-check.md)
+```
+
+## Known limitations (added in Phase 9–10)
+- Report is static HTML: no live re-analysis, no filtering beyond the
+  built-in sections; regenerating requires `npm run report`.
+- Perf measures single-file fixtures only; the 5 multi-file project
+  fixtures are excluded and named in `benchmark/perf.json`.
+- The harness test's hard-coded 42-fixture expectation failed at 82
+  fixtures during this phase; the fixture-expansion worker has since
+  updated it (final run: 64/64 pass).
+- Both external cross-checks ran (Semgrep 1.187.0, CodeQL 2.27.6); their
+  disagreements trace to narrower models, except fixture 57 (`Set.has`
+  allowlist), which both CodeQL and our analyser miss — a recorded gap.
+- `codeql pack download` does not work behind this environment's
+  authenticated proxy (the CLI mis-parses the proxy URL); the CodeQL
+  queries were run from a sparse git checkout instead. See
+  `docs/cross-check.md`.
+
+## Final integration — Phases 3–10, one continuous run (2026-12-07)
+
+All remaining phases were executed in one run without stopping for approval, per the owner's instruction. Three parallel workers (Phase 5 MCP, Phases 6–8 verification/orchestration/knowledge, Phases 9–10 report/CI/cross-check) plus the coordinator's own Phase 3–4 work, integrated by the coordinator with full re-verification.
+
+### Phase 3 — Semantic analysis
+- `src/dataflow.js`: multi-hop interprocedural tracing (assignments, calls, returns, await, `.then`, catch branches; up to 3 hops). One real bug found and fixed during the build: the trace only checked listener-level vars, so a callee parameter was never recognised as data and hop 2 was missed. After the fix, fixture 43 traces step1 → step2 → fetch sink at depth 2, `reachesSink: true`.
+- `src/controlflow.js`: guard analysis — validated-branch, after-early-return, throw-guard, try/catch, else-branch-unguarded, switch. Fixture 15 (validation after sink) stays `guarded=false`.
+- Fixtures 42 → 82 (40 new, incl. project fixture 80 cross-file dataflow). One ground-truth correction, made honestly: fixture 76 `event.origin.indexOf(fullURL)` is a partial check, so the analyser's PARTIAL_VALIDATION is correct and the expectation was changed to match.
+
+### Phase 4 — OAuth reconstruction
+- `src/lifecycle.js`: evidence-backed lifecycle graph (Page → Listener → Validation → Operation; Callback → success/error/cancellation paths) using the controlled edge vocabulary; unresolved relationships listed, never invented as edges. Wired into `analyze.js` as `result.lifecycle`.
+
+### Phase 5 — Runtime integration (DevTools MCP, verified)
+- `chrome-devtools-mcp` **1.15.0** installed as a devDependency (was NOT preinstalled; `npx --help` exits 0). No stable Chrome at `/opt/google/chrome/chrome` — server runs against Playwright Chromium `~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome` (chrome-linux64, not chrome-linux). Stdio launch verified: `initialize` → server `chrome_devtools` 1.15.0, protocol 2024-11-05; `tools/list` → 33 tools, verbatim (incl. navigate_page, take_snapshot, click, evaluate_script, list_console_messages, list_network_requests, take_screenshot, performance traces). Two verified quirks: Chrome refuses to start as root — only `--chromeArg=--no-sandbox` (equals form) works; HTTP mode does NOT exist in 1.15.0 (`--http` → "Unknown arguments"). `src/runtime/mcp-client.js` (localhost-only, redacted) with Playwright+CDP fallback, provider recorded per run. Full evidence in `docs/devtools-mcp-spike.md`.
+
+### Phase 6 — Verification
+- `src/verify.js`: counter-evidence search (validation-after-sink by line order, wrong-value `event.data.origin`, unresolved helper validation, early returns, runtime/static disagreement; RUNTIME_NOT_OBSERVED recorded when no runtime data). Deterministic finding states; VERIFIED requires ≥2 supporting evidence + zero unresolved counter-evidence + independent review. Duplicate detection by listener stable ID + state.
+
+### Phase 7 — Research orchestration
+- `src/orchestrator.js`: bounded tasks calling the real analyser, evidence merged by canonical ID without duplication, contradiction detection, HIGH-first prioritised unresolved questions, per-task budgetMs (timeout keeps partial results).
+
+### Phase 8 — Adaptive research + knowledge
+- `src/research.js`: questions derived only from real unresolved evidence (fixture 01 → zero questions; fixture 14 UNKNOWN → HIGH). Knowledge extended K-007–K-012; `proposeFeedback` creates auditable P-### proposals and never mutates detection logic.
+
+### Phase 9 — Frontend + reporting
+- `src/report/generate.js` + `npm run report` → `report.html`: six views from real data (overview, communication explorer, listener, origin/regex, research activity, finding detail with evidence + counter-evidence + limitations); honest empty states when inputs are missing.
+
+### Phase 10 — Benchmark + optimize
+- `src/perf.js`: cold total 280 ms for 77 single-file fixtures (mean 3.6 ms, max 41 ms), warm 1.7 ms, cache hits 77/77; benchmark wall ~511–613 ms. No optimisation needed — the content-hash cache already works.
+- `scripts/promote.js`: promotes only on NO_REGRESSION; baseline is now 82/82, previous 42-fixture baseline preserved at `benchmark/baseline.prev.json`. `docs/release.md` documents promotion, rollback, and push commands (`<repo-url>` placeholder — no remote invented, nothing pushed). CI at `.github/workflows/ci.yml` (Node 24, npm ci, test, benchmark, report). `git init` done locally; no commit yet at handover — run `git add -A && git commit -m "OAuth postMessage platform v3.0.0"` in the project, then follow `docs/release.md` to push.
+
+### Cross-checks (both actually ran)
+- **Semgrep 1.187.0** (4 install attempts; PEP 668, proxy timeout, /tmp full): 2 custom postMessage rules on 87 files → 6 findings, all agreeing on wildcard senders and unguarded innerHTML sinks; misses fixture 02 (sink via intermediate variable) and the guard-ordering trap (15).
+- **CodeQL CLI 2.27.6**: `js/missing-origin-check` → 20 findings (5 agree; 15 are validations its exact-comparison-only model doesn't recognise, incl. a genuine CodeQL false positive on fixture 74, exact check via `new URL(event.origin)`); `js/cross-window-information-leak` → 0. Shared gap: fixture 57 (`Set.has` allowlist) missed by both CodeQL and our analyser. Full record in `docs/cross-check.md`.
+
+### Final verification (re-run by the coordinator, 2026-12-07)
+- `npm test`: **64/64 pass, 0 fail** (12 test files, incl. 4 Playwright runtime + 4 MCP tests)
+- `npm run benchmark`: **82/82 fixtures, listener precision/recall 1.000 (tp=65), sender 1.000 (tp=74), origin accuracy 1.000, resolution 0.985, NO_REGRESSION**
+- `npm run rank`: classifier held-out **0.846 (11/13, train 52)** vs deterministic **1.000** — HYPOTHESIS_ONLY, never a decider. Larger local model (transformers.js) not adopted: no measured gain on this held-out set.
+- `npm run gap`: 1 unresolved question (fixture 14, correct abstention)
+- `npm run report` + `npm run perf`: green; `report.html` written with real numbers.
+
+### Known limitations (final)
+- 1.000 precision/recall is on 82 synthetic fixtures only, not arbitrary real code. Interprocedural flow is 3 hops + import/export resolution; framework abstractions and dynamic `import()` are NOT_ANALYZED. Classifier held-out set is 13 listeners / 4 classes.
+- No GitHub remote, no live-site testing, no live Gmail/OAuth. No Antigravity control channel exists — the honest bridge remains a shared Git repo + the benchmark/CI gate.
+- DevTools MCP: stdio only in 1.15.0 (no HTTP mode); runs as root only with `--chromeArg=--no-sandbox`; drives a Chromium it launches, not the user's logged-in Chrome.
+- `/tmp` is a 512 MB tmpfs — CodeQL work lives in `~/codeql-work/` outside the repo.
+
+### Remaining work
+- Phase 3+: framework abstractions, dynamic `import()`, real-world source maps, fixtures toward 120+.
+- Neural: a larger local model only if a bigger held-out set shows a measured gain.
+- Create the GitHub repo (name needed from the owner) and push per `docs/release.md`; then the CI gate runs on every change.

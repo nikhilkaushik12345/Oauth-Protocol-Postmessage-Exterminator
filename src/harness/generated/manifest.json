@@ -1,0 +1,102 @@
+{
+  "fixtures": [
+    {
+      "file": "gen-exact-swapOriginString.js",
+      "listeners": 1,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senders": 1,
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "mutation swapOriginString on exact: origin string changed; state unchanged"
+    },
+    {
+      "file": "gen-exact-guardToAllowlist.js",
+      "listeners": 1,
+      "originStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "senders": 1,
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "mutation guardToAllowlist on exact: exact guard replaced by allowlist"
+    },
+    {
+      "file": "gen-exact-guardToRegexPartial.js",
+      "listeners": 1,
+      "originStates": [
+        "REGEX_VALIDATION"
+      ],
+      "senders": 1,
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "mutation guardToRegexPartial on exact: exact guard replaced by unanchored regex"
+    },
+    {
+      "file": "gen-exact-guardToHostname.js",
+      "listeners": 1,
+      "originStates": [
+        "HOSTNAME_ONLY_VALIDATION"
+      ],
+      "senders": 1,
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "mutation guardToHostname on exact: exact guard replaced by hostname-only check (two-line form, like fixture 06)"
+    },
+    {
+      "file": "gen-exact-dropGuard.js",
+      "listeners": 1,
+      "originStates": [
+        "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      ],
+      "senders": 1,
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "mutation dropGuard on exact: guard removed; origin still read, no validation established"
+    },
+    {
+      "file": "gen-exact-senderToWildcard.js",
+      "listeners": 1,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senders": 1,
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "mutation senderToWildcard on exact: sender targetOrigin changed to *"
+    },
+    {
+      "file": "gen-exact-wrapAsync.js",
+      "listeners": 1,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senders": 1,
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "mutation wrapAsync on exact: callback wrapped async; state unchanged"
+    },
+    {
+      "file": "gen-exact-renameEventParam.js",
+      "listeners": 1,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senders": 1,
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "mutation renameEventParam on exact: event param renamed e->evt; state unchanged"
+    }
+  ],
+  "version": "2.0.0",
+  "notes": "Generated mutations — labelled ground truth from the transform, not from the analyser."
+}

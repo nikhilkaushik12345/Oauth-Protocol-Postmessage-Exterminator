@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "K-001",
+      "category": "validation-pattern",
+      "pattern": "Hostname-only check (new URL(origin).hostname) is NOT full-origin validation",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 06",
+      "createdAt": "2026-12-06"
+    },
+    {
+      "id": "K-002",
+      "category": "validation-pattern",
+      "pattern": "A validation that runs AFTER the sink does not guard it (guarded=false)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 15",
+      "createdAt": "2026-12-06"
+    },
+    {
+      "id": "K-003",
+      "category": "validation-pattern",
+      "pattern": "Checking event.data.origin is not checking event.origin",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 16",
+      "createdAt": "2026-12-06"
+    },
+    {
+      "id": "K-004",
+      "category": "sender-pattern",
+      "pattern": "postMessage with targetOrigin \"*\" is WILDCARD regardless of any receiver-side check",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 17",
+      "createdAt": "2026-12-06"
+    },
+    {
+      "id": "K-005",
+      "category": "validation-pattern",
+      "pattern": "Unanchored regex /app.example.com/ matches attacker subdomains; REGEX, never EXACT",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 38",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-006",
+      "category": "limitation",
+      "pattern": "Listener code inside eval() strings is statically unresolvable; runtime-only case",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 36",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-007",
+      "category": "discovery-pattern",
+      "pattern": "Two listeners in one file are analysed independently; a guarded listener does not guard the other listener's sink",
+      "evidenceIds": ["fixture:42-two-listeners.js", "listener:f5b4f18f8d1e:9a7ee85d67aa", "listener:f5b4f18f8d1e:e49c0ca2aaf6"],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 42",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-008",
+      "category": "discovery-pattern",
+      "pattern": "A listener registered through a wrapper call-site resolves to the real callback (handleAuth), not UNKNOWN",
+      "evidenceIds": ["fixture:10-wrapper.js", "listener:819ba1de87d9:bfb696c3539f"],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 10",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-009",
+      "category": "validation-pattern",
+      "pattern": "A RegExp built by concatenating string literals (new RegExp('^https://' + host + '$')) resolves to its full anchored pattern",
+      "evidenceIds": ["fixture:25-dynamic-regex.js"],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 25",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-010",
+      "category": "dataflow-pattern",
+      "pattern": "event.data passed to a same-file helper that reaches a sink is a CONFIRMED helper-call hop, not merely possible flow",
+      "evidenceIds": ["fixture:40-dataflow-helper.js"],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 40",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-011",
+      "category": "limitation",
+      "pattern": "A file with a dangling sourceMappingURL still analyses statically; source-map resolution is a separate step that must report the failure, not guess locations",
+      "evidenceIds": ["fixture:35-sourcemap-broken.js"],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 35",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-012",
+      "category": "validation-pattern",
+      "pattern": "HOSTNAME_ONLY validation still links to operations (guarded=true) but is not full-origin validation — linking and strength are separate facts",
+      "evidenceIds": ["fixture:06-hostname-only.js", "listener:a149feaa075a:d47d1153a636"],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 06",
+      "createdAt": "2026-12-07"
+    }
+  ]
+}

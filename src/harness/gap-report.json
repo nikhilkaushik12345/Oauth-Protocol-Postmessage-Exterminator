@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-12-07T06:52:00.800Z",
+  "analysisVersion": "2.0.0",
+  "benchmark": {
+    "fixtures": 82,
+    "passed": 82,
+    "failed": [],
+    "listener": {
+      "tp": 65,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "sender": {
+      "tp": 74,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "originClassificationAccuracy": 1,
+    "originResolutionRate": 0.9846153846153847,
+    "promotion": "NO_REGRESSION"
+  },
+  "perStateAccuracy": [
+    {
+      "state": "UNKNOWN",
+      "accuracy": 1,
+      "total": 1
+    },
+    {
+      "state": "HOSTNAME_ONLY_VALIDATION",
+      "accuracy": 1,
+      "total": 2
+    },
+    {
+      "state": "PARTIAL_VALIDATION",
+      "accuracy": 1,
+      "total": 2
+    },
+    {
+      "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED",
+      "accuracy": 1,
+      "total": 2
+    },
+    {
+      "state": "INDIRECT_VALIDATION",
+      "accuracy": 1,
+      "total": 4
+    },
+    {
+      "state": "NO_ORIGIN_ACCESS_OBSERVED",
+      "accuracy": 1,
+      "total": 5
+    },
+    {
+      "state": "ALLOWLIST_VALIDATION",
+      "accuracy": 1,
+      "total": 5
+    },
+    {
+      "state": "REGEX_VALIDATION",
+      "accuracy": 1,
+      "total": 8
+    },
+    {
+      "state": "EXACT_ORIGIN_VALIDATION",
+      "accuracy": 1,
+      "total": 36
+    }
+  ],
+  "unresolvedQuestions": [
+    {
+      "file": "14-unresolved-callback.js",
+      "reason": "origin state UNKNOWN — callback or validation unresolved"
+    }
+  ],
+  "recommendedNextSteps": [
+    "Investigate 14-unresolved-callback.js: origin state UNKNOWN — callback or validation unresolved"
+  ]
+}

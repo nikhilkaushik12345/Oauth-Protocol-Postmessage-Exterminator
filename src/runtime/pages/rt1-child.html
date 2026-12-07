@@ -1,0 +1,11 @@
+<!doctype html><html><body><script>
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    window.parent.postMessage({ type: 'child-ready', id: 'SYNTHETIC' }, window.location.origin);
+  }, 400);
+});
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  document.title = 'ack:' + (event.data && event.data.type);
+});
+</script></body></html>

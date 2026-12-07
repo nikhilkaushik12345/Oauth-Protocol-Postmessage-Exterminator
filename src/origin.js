@@ -1,0 +1,336 @@
+'use strict';
+// Origin + regex analysis, validation-to-operation linking.
+// States (never reduced to safe/unsafe):
+// EXACT_ORIGIN_VALIDATION, ALLOWLIST_VALIDATION, URL_COMPONENT_VALIDATION,
+// HOSTNAME_ONLY_VALIDATION, REGEX_VALIDATION, INDIRECT_VALIDATION,
+// PARTIAL_VALIDATION, ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED,
+// NO_ORIGIN_ACCESS_OBSERVED, UNKNOWN, PARTIALLY_RESOLVED, NOT_ANALYZED
+const { locOf, snippetOf } = require('./parser');
+const { exprStr } = require('./discovery');
+
+function walk(node, fn, parent = null) {
+  if (!node || typeof node.type !== 'string') return;
+  fn(node, parent);
+  for (const k of Object.keys(node)) {
+    if (k === 'loc' || k === 'start' || k === 'end') continue;
+    const v = node[k];
+    if (Array.isArray(v)) v.forEach((c) => walk(c, fn, node));
+    else if (v && typeof v.type === 'string') walk(v, fn, node);
+  }
+}
+function contains(node, pred) {
+  let found = false;
+  walk(node, (n) => { if (!found && pred(n)) found = true; });
+  return found;
+}
+function isOriginExpr(node, originVars) {
+  if (!node) return false;
+  if (node.type === 'Identifier') return originVars.has(node.name);
+  if (node.type === 'MemberExpression') {
+    // e.origin itself, or something.origin where something is origin-derived
+    return contains(node, (n) => n.type === 'Identifier' && originVars.has(n.name));
+  }
+  return contains(node, (n) => n.type === 'Identifier' && originVars.has(n.name));
+}
+
+function analyseOrigin({ listener, content, moduleContext = null }) {
+  const fnNode = listener._callbackNode;
+  if (!fnNode) {
+    return { state: 'UNKNOWN', validations: [], regexes: [], operations: [], reason: 'callback identity unresolved; cannot inspect validation', resolution: 'UNKNOWN' };
+  }
+  // Cross-file regex variables: name -> { pattern, anchored } resolved from
+  // an imported config string or a same-file new RegExp(...) construction.
+  const regexVars = new Map();
+  if (moduleContext && moduleContext.regexVars) {
+    for (const [name, rv] of moduleContext.regexVars.entries()) regexVars.set(name, rv);
+  }
+  if (moduleContext && moduleContext.configValues) {
+    for (const [name, cv] of moduleContext.configValues.entries()) {
+      if (cv && typeof cv.value === 'string' && !regexVars.has(name)) regexVars.set(name, { pattern: cv.value, anchored: cv.value.startsWith('^') && cv.value.endsWith('$'), from: 'config' });
+    }
+  }
+  const reads = listener.reads || [];
+  const hasOriginRead = reads.some((r) => r.prop === 'origin');
+  if (!hasOriginRead) {
+    return { state: 'NO_ORIGIN_ACCESS_OBSERVED', validations: [], regexes: [], operations: (listener.sinks || []).map((s) => ({ ...s, guardedBy: null, guardKind: null, validationLinked: false })), reason: 'listener never reads event.origin', resolution: 'EXACTLY_RESOLVED' };
+  }
+  // Origin variable names: event param + destructured origin local + aliases assigned from origin
+  const originVars = new Set();
+  if (listener.eventParam) originVars.add(listener.eventParam); // used as e.origin, not bare
+  for (const [local, info] of Object.entries(listener.destructured || {})) {
+    if (info.eventProp === 'origin') originVars.add(local);
+  }
+  // aliases: const o = e.origin / const origin = event.origin
+  // plus hostname-derived vars: const host = new URL(e.origin).hostname
+  const hostnameVars = new Set();
+  walk(fnNode, (n) => {
+    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init &&
+        n.init.type === 'MemberExpression' && (n.init.property.name === 'origin' || n.init.property.value === 'origin')) {
+      originVars.add(n.id.name);
+    }
+    if (n.type === 'AssignmentExpression' && n.left && n.left.type === 'Identifier' && n.right &&
+        n.right.type === 'MemberExpression' && (n.right.property.name === 'origin' || n.right.property.value === 'origin')) {
+      originVars.add(n.left.name);
+    }
+    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init) {
+      const initStr = exprStr(n.init);
+      if (/\.hostname$/.test(initStr) && /origin/.test(initStr)) hostnameVars.add(n.id.name);
+      if (/new URL\(/.test(initStr) && /origin/.test(initStr)) originVars.add(n.id.name);
+    }
+  });
+  // A bare identifier that IS the origin value (destructured / aliased) counts;
+  // the event param itself only counts via .origin member access.
+  const bareOriginVars = new Set([...originVars].filter((v) => v !== listener.eventParam));
+  // also include a synthetic marker for member access: treat any MemberExpression
+  // ending in .origin as origin expr.
+  const isOrigin = (node) => {
+    if (!node) return false;
+    if (node.type === 'MemberExpression' && (node.property.name === 'origin' || node.property.value === 'origin')) return true;
+    if (node.type === 'Identifier') return bareOriginVars.has(node.name) || hostnameVars.has(node.name);
+    return contains(node, (n) =>
+      (n.type === 'MemberExpression' && (n.property.name === 'origin' || n.property.value === 'origin')) ||
+      (n.type === 'Identifier' && (bareOriginVars.has(n.name) || hostnameVars.has(n.name))));
+  };
+
+  const validations = [];
+  const regexes = [];
+  const seenVal = new Set();
+  const addValidation = (v) => {
+    const k = `${v.kind}|${v.expression}`;
+    if (seenVal.has(k)) return;
+    seenVal.add(k); validations.push(v);
+  };
+
+  // Collect regex literals first, plus named regex variables (incl. dynamic construction).
+  const resolveStringExpr = (node) => {
+    if (!node) return null;
+    if (node.type === 'StringLiteral') return node.value;
+    if (node.type === 'TemplateLiteral' && node.quasis.length === 1) return node.quasis[0].value.cooked;
+    if (node.type === 'BinaryExpression' && node.operator === '+') {
+      const l = resolveStringExpr(node.left), r = resolveStringExpr(node.right);
+      return l !== null && r !== null ? l + r : null;
+    }
+    if (node.type === 'Identifier' && moduleContext) {
+      if (moduleContext.configValues && moduleContext.configValues.has(node.name)) {
+        const cv = moduleContext.configValues.get(node.name);
+        return typeof cv.value === 'string' ? cv.value : null;
+      }
+      if (moduleContext.stringConsts && moduleContext.stringConsts.has(node.name)) {
+        return moduleContext.stringConsts.get(node.name);
+      }
+    }
+    return null;
+  };
+  walk(fnNode, (n) => {
+    if (n.type === 'RegExpLiteral') {
+      regexes.push({ pattern: n.pattern, flags: n.flags || '', location: locOf(n), snippet: snippetOf(content, n, 200), construction: 'literal', input: null, anchored: n.pattern.startsWith('^') && n.pattern.endsWith('$'), usedInCondition: false });
+    }
+    if (n.type === 'NewExpression' && n.callee && n.callee.name === 'RegExp') {
+      const pat = resolveStringExpr(n.arguments[0]);
+      const patStr = pat !== null ? pat : (n.arguments[0] ? exprStr(n.arguments[0]) : '');
+      regexes.push({ pattern: patStr, flags: n.arguments[1] ? exprStr(n.arguments[1]) : '', location: locOf(n), snippet: snippetOf(content, n, 200), construction: 'dynamic', input: null, anchored: pat !== null && pat.startsWith('^') && pat.endsWith('$'), usedInCondition: false });
+    }
+    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init) {
+      if (n.init.type === 'RegExpLiteral') {
+        regexVars.set(n.id.name, { pattern: n.init.pattern, anchored: n.init.pattern.startsWith('^') && n.init.pattern.endsWith('$'), from: 'literal' });
+      } else if (n.init.type === 'NewExpression' && n.init.callee && n.init.callee.name === 'RegExp') {
+        const pat = resolveStringExpr(n.init.arguments[0]);
+        if (pat !== null) regexVars.set(n.id.name, { pattern: pat, anchored: pat.startsWith('^') && pat.endsWith('$'), from: 'dynamic' });
+      }
+    }
+  });
+
+  walk(fnNode, (n, parent) => {
+    // --- binary origin comparison ---
+    if (n.type === 'BinaryExpression' && ['===', '!==', '==', '!='].includes(n.operator)) {
+      const leftOrigin = isOrigin(n.left), rightOrigin = isOrigin(n.right);
+      if (leftOrigin || rightOrigin) {
+        const other = leftOrigin ? n.right : n.left;
+        const otherStr = exprStr(other);
+        const isFullUrl = /^['"]https?:\/\/[^'"]+['"]$/.test(otherStr) || (other.type === 'StringLiteral' && /^https?:\/\//.test(other.value));
+        const originSide = leftOrigin ? n.left : n.right;
+        const isHostnameOnly = /hostname/.test(otherStr) || (other.type === 'MemberExpression' && /hostname/.test(exprStr(other))) ||
+          (originSide && originSide.type === 'Identifier' && hostnameVars.has(originSide.name)) ||
+          (originSide && /hostname/.test(exprStr(originSide)));
+        let kind = 'PARTIAL_VALIDATION';
+        if (isFullUrl && n.operator === '===' ) kind = 'EXACT_ORIGIN_VALIDATION';
+        else if (isHostnameOnly) kind = 'HOSTNAME_ONLY_VALIDATION';
+        else if (/new URL/.test(otherStr) || /\.origin$/.test(otherStr)) kind = 'URL_COMPONENT_VALIDATION';
+        else if (other.type === 'StringLiteral') kind = 'EXACT_ORIGIN_VALIDATION';
+        addValidation({ kind, expression: exprStr(n), operator: n.operator, checkedValue: otherStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
+      }
+    }
+    // --- call-based validation ---
+    if (n.type === 'CallExpression') {
+      const cal = n.callee;
+      const calStr = cal ? exprStr(cal) : '';
+      const args = n.arguments || [];
+      const argIsOrigin = args.some((a) => isOrigin(a));
+      const calIsOriginMethod = cal && cal.type === 'MemberExpression' && isOrigin(cal.object);
+      // allowlist.includes(origin) / ALLOWED.includes(e.origin)
+      if (/\.includes$/.test(calStr) && argIsOrigin) {
+        addValidation({ kind: 'ALLOWLIST_VALIDATION', expression: exprStr(n), operator: 'includes', checkedValue: calStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
+      } else if (/\.indexOf$/.test(calStr) && argIsOrigin) {
+        addValidation({ kind: 'ALLOWLIST_VALIDATION', expression: exprStr(n), operator: 'indexOf', checkedValue: calStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
+      } else if (calIsOriginMethod && /startsWith|endsWith|includes/.test(calStr)) {
+        const method = cal.property.name;
+        addValidation({ kind: method === 'startsWith' ? 'PARTIAL_VALIDATION' : 'HOSTNAME_ONLY_VALIDATION', expression: exprStr(n), operator: method, checkedValue: exprStr(args[0] || {}), location: locOf(n), snippet: snippetOf(content, n, 250) });
+      } else if (/\.test$/.test(calStr)) {
+        // regex.test(origin) or /re/.test(origin) or namedRegex.test(origin)
+        const input = args[0];
+        const inputMeaning = input ? (isOrigin(input) ? 'origin' : /hostname/.test(exprStr(input)) ? 'hostname' : /url|URL/.test(exprStr(input)) ? 'url' : 'other') : 'other';
+        const patNode = cal.object;
+        let pattern; let anchored; let construction = 'test-call';
+        if (patNode && patNode.type === 'RegExpLiteral') { pattern = patNode.pattern; anchored = pattern.startsWith('^') && pattern.endsWith('$'); }
+        else if (patNode && patNode.type === 'Identifier' && regexVars.has(patNode.name)) {
+          const rv = regexVars.get(patNode.name);
+          pattern = rv.pattern; anchored = rv.anchored; construction = `test-call:${rv.from}`;
+        } else { pattern = exprStr(patNode); anchored = typeof pattern === 'string' && pattern.startsWith('^') && pattern.endsWith('$'); }
+        regexes.push({ pattern, flags: patNode && patNode.flags ? patNode.flags : '', location: locOf(n), snippet: snippetOf(content, n, 250), construction, input: input ? exprStr(input) : null, inputMeaning, anchored, usedInCondition: false });
+        if (inputMeaning === 'origin' || inputMeaning === 'hostname') {
+          addValidation({ kind: 'REGEX_VALIDATION', expression: exprStr(n), operator: 'regex.test', checkedValue: pattern, location: locOf(n), snippet: snippetOf(content, n, 250), regexAnchored: anchored, regexInput: inputMeaning });
+        }
+      } else if (cal && (cal.type === 'Identifier' || cal.type === 'MemberExpression') && argIsOrigin) {
+        const fnName = cal.type === 'Identifier' ? cal.name : cal.property.name;
+        if (/trust|valid|allow|check|is[A-Z]/.test(fnName)) {
+          const cross = moduleContext && moduleContext.helpers && moduleContext.helpers.get(fnName);
+          addValidation({ kind: 'INDIRECT_VALIDATION', expression: exprStr(n), operator: 'helper', checkedValue: fnName, helper: fnName, helperResolved: Boolean(cross), helperKind: cross ? cross.kind : null, helperFile: cross ? cross.file : null, location: locOf(n), snippet: snippetOf(content, n, 250) });
+        }
+      }
+      // new URL(origin).hostname / .origin
+      if (n.type === 'CallExpression') { /* handled via member above */ }
+    }
+    // new URL(e.origin) as a value used in comparison is covered by binary check;
+    // also flag URL_COMPONENT when URL(origin) appears at all in a condition
+    if (n.type === 'NewExpression' && n.callee && n.callee.name === 'URL' && n.arguments.some((a) => isOrigin(a))) {
+      // only count as validation if a property of it is compared; record as candidate
+      // (binary check above will classify it if compared)
+    }
+    // .match(regex) on origin
+    if (n.type === 'CallExpression' && n.callee && n.callee.type === 'MemberExpression' &&
+        n.callee.property.name === 'match' && isOrigin(n.callee.object)) {
+      const pat = n.arguments[0] ? exprStr(n.arguments[0]) : '';
+      regexes.push({ pattern: pat, flags: '', location: locOf(n), snippet: snippetOf(content, n, 250), construction: 'match-call', input: exprStr(n.callee.object), inputMeaning: 'origin', anchored: pat.startsWith('/') && pat.includes('^'), usedInCondition: false });
+      addValidation({ kind: 'REGEX_VALIDATION', expression: exprStr(n), operator: 'match', checkedValue: pat, location: locOf(n), snippet: snippetOf(content, n, 250) });
+    }
+  });
+
+  // usedInCondition: regex test node inside an IfStatement/Conditional test
+  const ifTests = [];
+  walk(fnNode, (n) => { if (n.type === 'IfStatement' || n.type === 'ConditionalExpression') ifTests.push(n.test); });
+  for (const r of regexes) {
+    r.usedInCondition = ifTests.some((t) => t && r.location && contains(t, (x) => x.start === undefined ? false : false)) || false;
+    // simpler: check by source range overlap using snippet search is unreliable; set from validation presence
+    r.usedInCondition = validations.some((v) => v.kind === 'REGEX_VALIDATION' && v.location && r.location && v.location.start.line === r.location.start.line);
+  }
+
+  // --- validation-to-operation linking ---
+  const operations = [];
+  const sinks = listener.sinks || [];
+  // Collect guard ifs: {testNode, consequentStart, consequentEnd, isReturnGuard, testHasValidation}
+  const guards = [];
+  walk(fnNode, (n) => {
+    if (n.type === 'IfStatement') {
+      const testStr = exprStr(n.test);
+      const hasVal = validations.some((v) => testStr.includes(v.expression.slice(0, 40)) || contains(n.test, (x) => isOrigin(x)));
+      const consequent = n.consequent;
+      const isReturnGuard = consequent && (
+        (consequent.type === 'BlockStatement' && consequent.body.some((s) => s.type === 'ReturnStatement' || s.type === 'ThrowStatement')) ||
+        consequent.type === 'ReturnStatement' || consequent.type === 'ThrowStatement');
+      guards.push({ test: n.test, testStr, hasVal, consequent, alternate: n.alternate, isReturnGuard, start: n.start, end: n.end });
+    }
+  });
+  for (const s of sinks) {
+    const sinkStart = s.location ? null : null; // sinks have loc line/col, not offset; use line
+    const line = s.location ? s.location.start.line : null;
+    let guardedBy = null; let guardKind = null;
+    for (const g of guards) {
+      if (!g.hasVal) continue;
+      // sink inside consequent of a validating if
+      const cons = g.consequent;
+      const inCons = cons && cons.loc && line !== null && line >= cons.loc.start.line && line <= cons.loc.end.line;
+      if (inCons) { guardedBy = validations[0]; guardKind = 'inside-validated-branch'; break; }
+      // sink after a return-guard if in same function (line after guard end)
+      if (g.isReturnGuard && g.consequent && g.consequent.loc && line !== null && line > g.consequent.loc.end.line) {
+        guardedBy = validations[0]; guardKind = 'after-early-return-guard'; break;
+      }
+    }
+    operations.push({ ...s, guardedBy: guardedBy ? guardedBy.kind : null, guardKind, validationLinked: Boolean(guardedBy) });
+  }
+
+  const priority = ['EXACT_ORIGIN_VALIDATION', 'ALLOWLIST_VALIDATION', 'URL_COMPONENT_VALIDATION', 'REGEX_VALIDATION', 'HOSTNAME_ONLY_VALIDATION', 'INDIRECT_VALIDATION', 'PARTIAL_VALIDATION'];
+  let state = 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED';
+  if (validations.length === 0) state = 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED';
+  else {
+    for (const p of priority) { if (validations.some((v) => v.kind === p)) { state = p; break; } }
+  }
+  const unguardedOps = operations.filter((o) => !o.validationLinked);
+  return {
+    state, validations, regexes, operations,
+    reason: validations.length ? `${validations.length} validation expression(s) found; ${operations.length} operation(s), ${unguardedOps.length} unguarded` : 'origin read but no validation expression found in callback',
+    resolution: validations.length ? 'EXACTLY_RESOLVED' : 'EXACTLY_RESOLVED',
+    unguardedOperationCount: unguardedOps.length,
+  };
+}
+
+// Dataflow first cut: trace event.data through assignments / calls inside a listener.
+// Phase 2: also traces data passed to a helper function (same file or, via
+// moduleContext, cross-file) and records whether that helper reaches a sink.
+function analyseDataflow({ listener, content, moduleContext = null }) {
+  const fnNode = listener._callbackNode;
+  const chain = [];
+  if (!fnNode) return { chain, resolution: 'UNKNOWN', note: 'callback unresolved' };
+  const dataVars = new Set();
+  const eventParam = listener.eventParam;
+  for (const [local, info] of Object.entries(listener.destructured || {})) {
+    if (info.eventProp === 'data') dataVars.add(local);
+  }
+  const helperSink = (fnName) => {
+    // Search same-file helpers is not available here (no AST for other fns);
+    // moduleContext.helpers only records validation helpers. A helper that
+    // receives data is recorded as a helper-call with PARTIALLY_RESOLVED
+    // unless its body is known to contain a sink (checked by project.js).
+    if (moduleContext && moduleContext.dataHelpers && moduleContext.dataHelpers.has(fnName)) {
+      return moduleContext.dataHelpers.get(fnName);
+    }
+    return null;
+  };
+  walk(fnNode, (n) => {
+    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init) {
+      const initStr = exprStr(n.init);
+      if (/\.data$/.test(initStr) || (eventParam && initStr.includes(`${eventParam}.data`)) || dataVars.has(initStr)) {
+        dataVars.add(n.id.name);
+        chain.push({ kind: 'assignment', var: n.id.name, from: initStr, location: locOf(n), resolution: 'CONFIRMED' });
+      }
+    }
+  });
+  // flows to helper calls: processData(event.data) / processData(dataVar)
+  walk(fnNode, (n) => {
+    if (n.type === 'CallExpression' && n.callee && n.callee.type === 'Identifier') {
+      const fnName = n.callee.name;
+      const passesData = (n.arguments || []).some((a) => {
+        if (!a) return false;
+        if (a.type === 'MemberExpression' && /data$/.test(exprStr(a))) return true;
+        return a.type === 'Identifier' && dataVars.has(a.name);
+      });
+      if (passesData) {
+        const known = helperSink(fnName);
+        chain.push({
+          kind: 'helper-call', fn: fnName, location: locOf(n),
+          dataReachesHelper: true,
+          helperReachesSink: known ? known.reachesSink : null,
+          resolution: known ? (known.reachesSink ? 'CONFIRMED' : 'PARTIALLY_RESOLVED') : 'PARTIALLY_RESOLVED',
+          note: known ? `helper ${fnName} ${known.reachesSink ? 'reaches a sink' : 'has no sink observed'}` : `helper ${fnName} body not analysed; flow beyond the call is unresolved`,
+        });
+      }
+    }
+  });
+  // flows to sinks / calls
+  for (const s of listener.sinks || []) {
+    const snip = s.snippet || '';
+    const hitsData = [...dataVars].some((v) => new RegExp(`\\b${v}\\b`).test(snip)) || /event\.data|\.data\b/.test(snip);
+    chain.push({ kind: 'sink', sink: s.kind, location: s.location, dataReachesSink: hitsData, resolution: hitsData ? 'CONFIRMED' : 'POSSIBLE' });
+  }
+  return { chain, dataVars: [...dataVars], resolution: chain.length ? 'PARTIALLY_RESOLVED' : 'NOT_OBSERVED', note: 'intra-callback + one helper-call hop; deeper interprocedural flow is PARTIALLY_RESOLVED unless the helper body was analysed by project.js' };
+}
+module.exports = { analyseOrigin, analyseDataflow };

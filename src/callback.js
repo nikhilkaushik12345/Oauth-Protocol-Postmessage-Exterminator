@@ -1,0 +1,113 @@
+'use strict';
+// Phase 2 — OAuth callback-page reconstruction (top-level code, not a listener).
+// Finds: URLSearchParams(window.location.search) reads of code/error/state/
+// error_description, the branches they drive (success / error / cancellation),
+// and the postMessage senders in each branch. Synthetic test data only.
+const traverse = require('@babel/traverse').default;
+const { exprStr } = require('./discovery');
+const { locOf, snippetOf } = require('./parser');
+
+function analyseCallbackPage({ ast, content }) {
+  const params = new Map(); // param name -> { location, snippet }
+  const senders = [];
+  const branches = [];
+  let searchParamsVar = null;
+  traverse(ast, {
+    VariableDeclarator(p) {
+      const n = p.node;
+      if (n.init && n.init.type === 'NewExpression' && n.init.callee && n.init.callee.name === 'URLSearchParams') {
+        if (n.id && n.id.type === 'Identifier') searchParamsVar = n.id.name;
+      }
+    },
+    CallExpression(p) {
+      const n = p.node;
+      const cal = n.callee;
+      if (cal && cal.type === 'MemberExpression' && cal.property && cal.property.name === 'get') {
+        const obj = cal.object;
+        const objName = obj && obj.type === 'Identifier' ? obj.name : null;
+        const arg = n.arguments[0];
+        if (objName === searchParamsVar && arg && arg.type === 'StringLiteral') {
+          params.set(arg.value, { location: locOf(n), snippet: snippetOf(content, n, 150) });
+        }
+      }
+    },
+  });
+  // Branch classification by condition text: error / access_denied / code / state.
+  const classifyBranch = (condStr) => {
+    if (!condStr) return 'unknown';
+    if (/error/.test(condStr)) {
+      if (/access_denied|cancel/.test(condStr)) return 'cancellation';
+      return 'error';
+    }
+    if (/code/.test(condStr)) return 'success';
+    if (/state/.test(condStr)) return 'state-check';
+    return 'unknown';
+  };
+  traverse(ast, {
+    IfStatement(p) {
+      const n = p.node;
+      const condStr = exprStr(n.test);
+      const kind = classifyBranch(condStr);
+      if (kind === 'unknown' && !params.size) return;
+      // senders inside this if (either branch)
+      const collectSenders = (node, branchLabel) => {
+        const walk = (x) => {
+          if (!x || typeof x.type !== 'string') return;
+          if (x.type === 'CallExpression' && x.callee && x.callee.type === 'MemberExpression' &&
+              (x.callee.property.name === 'postMessage' || x.callee.property.value === 'postMessage')) {
+            senders.push({
+              branch: branchLabel, kind,
+              targetWindow: exprStr(x.callee.object),
+              targetOrigin: x.arguments[1] ? exprStr(x.arguments[1]) : '',
+              data: x.arguments[0] ? exprStr(x.arguments[0]) : '',
+              location: locOf(x), snippet: snippetOf(content, x, 200),
+            });
+          }
+          for (const k of Object.keys(x)) {
+            if (k === 'loc' || k === 'start' || k === 'end') continue;
+            const v = x[k];
+            if (Array.isArray(v)) v.forEach(walk);
+            else if (v && typeof v.type === 'string') walk(v);
+          }
+        };
+        walk(node);
+      };
+      branches.push({ kind, condition: condStr, location: locOf(n) });
+      collectSenders(n.consequent, 'consequent');
+      if (n.alternate) collectSenders(n.alternate, 'alternate');
+    },
+  });
+  // Top-level (unbranched) senders on a callback page.
+  traverse(ast, {
+    CallExpression(p) {
+      const n = p.node;
+      const cal = n.callee;
+      if (cal && cal.type === 'MemberExpression' && (cal.property.name === 'postMessage' || cal.property.value === 'postMessage')) {
+        // Only count if not already recorded inside a branch (same line).
+        if (!senders.some((s) => s.location && n.loc && s.location.start.line === n.loc.start.line)) {
+          senders.push({
+            branch: 'top-level', kind: params.has('code') ? 'success' : 'unknown',
+            targetWindow: exprStr(cal.object),
+            targetOrigin: n.arguments[1] ? exprStr(n.arguments[1]) : '',
+            data: n.arguments[0] ? exprStr(n.arguments[0]) : '',
+            location: locOf(n), snippet: snippetOf(content, n, 200),
+          });
+        }
+      }
+    },
+  });
+  return {
+    isCallbackPage: params.size > 0,
+    params: [...params.entries()].map(([name, info]) => ({ name, ...info })),
+    branches,
+    senders,
+    paths: {
+      success: branches.some((b) => b.kind === 'success') || senders.some((s) => s.kind === 'success'),
+      error: branches.some((b) => b.kind === 'error'),
+      cancellation: branches.some((b) => b.kind === 'cancellation'),
+      stateCheck: branches.some((b) => b.kind === 'state-check') || params.has('state'),
+    },
+  };
+}
+
+module.exports = { analyseCallbackPage };

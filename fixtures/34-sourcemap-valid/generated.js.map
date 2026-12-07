@@ -1,0 +1,1 @@
+{"version": 3, "file": "generated.js", "sources": ["original.js"], "sourcesContent": ["window.addEventListener('message', (event) => {\n  if (event.origin !== 'https://app.example.com') return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});\n"], "names": [], "mappings": "AAAA"}
