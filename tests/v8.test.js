@@ -225,12 +225,12 @@ test('v8 discovery: aliased, array and reassigned callbacks resolve (neighbours 
   assert.equal(assigned.originAnalyses[0].state, 'EXACT_ORIGIN_VALIDATION');
 });
 
-test('v8 fixtures: manifest holds 300 fixtures (200 -> 300)', () => {
+test('v8 fixtures: manifest holds 300 fixtures (200 -> 300) — updated by v9 to 339', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
-  assert.equal(man.fixtures.length, 300);
-  assert.equal(man.version, '8.0.0');
+  assert.equal(man.fixtures.length, 339);
+  assert.equal(man.version, '9.0.0');
   const ids = man.fixtures.map((f) => f.file || f.project);
-  assert.equal(new Set(ids).size, 300, 'fixture ids must be unique');
+  assert.equal(new Set(ids).size, 339, 'fixture ids must be unique');
 });
 
 test('v8 chained-map projects: benchmark counts for 201-206 hold (3/3, 3/3, 3/3, 3/3, 3/3, 2/2)', () => {
