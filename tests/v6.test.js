@@ -102,7 +102,7 @@ test('v6 scan: demo-oauth directory — 11 listeners, 12 senders, callback pages
   // 3 original senders + safe widget + leak widget + leak forward + 2 dirty triggers + dirty echo + dirty ack
   // + matrix callback gadget + matrix start gadget.
   assert.equal(r.totals.senders, 12, `senders=${r.totals.senders}`);
-  assert.equal(r.totals.callbackPages, 3);
+  assert.equal(r.totals.callbackPages, 5);
   const cb = r.callbackPages.find((c) => c.file.includes('redirect/callback.html'));
   assert.ok(cb, 'redirect callback page must be among the callback pages');
   assert.deepEqual(cb.params.map((p) => p.name).sort(), ['code', 'state']);
@@ -118,6 +118,17 @@ test('v6 scan: demo-oauth directory — 11 listeners, 12 senders, callback pages
   const mcb = r.callbackPages.find((c) => c.file.includes('matrix/callback.html'));
   assert.ok(mcb, 'matrix callback page must be among the callback pages');
   assert.deepEqual(mcb.params.map((p) => p.name).sort(), ['state']);
+  // The fourth and fifth are the dirty attacker pages: they read the
+  // canary from their own query string (?canary=…) via an inline
+  // `new URLSearchParams(location.search).get('canary')` — v7 fixed the
+  // detector to recognise that inline form (it previously counted only
+  // by accident, via a null === null comparison in the old single-variable
+  // tracking; see src/callback.js).
+  for (const f of ['dirty/leak/attacker.html', 'dirty/safe/attacker.html']) {
+    const a = r.callbackPages.find((c) => c.file.includes(f));
+    assert.ok(a, `${f} must be among the callback pages`);
+    assert.deepEqual(a.params.map((p) => p.name).sort(), ['canary']);
+  }
   // Demo taint leaks: 4 in the taint/leak flow + 4 in the dirty/leak flow
   // + 4 in matrix/callback.html (error branch) + 4 in matrix/start.html
   // (start-page redirect_uri) — the same 4 gadget kinds each time

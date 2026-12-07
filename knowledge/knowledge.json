@@ -127,7 +127,7 @@
     {
       "id": "K-012",
       "category": "validation-pattern",
-      "pattern": "HOSTNAME_ONLY validation still links to operations (guarded=true) but is not full-origin validation — linking and strength are separate facts",
+      "pattern": "HOSTNAME_ONLY validation still links to operations (guarded=true) but is not full-origin validation \u2014 linking and strength are separate facts",
       "evidenceIds": [
         "fixture:06-hostname-only.js",
         "listener:a149feaa075a:d47d1153a636"
@@ -140,7 +140,7 @@
     {
       "id": "K-013",
       "category": "validation-pattern",
-      "pattern": "Set.has / Map.has membership is an allowlist check (ALLOWLIST_VALIDATION) — previously missed by our analyser and CodeQL; resolved in v4",
+      "pattern": "Set.has / Map.has membership is an allowlist check (ALLOWLIST_VALIDATION) \u2014 previously missed by our analyser and CodeQL; resolved in v4",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -180,7 +180,7 @@
     {
       "id": "K-017",
       "category": "limitation",
-      "pattern": "Text embeddings (all-MiniLM-L6-v2) do not separate validation classes: leave-one-out 3-NN 0.333 on 12 snippets vs 1.000 for AST features — surface text, not validation semantics",
+      "pattern": "Text embeddings (all-MiniLM-L6-v2) do not separate validation classes: leave-one-out 3-NN 0.333 on 12 snippets vs 1.000 for AST features \u2014 surface text, not validation semantics",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -230,7 +230,7 @@
     {
       "id": "K-022",
       "category": "origin-pattern",
-      "pattern": "e.origin.indexOf(prefix) === 0 is a PARTIAL prefix check, not EXACT; exact-string comparisons with a trailing slash or :443 are EXACT in form but never pass in reality — recorded as EXACT with the limitation documented, not silently reclassified",
+      "pattern": "e.origin.indexOf(prefix) === 0 is a PARTIAL prefix check, not EXACT; exact-string comparisons with a trailing slash or :443 are EXACT in form but never pass in reality \u2014 recorded as EXACT with the limitation documented, not silently reclassified",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -260,7 +260,7 @@
     {
       "id": "K-025",
       "category": "sourcemap-pattern",
-      "pattern": "Inline base64 data-URI source maps decode and resolve to originals; a malformed data URI is INVALID_MAP, never a fabricated location; a map may resolve a position while its source file is absent from disk — the absence is reported, not papered over",
+      "pattern": "Inline base64 data-URI source maps decode and resolve to originals; a malformed data URI is INVALID_MAP, never a fabricated location; a map may resolve a position while its source file is absent from disk \u2014 the absence is reported, not papered over",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -270,7 +270,7 @@
     {
       "id": "K-026",
       "category": "neural-ranking",
-      "pattern": "Raw lexical naive-Bayes (features from source text only, no deterministic output) improves with more fixtures: held-out 0.565 -> 0.767 (23/30), CV 0.650 -> 0.657 on 200 fixtures; still HYPOTHESIS_ONLY — it tracks surface text, not validation semantics",
+      "pattern": "Raw lexical naive-Bayes (features from source text only, no deterministic output) improves with more fixtures: held-out 0.565 -> 0.767 (23/30), CV 0.650 -> 0.657 on 200 fixtures; still HYPOTHESIS_ONLY \u2014 it tracks surface text, not validation semantics",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -280,47 +280,47 @@
     {
       "id": "K-100",
       "category": "sender-pattern",
-      "pattern": "RFC 9700 §4.17.1.1: postMessage(authorization response, '*') leaks code/token to any window — wildcard sender is a finding regardless of receiver checks",
+      "pattern": "RFC 9700 \u00a74.17.1.1: postMessage(authorization response, '*') leaks code/token to any window \u2014 wildcard sender is a finding regardless of receiver checks",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "whitepapers-2.md A1; RFC 9700 §4.17.1.1",
+      "reviewer": "whitepapers-2.md A1; RFC 9700 \u00a74.17.1.1",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-101",
       "category": "sender-pattern",
-      "pattern": "RFC 9700 §4.17.1.2: receiver origin taken from attacker-controlled input (e.g. redirect_uri parameter) instead of the pre-registered origin — analogous to §4.1 open-redirector leak",
+      "pattern": "RFC 9700 \u00a74.17.1.2: receiver origin taken from attacker-controlled input (e.g. redirect_uri parameter) instead of the pre-registered origin \u2014 analogous to \u00a74.1 open-redirector leak",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "whitepapers-2.md A1; RFC 9700 §4.17.1.2",
+      "reviewer": "whitepapers-2.md A1; RFC 9700 \u00a74.17.1.2",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-102",
       "category": "validation-pattern",
-      "pattern": "RFC 9700 §4.17.1.3 + §4.17.2: a client receiving code/token via postMessage MUST exact-match event.origin against the AS origin; injected token responses are mitigated only partly by sender-constrained tokens — the origin check is still required",
+      "pattern": "RFC 9700 \u00a74.17.1.3 + \u00a74.17.2: a client receiving code/token via postMessage MUST exact-match event.origin against the AS origin; injected token responses are mitigated only partly by sender-constrained tokens \u2014 the origin check is still required",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "whitepapers-2.md A1; RFC 9700 §4.17.2",
+      "reviewer": "whitepapers-2.md A1; RFC 9700 \u00a74.17.2",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-103",
       "category": "origin-pattern",
-      "pattern": "WHATWG web messaging: targetOrigin '/' (default) delivers only same-origin; '*' delivers to any origin; event.origin is browser-set and trustworthy, event.data.* is attacker-controlled data — never a guard",
+      "pattern": "WHATWG web messaging: targetOrigin '/' (default) delivers only same-origin; '*' delivers to any origin; event.origin is browser-set and trustworthy, event.data.* is attacker-controlled data \u2014 never a guard",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "whitepapers-2.md A2; WHATWG HTML §9.3",
+      "reviewer": "whitepapers-2.md A2; WHATWG HTML \u00a79.3",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-104",
       "category": "sso-pattern",
-      "pattern": "OAuth web_message response mode: simple mode posts to window.opener, relay mode posts to a registered web_message_uri page which forwards to the main window — audit BOTH hops; an unguarded relay is a confused deputy",
+      "pattern": "OAuth web_message response mode: simple mode posts to window.opener, relay mode posts to a registered web_message_uri page which forwards to the main window \u2014 audit BOTH hops; an unguarded relay is a confused deputy",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -330,7 +330,7 @@
     {
       "id": "K-105",
       "category": "taint-model",
-      "pattern": "DEXTERJS: character-precise taint — track taint per character through string ops; encoders are taint transformers not removers (URL-encoding does not sanitise an HTML sink); 820 zero-day DOM-XSS on Alexa top 1000",
+      "pattern": "DEXTERJS: character-precise taint \u2014 track taint per character through string ops; encoders are taint transformers not removers (URL-encoding does not sanitise an HTML sink); 820 zero-day DOM-XSS on Alexa top 1000",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -340,7 +340,7 @@
     {
       "id": "K-106",
       "category": "taint-model",
-      "pattern": "Jalangi: shadow values — treat the MessageEvent object as a shadow carrier; a guard on event.origin kills event.data taint only on the guarded branch",
+      "pattern": "Jalangi: shadow values \u2014 treat the MessageEvent object as a shadow carrier; a guard on event.origin kills event.data taint only on the guarded branch",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -350,7 +350,7 @@
     {
       "id": "K-107",
       "category": "taint-model",
-      "pattern": "Ichnaea: event-listener arguments are first-class indirect taint sources — e.data is tainted at handler entry; the only question is whether a guard kills it before the sink",
+      "pattern": "Ichnaea: event-listener arguments are first-class indirect taint sources \u2014 e.data is tainted at handler entry; the only question is whether a guard kills it before the sink",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -370,7 +370,7 @@
     {
       "id": "K-109",
       "category": "sso-pattern",
-      "pattern": "DISTINCT/Jannett thesis: dual-window SSO receivers must check event.origin AND event.source AND state/nonce together — checking only one leaves the others attackable; audit RP glue code, not just the provider SDK",
+      "pattern": "DISTINCT/Jannett thesis: dual-window SSO receivers must check event.origin AND event.source AND state/nonce together \u2014 checking only one leaves the others attackable; audit RP glue code, not just the provider SDK",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -380,7 +380,7 @@
     {
       "id": "K-110",
       "category": "sender-pattern",
-      "pattern": "DangerNeighbor / AsiaCCS 2016: malicious-receiver eavesdropping — a wildcard send is a finding even if all known receivers are guarded, because the receiver set is not enumerable; a listener that ANSWERS with data is a sender too",
+      "pattern": "DangerNeighbor / AsiaCCS 2016: malicious-receiver eavesdropping \u2014 a wildcard send is a finding even if all known receivers are guarded, because the receiver set is not enumerable; a listener that ANSWERS with data is a sender too",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -390,7 +390,7 @@
     {
       "id": "K-111",
       "category": "tooling-pattern",
-      "pattern": "CodeQL: js/missing-origin-check recognises only exact ===/!== origin comparisons as barriers — Set/Map.has, switch(origin), .some/.find predicates are missed (false negatives) and fixture 74 is a false positive; cross-checks are recall probes, not ground truth",
+      "pattern": "CodeQL: js/missing-origin-check recognises only exact ===/!== origin comparisons as barriers \u2014 Set/Map.has, switch(origin), .some/.find predicates are missed (false negatives) and fixture 74 is a false positive; cross-checks are recall probes, not ground truth",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -400,7 +400,7 @@
     {
       "id": "K-112",
       "category": "tooling-pattern",
-      "pattern": "Semgrep: pattern-not exemptions for regex .test(origin) are blind spots — an unanchored regex passes the rule; grade the regex (anchored/exact/partial) instead of exempting it",
+      "pattern": "Semgrep: pattern-not exemptions for regex .test(origin) are blind spots \u2014 an unanchored regex passes the rule; grade the regex (anchored/exact/partial) instead of exempting it",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -410,7 +410,7 @@
     {
       "id": "K-113",
       "category": "tooling-pattern",
-      "pattern": "DOM Invader / FancyTracker / Posta / PMHook: canary-string runtime tracing + message log/edit/resend/auto-mutate + replay — a recorded message that still triggers a sink on replay from a foreign origin is a confirmed injection",
+      "pattern": "DOM Invader / FancyTracker / Posta / PMHook: canary-string runtime tracing + message log/edit/resend/auto-mutate + replay \u2014 a recorded message that still triggers a sink on replay from a foreign origin is a confirmed injection",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -420,7 +420,7 @@
     {
       "id": "K-114",
       "category": "tooling-pattern",
-      "pattern": "FrogPost: report guards verbatim (do not reduce to safe/unsafe); hunt zombie handlers — listeners registered by code no longer reachable from the current DOM are still a live surface while the window lives",
+      "pattern": "FrogPost: report guards verbatim (do not reduce to safe/unsafe); hunt zombie handlers \u2014 listeners registered by code no longer reachable from the current DOM are still a live surface while the window lives",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -430,7 +430,7 @@
     {
       "id": "K-115",
       "category": "sso-pattern",
-      "pattern": "Google Identity Services: redirect_uri 'postmessage' marks a postMessage-based OAuth flow — treat the GIS callback handler as a message-listener-equivalent sink; a code re-broadcast onward from the callback is a second hop GIS does not cover",
+      "pattern": "Google Identity Services: redirect_uri 'postmessage' marks a postMessage-based OAuth flow \u2014 treat the GIS callback handler as a message-listener-equivalent sink; a code re-broadcast onward from the callback is a second hop GIS does not cover",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -440,7 +440,7 @@
     {
       "id": "K-116",
       "category": "sso-pattern",
-      "pattern": "Facebook xd_arbiter: proxy-iframe relays are a distinct topology — trace the token through the relay; document.domain relaxation widens the origin that can read the channel; any *-arbiter/*-proxy/*-relay iframe deserves the same treatment",
+      "pattern": "Facebook xd_arbiter: proxy-iframe relays are a distinct topology \u2014 trace the token through the relay; document.domain relaxation widens the origin that can read the channel; any *-arbiter/*-proxy/*-relay iframe deserves the same treatment",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -450,7 +450,7 @@
     {
       "id": "K-117",
       "category": "sso-pattern",
-      "pattern": "Sign in with Apple JS: usePopup:true delivers code+id_token via postMessage to the opener; framework variants (flutter_web_auth posting window.location.href to window.location.origin) are still postMessage senders — record them, do not skip same-origin targetOrigin expressions",
+      "pattern": "Sign in with Apple JS: usePopup:true delivers code+id_token via postMessage to the opener; framework variants (flutter_web_auth posting window.location.href to window.location.origin) are still postMessage senders \u2014 record them, do not skip same-origin targetOrigin expressions",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -460,7 +460,7 @@
     {
       "id": "K-118",
       "category": "validation-pattern",
-      "pattern": "OWASP WSTG-CLNT-11: origin.indexOf/includes/endsWith and unanchored regex are PARTIAL, never EXACT; a listener checking event.data.type but not event.origin is guarded on shape only — still injectable",
+      "pattern": "OWASP WSTG-CLNT-11: origin.indexOf/includes/endsWith and unanchored regex are PARTIAL, never EXACT; a listener checking event.data.type but not event.origin is guarded on shape only \u2014 still injectable",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -470,7 +470,7 @@
     {
       "id": "K-119",
       "category": "formal-model",
-      "pattern": "Fett/Küsters/Schmitz formal web model: sender targetOrigin AND receiver origin check are BOTH required and must be tracked separately — never merge into one 'origin handling' score; fragment-delivered and postMessage-delivered tokens are the same threat class",
+      "pattern": "Fett/K\u00fcsters/Schmitz formal web model: sender targetOrigin AND receiver origin check are BOTH required and must be tracked separately \u2014 never merge into one 'origin handling' score; fragment-delivered and postMessage-delivered tokens are the same threat class",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -480,7 +480,7 @@
     {
       "id": "K-120",
       "category": "taint-model",
-      "pattern": "Mladenov second-order OIDC: taint must survive storage — a token written to localStorage/sessionStorage/window.name and read back later is still tainted; dataflow must cross storage boundaries",
+      "pattern": "Mladenov second-order OIDC: taint must survive storage \u2014 a token written to localStorage/sessionStorage/window.name and read back later is still tainted; dataflow must cross storage boundaries",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -580,7 +580,7 @@
     {
       "id": "K-036",
       "category": "redaction",
-      "pattern": "Redaction must cover the URL fragment as well as the query: redactUrl keeps param names and drops values in both, and keeps bare anchors (#section). A recorder/instrumentation script must never contain a literal token value even in a comment — the recorder own patched eval flagged its own injection as a [code] sink because the source contained the literal",
+      "pattern": "Redaction must cover the URL fragment as well as the query: redactUrl keeps param names and drops values in both, and keeps bare anchors (#section). A recorder/instrumentation script must never contain a literal token value even in a comment \u2014 the recorder own patched eval flagged its own injection as a [code] sink because the source contained the literal",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -590,7 +590,7 @@
     {
       "id": "K-037",
       "category": "neural-ranking",
-      "pattern": "Taint ranker (hypothesis-only, never a decider): 27 labelled entries (25 fixtures + 2 demo flows), 5-fold CV mean 0.747, held-out 0.667 (4/6); review queue ranks the ambiguous dynamic leak first (P(leak)=0.998). Fixture 04 mis-ranks as leak — honest small-data limitation",
+      "pattern": "Taint ranker (hypothesis-only, never a decider): 27 labelled entries (25 fixtures + 2 demo flows), 5-fold CV mean 0.747, held-out 0.667 (4/6); review queue ranks the ambiguous dynamic leak first (P(leak)=0.998). Fixture 04 mis-ranks as leak \u2014 honest small-data limitation",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -610,11 +610,11 @@
     {
       "id": "K-121",
       "category": "validation-pattern",
-      "pattern": "RFC 10017 (BCP 212, Aug 2026): when postMessage is used between different origins, BOTH the initiating origin and the receiving origin MUST be verified — report which side is unverified, never merge them",
+      "pattern": "RFC 10017 (BCP 212, Aug 2026): when postMessage is used between different origins, BOTH the initiating origin and the receiving origin MUST be verified \u2014 report which side is unverified, never merge them",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-1.md §1; RFC 10017",
+      "reviewer": "broad-harvest-1.md \u00a71; RFC 10017",
       "createdAt": "2026-12-08"
     },
     {
@@ -624,7 +624,7 @@
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-1.md §1; RFC 10017",
+      "reviewer": "broad-harvest-1.md \u00a71; RFC 10017",
       "createdAt": "2026-12-08"
     },
     {
@@ -634,17 +634,17 @@
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-1.md §2; draft-ietf-oauth-v2-1-15",
+      "reviewer": "broad-harvest-1.md \u00a72; draft-ietf-oauth-v2-1-15",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-124",
       "category": "sso-pattern",
-      "pattern": "GNAP (RFC 9635, Oct 2024): key-bound tokens by default, structured access objects instead of scope, one JSON grant request; OAuth 2.0 assumptions (redirect matching, bearer leakage) do not transfer — classify the protocol family first",
+      "pattern": "GNAP (RFC 9635, Oct 2024): key-bound tokens by default, structured access objects instead of scope, one JSON grant request; OAuth 2.0 assumptions (redirect matching, bearer leakage) do not transfer \u2014 classify the protocol family first",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-1.md §3; RFC 9635",
+      "reviewer": "broad-harvest-1.md \u00a73; RFC 9635",
       "createdAt": "2026-12-08"
     },
     {
@@ -654,37 +654,37 @@
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-1.md §4",
+      "reviewer": "broad-harvest-1.md \u00a74",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-126",
       "category": "sso-pattern",
-      "pattern": "PAR (RFC 9126): authorization parameters travel over an authenticated back channel; the browser carries only a short-lived single-use request_uri — parameters-off-browser structurally removes Referer/history/gadget leakage of parameters",
+      "pattern": "PAR (RFC 9126): authorization parameters travel over an authenticated back channel; the browser carries only a short-lived single-use request_uri \u2014 parameters-off-browser structurally removes Referer/history/gadget leakage of parameters",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-1.md §5; RFC 9126",
+      "reviewer": "broad-harvest-1.md \u00a75; RFC 9126",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-127",
       "category": "sso-pattern",
-      "pattern": "FedCM replaces the SSO transport (cookies + iframes + postMessage) with a browser-mediated dialog returning a JWT ID token; audit shifts to server-side JWT validation AND to the popup fallback — a FedCM flow with an unguarded popup fallback is only as safe as the fallback",
+      "pattern": "FedCM replaces the SSO transport (cookies + iframes + postMessage) with a browser-mediated dialog returning a JWT ID token; audit shifts to server-side JWT validation AND to the popup fallback \u2014 a FedCM flow with an unguarded popup fallback is only as safe as the fallback",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-1.md §6; FedCM / GIS migration Aug 2025",
+      "reviewer": "broad-harvest-1.md \u00a76; FedCM / GIS migration Aug 2025",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-128",
       "category": "dataflow-pattern",
-      "pattern": "Framework escape hatches are first-class sinks: React dangerouslySetInnerHTML, Vue v-html, Angular bypassSecurityTrust*, Svelte {@html} — a postMessage payload reaching any of them is a DOM-XSS path even with no literal innerHTML in the code",
+      "pattern": "Framework escape hatches are first-class sinks: React dangerouslySetInnerHTML, Vue v-html, Angular bypassSecurityTrust*, Svelte {@html} \u2014 a postMessage payload reaching any of them is a DOM-XSS path even with no literal innerHTML in the code",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-2.md §1",
+      "reviewer": "broad-harvest-2.md \u00a71",
       "createdAt": "2026-12-08"
     },
     {
@@ -694,17 +694,17 @@
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-2.md §2; W3C Trusted Types",
+      "reviewer": "broad-harvest-2.md \u00a72; W3C Trusted Types",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-130",
       "category": "taint-model",
-      "pattern": "mXSS (Heiderich CCS 2013): serialize-parse roundtrip is not identity — a sanitizer-approved string can heal into executable markup on reparse; DOMPurify.sanitize() + innerHTML is a mitigation with a known residual, never a proof of safety",
+      "pattern": "mXSS (Heiderich CCS 2013): serialize-parse roundtrip is not identity \u2014 a sanitizer-approved string can heal into executable markup on reparse; DOMPurify.sanitize() + innerHTML is a mitigation with a known residual, never a proof of safety",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-2.md §3; CVE-2020-26870",
+      "reviewer": "broad-harvest-2.md \u00a73; CVE-2020-26870",
       "createdAt": "2026-12-08"
     },
     {
@@ -714,37 +714,37 @@
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-2.md §4",
+      "reviewer": "broad-harvest-2.md \u00a74",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-132",
       "category": "dataflow-pattern",
-      "pattern": "Client-side prototype pollution: __proto__/constructor/prototype keys in a recursive merge write to Object.prototype; pollution without a gadget is not enough — impact needs a gadget reading the polluted property into a sink",
+      "pattern": "Client-side prototype pollution: __proto__/constructor/prototype keys in a recursive merge write to Object.prototype; pollution without a gadget is not enough \u2014 impact needs a gadget reading the polluted property into a sink",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-2.md §4; CWE-1321",
+      "reviewer": "broad-harvest-2.md \u00a74; CWE-1321",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-133",
       "category": "sso-pattern",
-      "pattern": "Browser headers are environmental controls to record with code findings: COOP same-origin severs window.opener, Referrer-Policy strict-origin-when-cross-origin neutralises Referer leakage, frame-ancestors neutralises framable gadgets — grade the combination, not the code alone",
+      "pattern": "Browser headers are environmental controls to record with code findings: COOP same-origin severs window.opener, Referrer-Policy strict-origin-when-cross-origin neutralises Referer leakage, frame-ancestors neutralises framable gadgets \u2014 grade the combination, not the code alone",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-2.md §5",
+      "reviewer": "broad-harvest-2.md \u00a75",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-134",
       "category": "tooling-pattern",
-      "pattern": "SAST taxonomy: lint is single-file AST at edit time, SAST is interprocedural with severity + CWE + data-flow path in CI; this platform is SAST-tier — judge it against CodeQL/Semgrep, not ESLint",
+      "pattern": "SAST taxonomy: lint is single-file AST at edit time, SAST is interprocedural with severity + CWE + data-flow path in CI; this platform is SAST-tier \u2014 judge it against CodeQL/Semgrep, not ESLint",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-2.md §6",
+      "reviewer": "broad-harvest-2.md \u00a76",
       "createdAt": "2026-12-08"
     },
     {
@@ -754,7 +754,7 @@
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "broad-harvest-2.md §6",
+      "reviewer": "broad-harvest-2.md \u00a76",
       "createdAt": "2026-12-08"
     },
     {
@@ -1185,6 +1185,203 @@
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "HARVEST3: oauth-cases-3.md D17/C13",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-229",
+      "category": "technique",
+      "pattern": "Dirty dancing \u2014 invalid state: attacker-supplied state is rejected, the code is never consumed but stays live and redeemable in the URL on the error page (Rosen/Detectify 2022 \u00a71a)",
+      "evidenceIds": [
+        "fixtures/taint/22-fragment-switch.js",
+        "fixtures/23-scrub-safe.js",
+        "demo:dirty-leak",
+        "matrix:state=invalid"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-230",
+      "category": "technique",
+      "pattern": "Dirty dancing \u2014 response_type switch code\u2192code,id_token moves the code into the URL fragment (OIDC rule: any fragment-requiring value forces the whole response into the fragment), where a query-only handler never consumes it (Rosen 2022 \u00a71b; Reddit #1567186; Zoom 2023)",
+      "evidenceIds": [
+        "fixtures/taint/22-fragment-switch.js",
+        "demo:dirty-leak",
+        "matrix:responseType=code+id_token,credentialLocation=fragment"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-231",
+      "category": "technique",
+      "pattern": "Dirty dancing \u2014 response_mode switch (web_message\u2192fragment/query): the IdP honours modes the RP never wired up, so the credential arrives by a channel the client does not handle (Rosen 2022 \u00a71b/\u00a72h; Reddit #1567186)",
+      "evidenceIds": [
+        "fixtures/taint/22-fragment-switch.js",
+        "fixtures/07-callback-param.js",
+        "matrix:responseMode!=query"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-232",
+      "category": "technique",
+      "pattern": "Gadget 1 \u2014 weak/no-origin postMessage listener echoing location.href: a listener that does not check event.origin and replies with location-derived data, sent with targetOrigin * (Rosen 2022 \u00a71d, analytics SDK; Semrush #314814, 2018)",
+      "evidenceIds": [
+        "fixtures/taint/18-url-echo.js",
+        "demo:dirty-leak",
+        "matrix:gadgetsOnPage includes postMessage-echo"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-233",
+      "category": "technique",
+      "pattern": "Gadget 2 \u2014 XSS on a sandbox/third-party domain: window.name used as a credential carrier (JSON location object in an iframe name), source-only check + loadJs script load, or intended-by-design uploadable HTML on the sandbox origin (Rosen 2022 \u00a71e; Sammouda 2022, $44,625)",
+      "evidenceIds": [
+        "fixtures/taint/15-window-name.js",
+        "fixtures/taint/21-source-only-check.js",
+        "demo:dirty-leak",
+        "docs/research/sammouda.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-234",
+      "category": "technique",
+      "pattern": "Gadget 3 \u2014 third-party storage/analytics/chat widget stores the URL: localStorage last-url + sync/storage event, chat api-token announced to any parent + server-side current_page, SVG XSS bypass of the allow-list (Rosen 2022 \u00a71f)",
+      "evidenceIds": [
+        "fixtures/taint/19-storage-read.js",
+        "fixtures/02-storage.js",
+        "fixtures/09-third-party-fetch.js",
+        "demo:dirty-leak"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-235",
+      "category": "technique",
+      "pattern": "Gadget 4 (hypothetical, not found in the wild) \u2014 web_message proxy forwarding to the opener: response_mode=web_message delivers the token by postMessage to any URL on a valid domain (origin-level, no path validation); a proxy page forwarding to opener with * routes it to the attacker (Rosen 2022 \u00a71g)",
+      "evidenceIds": [
+        "fixtures/01-wildcard-send.js",
+        "matrix:credentialChannel=web_message"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-236",
+      "category": "technique",
+      "pattern": "Facebook xd_arbiter relay (Baikar 2019-20, $55,000): framable IdP helper, loose redirect-path check, fragment token read by a static-domain script and postMessaged to window.parent with * \u2014 zero-click, iframe flow",
+      "evidenceIds": [
+        "fixtures/taint/18-url-echo.js",
+        "fixtures/taint/22-fragment-switch.js",
+        "docs/research/facebook-55k.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-237",
+      "category": "technique",
+      "pattern": "Slack reconnect_url (Rosen 2017, $3,000): listener with no origin/source check steers the client to an attacker WebSocket; the xoxs token is sent in the WebSocket handshake. Not an OAuth code leak \u2014 the canonical postMessage token-theft precedent",
+      "evidenceIds": [
+        "fixtures/24-websocket.js",
+        "docs/research/slack-2017.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-238",
+      "category": "technique",
+      "pattern": "Zoom dirty dancing (Sudi/BrunoZero/H4R3L 2023-24, $15,000): cookie-XSS in _zm_csp_script_nonce + cookie-tossing (domain=.zoom.us) to upgrade a subdomain XSS + response_type switch attempt (blocked by a nonce requirement); code in URL read by XSS",
+      "evidenceIds": [
+        "fixtures/taint/20-cookie-read.js",
+        "fixtures/taint/22-fragment-switch.js",
+        "docs/research/zoom-15k.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-239",
+      "category": "technique",
+      "pattern": "redirect_uri bypass families \u2014 prefix/userinfo @/traversal/IDN homograph/open redirect/case-shift/extra path: non-exact redirect_uri matching delivers the credential to an attacker host (Uber #202781; Semrush #861940; pixiv #1861974; Bohemia #405100; Rosen \u00a71c)",
+      "evidenceIds": [
+        "fixtures/09-third-party-fetch.js",
+        "fixtures/10-ambiguous-dynamic.js",
+        "matrix:redirectUri!=registered"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-240",
+      "category": "technique",
+      "pattern": "Referer leak (RFC 9700 \u00a74.2; Rockstar #787160): the authorization response URL is disclosed in the Referer header when the callback page loads third-party subresources or links out; fragments are not sent in Referer per spec, but JS reading location.href leaks them routinely",
+      "evidenceIds": [
+        "fixtures/taint/16-referer-leak.js",
+        "demo:dirty-leak",
+        "matrix:credentialLocation=query"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-241",
+      "category": "technique",
+      "pattern": "window.name leak: the URL carrier survives cross-origin navigation; the RP itself putting JSON.stringify(window.location) into an iframe name, or the attacker sandbox iframe using window.name to carry the victim window URL across origins (Reddit #1567186; Detectify gadget 2a; Sammouda 2026 PRNG state)",
+      "evidenceIds": [
+        "fixtures/taint/15-window-name.js",
+        "demo:dirty-leak",
+        "matrix:gadgetsOnPage includes window.name"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-242",
+      "category": "technique",
+      "pattern": "GIS / popup flow, no-postMessage variant (Zamini 2026, unnamed shop, secondary): parent/popup correlated server-side by a login-attempt Id; the callback URL itself (redeemable ?t= token) is the bearer \u2014 whoever holds it redeems it",
+      "evidenceIds": [
+        "fixtures/taint/16-referer-leak.js",
+        "fixtures/09-third-party-fetch.js",
+        "matrix:credentialLocation!=none"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v7 technique table (research report \u00a73 rows 1-14): docs/research/*.md + matrix/canary evidence",
       "createdAt": "2026-12-08"
     }
   ]

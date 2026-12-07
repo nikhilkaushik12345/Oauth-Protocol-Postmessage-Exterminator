@@ -254,7 +254,8 @@ function liveUrlForCombo(baseUrl, combo) {
 const FINAL_EVALUATE = `(() => { try {
   const q = new URLSearchParams(location.search);
   const inQuery = q.has('code') || q.has('access_token') || q.has('id_token');
-  const inFragment = /(?:^|&)code=|access_token=|id_token=/.test(location.hash);
+  const frag = location.hash ? location.hash.slice(1) : '';
+  const inFragment = /(?:^|&)code=|access_token=|id_token=/.test(frag);
   return { inQuery, inFragment, consumed: window.__consumed === true };
 } catch (e) { return { inQuery: false, inFragment: false, consumed: false }; } })()`;
 

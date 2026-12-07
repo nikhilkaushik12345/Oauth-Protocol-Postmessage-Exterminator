@@ -435,6 +435,16 @@ window.__pmLog = window.__pmLog || [];
       try {
         var _eval = win.eval;
         win.eval = function (code) {
+          // v7: skip Playwright's own init-script wrapper. Playwright
+          // evaluates every addInitScript (including the canary inject)
+          // through window.eval inside a __pwInitScripts dedup closure,
+          // so the inject script's own source — which literally contains
+          // the canary value — would trip this sink as an 'eval'
+          // exfiltration. That is the harness evaluating its own script,
+          // not page code calling eval with tainted data (the popup
+          // re-evaluates init scripts on navigation, after the canary is
+          // registered, which is why the artifact appeared there).
+          if (typeof code === 'string' && code.indexOf('__pwInitScripts') !== -1) return _eval.call(win, code);
           try { _taintSink('eval', _taintLabelsForValue(code, 0), {}, code); } catch (e) {}
           return _eval.call(win, code);
         };

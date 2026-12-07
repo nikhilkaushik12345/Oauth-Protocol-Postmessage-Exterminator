@@ -57,8 +57,14 @@ const CHECKLIST = [
       const combos = (matrix && matrix.combos) || [];
       const invalidState = combos.some((c) => c.state === 'invalid' && c.covered)
         || (matrix && matrix.results || []).some((r) => r.mutation === 'invalid-state' && r.covered);
-      const staticHit = (scan.callbackPages || []).length > 0 && (scan.taintLeaks || []).length > 0;
-      return { present: invalidState || staticHit, evidence: invalidState ? ['matrix: invalid-state mutation leaves the code in the URL and gadgets fire'] : staticHit ? ['callback page + taint leak on the same target'] : [] };
+      // Static proxy for "a callback page that leaves a credential live":
+      // the callback page must read a CREDENTIAL param (code/state/…),
+      // not just any URL param — the dirty attacker pages read ?canary=,
+      // which is test instrumentation, not an OAuth callback, and must
+      // not pair with a leak to assert presence (v7 regression pin).
+      const credCallback = (scan.callbackPages || []).some((cp) => (cp.params || []).some((p) => ['code', 'state', 'error', 'id_token', 'access_token'].includes(p.name)));
+      const staticHit = credCallback && (scan.taintLeaks || []).length > 0;
+      return { present: invalidState || staticHit, evidence: invalidState ? ['matrix: invalid-state mutation leaves the code in the URL and gadgets fire'] : staticHit ? ['callback page reading a credential param + taint leak on the same target'] : [] };
     },
   },
   {
@@ -301,13 +307,13 @@ function canaryEvidenceFor(itemId, canary) {
   const safeClean = canary.safe && ((canary.safe.report || {}).exfiltration || []).length === 0;
   const control = safeClean ? ['canary (dirty-safe control): no exfiltration sink reached — the scrub holds'] : [];
   switch (itemId) {
-    case 'DD-04': return [...(wildcard ? ['canary: wildcard postMessage echo carried the canary to the opener (dirty-leak)'] : []), ...control];
-    case 'DD-05': return [...(has('window.name') ? ['canary: window.name carrier held the canary on the dirty-leak error page'] : []), ...control];
-    case 'DD-06': return [...(has('localStorage') ? ['canary: localStorage last-url stored the canary on the dirty-leak error page'] : []), ...control];
-    case 'DD-08': return [...(wildcard ? ['canary: wildcard broadcast carried the canary to the parent (xd_arbiter-style)'] : []), ...control];
-    case 'DD-12': return [...(has('subresource-url') ? ['canary: analytics-pixel subresource URL carried the canary (Referer / request-URL leak)'] : []), ...control];
-    case 'DD-13': return [...(has('window.name') ? ['canary: window.name write carried the canary'] : []), ...control];
-    case 'DD-14': return [...(((canary.leak.report || {}).exfiltration || []).length ? [`canary: ${(canary.leak.report.exfiltration || []).length} exfiltration sink(s) reached from the callback URL page`] : []), ...control];
+    case 'DD-04': return [...(wildcard ? ['wildcard postMessage echo carried the canary to the opener (dirty-leak)'] : []), ...control];
+    case 'DD-05': return [...(has('window.name') ? ['window.name carrier held the canary on the dirty-leak error page'] : []), ...control];
+    case 'DD-06': return [...(has('localStorage') ? ['localStorage last-url stored the canary on the dirty-leak error page'] : []), ...control];
+    case 'DD-08': return [...(wildcard ? ['wildcard broadcast carried the canary to the parent (xd_arbiter-style)'] : []), ...control];
+    case 'DD-12': return [...(has('subresource-url') ? ['analytics-pixel subresource URL carried the canary (Referer / request-URL leak)'] : []), ...control];
+    case 'DD-13': return [...(has('window.name') ? ['window.name write carried the canary'] : []), ...control];
+    case 'DD-14': return [...(((canary.leak.report || {}).exfiltration || []).length ? [`${(canary.leak.report.exfiltration || []).length} exfiltration sink(s) reached from the callback URL page`] : []), ...control];
     default: return null;
   }
 }

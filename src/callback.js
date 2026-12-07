@@ -36,8 +36,14 @@ function analyseCallbackPage({ ast, content }) {
       if (cal && cal.type === 'MemberExpression' && cal.property && cal.property.name === 'get') {
         const obj = cal.object;
         const objName = obj && obj.type === 'Identifier' ? obj.name : null;
-        const objIsSearchParams = obj && obj.type === 'MemberExpression' &&
-          (obj.property.name === 'searchParams' || obj.property.value === 'searchParams');
+        const objIsSearchParams = (obj && obj.type === 'MemberExpression' &&
+          (obj.property.name === 'searchParams' || obj.property.value === 'searchParams'))
+          // v7: inline `new URLSearchParams(location.search).get('x')` —
+          // no variable is declared, so the Set cannot see it; the callee
+          // itself is the searchParams object. (The old single-variable
+          // code counted this only by accident: searchParamsVar started
+          // as null, and objName was null too, so `null === null` matched.)
+          || (obj && obj.type === 'NewExpression' && obj.callee && obj.callee.name === 'URLSearchParams');
         const arg = n.arguments[0];
         if ((searchParamsVars.has(objName) || objIsSearchParams) && arg && arg.type === 'StringLiteral') {
           params.set(arg.value, { location: locOf(n), snippet: snippetOf(content, n, 150) });
