@@ -16,7 +16,11 @@ document.getElementById('start').addEventListener('click', () => {
     window.__session = 'active';
     document.getElementById('status').textContent = 'session active (leaked URL received)';
   });
-  const popup = window.open('/dirty/leak/error.html?code=SYNTHETIC_CODE&state=ATTACKER_STATE', 'oauth', 'width=500,height=600');
+  // v7 canary: ?canary=CANARY_<random> substitutes the code value so the
+  // tracer can track one unique credential through every sink. Default
+  // is the synthetic placeholder.
+  var code = new URLSearchParams(location.search).get('canary') || 'SYNTHETIC_CODE';
+  const popup = window.open('/dirty/leak/error.html?code=' + encodeURIComponent(code) + '&state=ATTACKER_STATE', 'oauth', 'width=500,height=600');
   setTimeout(() => { if (popup) popup.postMessage({ type: 'sdk-load-embed' }, '*'); }, 1200);
 });
 </script></body></html>

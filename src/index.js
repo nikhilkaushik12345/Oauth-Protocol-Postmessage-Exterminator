@@ -4,17 +4,20 @@
 //      node src/index.js benchmark
 //      node src/index.js scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>]
 //      node src/index.js demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|all> [--provider mcp|cdp|auto] [--json]
-//      node src/index.js checklist <dir-or-url> [--json] [--allow <hosts>]
-//      node src/index.js matrix [--provider mcp|cdp|auto] [--json]
+//      node src/index.js checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary]
+//      node src/index.js matrix [--full] [--provider mcp|cdp|auto] [--json]
+//      node src/index.js canary <dirty-leak|dirty-safe|all> [--json]
 const fs = require('fs');
 const path = require('path');
 const { analyzeFile } = require('./analyze');
 const { parseAllowlist } = require('./allowlist');
 
 function parseFlags(rest) {
-  const flags = { json: false, out: null, allow: [], provider: 'auto', listener: null, sender: null, html: null };
+  const flags = { json: false, out: null, allow: [], provider: 'auto', listener: null, sender: null, html: null, full: false, canary: false };
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--json') flags.json = true;
+    else if (rest[i] === '--full') flags.full = true;
+    else if (rest[i] === '--canary') flags.canary = true;
     else if (rest[i] === '--out') flags.out = rest[++i];
     else if (rest[i] === '--allow') flags.allow = parseAllowlist(rest[++i]);
     else if (rest[i] === '--provider') flags.provider = rest[++i];
@@ -60,19 +63,38 @@ async function main() {
     }
     return;
   }
-  if (cmd === 'checklist' && arg) {
+  if (cmd === 'checklist') {
     const flags = parseFlags(rest);
-    const { scanTarget } = require('./scan');
-    const { evaluateChecklist, formatChecklist } = require('./checklist');
-    const result = await scanTarget(arg, { allowlist: flags.allow });
-    const evaluated = evaluateChecklist({ scan: result });
+    const { scanTarget, scanDirectory } = require('./scan');
+    const { evaluateChecklist, formatChecklist, buildChecklistEvidence } = require('./checklist');
+    // No target: the demo dirty/leak app + the full static matrix + live
+    // canary observations (both flows). With a target: scan it + the
+    // static matrix; live canary only with --canary.
+    let result;
+    let evaluated;
+    if (!arg) {
+      const path = require('path');
+      result = scanDirectory(path.join(__dirname, 'runtime', 'demo-oauth', 'dirty', 'leak'));
+      evaluated = await buildChecklistEvidence({ scan: result, runCanary: true });
+      console.log(`Checklist (derived from the universal engine) for: demo dirty/leak app (no target given — default)`);
+    } else {
+      result = await scanTarget(arg, { allowlist: flags.allow });
+      evaluated = await buildChecklistEvidence({ scan: result, runCanary: flags.canary || rest.includes('--canary') });
+      console.log(`Checklist (derived from the universal engine) for: ${result.target.kind === 'url' ? result.target.url : result.target.path}`);
+    }
     if (flags.json) { console.log(JSON.stringify(evaluated, null, 2)); return; }
-    console.log(`Checklist (derived from the universal engine) for: ${result.target.kind === 'url' ? result.target.url : result.target.path}`);
     console.log(formatChecklist(evaluated));
     return;
   }
   if (cmd === 'matrix') {
     const flags = parseFlags(rest);
+    if (flags.full || rest.includes('--full')) {
+      const { runFullMatrix, formatMatrixSummary } = require('./matrix');
+      const result = await runFullMatrix({ provider: flags.provider });
+      if (flags.json) { console.log(JSON.stringify(result, null, 2)); return; }
+      console.log(formatMatrixSummary(result));
+      return;
+    }
     const { runDanceBreakMatrix } = require('./checklist');
     const result = await runDanceBreakMatrix({ provider: flags.provider });
     if (flags.json) { console.log(JSON.stringify(result, null, 2)); return; }
@@ -82,6 +104,23 @@ async function main() {
       console.log(`    ${r.note}`);
       if (r.landingUrl) console.log(`    landing: ${r.landingUrl}`);
     }
+    return;
+  }
+  if (cmd === 'canary' && arg) {
+    const flags = parseFlags(rest);
+    const { runCanaryFlow, runAllCanaryFlows, formatCanary } = require('./runtime/canary');
+    const flows = arg === 'all' ? Object.keys(require('./runtime/canary').CANARY_FLOWS) : [arg];
+    const results = {};
+    for (const flow of flows) {
+      const r = await runCanaryFlow({ flow, provider: 'cdp' });
+      results[flow] = { flow: r.flow, canary: r.canary, report: r.report, exfiltrationKinds: r.exfiltrationKinds, reachedWildcardSink: r.reachedWildcardSink, sessionObserved: r.sessionObserved };
+      if (flags.json) continue;
+      console.log(`\n=== canary flow: ${flow} (provider: ${r.provider}) ===`);
+      console.log(`session observed: ${r.sessionObserved} (expected exfiltration: [${r.expected.exfiltrationKinds.join(', ') || 'none'}], wildcard=${r.expected.reachedWildcardSink})`);
+      console.log(`observed exfiltration kinds: [${r.exfiltrationKinds.join(', ') || 'none'}], reached wildcard sink: ${r.reachedWildcardSink}`);
+      console.log(formatCanary(r.report));
+    }
+    if (flags.json) console.log(JSON.stringify(results, null, 2));
     return;
   }
   if (cmd === 'demo' && arg) {
@@ -189,7 +228,7 @@ async function main() {
     require('../benchmark/run').runBenchmark();
     return;
   }
-  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist <dir-or-url> [--json] [--allow <hosts>] | matrix [--provider mcp|cdp|auto] [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
+  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary] | matrix [--full] [--provider mcp|cdp|auto] [--json] | canary <dirty-leak|dirty-safe|all> [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
   process.exitCode = 2;
 }
 if (require.main === module) main();

@@ -109,6 +109,55 @@ window.__pmLog = window.__pmLog || [];
         _taintEntries.push({ label: label, value: value, hash: h, source: source || 'unknown' });
         return true;
       };
+      // ---- v7 canary tracking (DOM-Invader-style, synthetic only) ----
+      // A canary is a unique synthetic credential value (CANARY_<random
+      // hex>) injected into the demo OAuth flow. It is registered like
+      // any taint value under the label 'canary', and every sink
+      // additionally records the CHARACTER OFFSETS where the canary occurs
+      // in the sink value, so the report can say exactly which substring
+      // of a posted message / stored value / URL is the canary (DEXTERJS
+      // character-precision, cheap form: substring search at each sink).
+      // The value itself never leaves the page: logs carry the label +
+      // offsets + hashes only. Set from outside via
+      // window.__pmSetCanary(value, id) — called by a second init script
+      // (see recordSessionCdp canary option) so it runs in every frame.
+      var _canaryValue = null;
+      var _canaryId = null;
+      win.__pmSetCanary = function (value, id) {
+        if (typeof value !== 'string' || !value) return false;
+        _canaryValue = value;
+        _canaryId = id || null;
+        return _taintRegister('canary', value, 'canary-inject');
+      };
+      win.__pmCanaryInfo = function () {
+        return _canaryValue ? { id: _canaryId, hash: _hash(_canaryValue), length: _canaryValue.length } : null;
+      };
+      // All start offsets of the canary inside a value (strings directly;
+      // objects/arrays recursively, depth-limited). Returns [{path, index,
+      // length}] — positions only, never the value.
+      var _canaryOffsetsFor = function (value, depth) {
+        var out = [];
+        if (!_canaryValue) return out;
+        var walk = function (v, p, d) {
+          if (v == null || d > 3) return;
+          if (typeof v === 'string') {
+            var from = 0;
+            for (;;) {
+              var idx = v.indexOf(_canaryValue, from);
+              if (idx === -1) break;
+              out.push({ path: p, index: idx, length: _canaryValue.length });
+              from = idx + 1;
+            }
+            return;
+          }
+          if (typeof v === 'object') {
+            var keys = Object.keys(v);
+            for (var k = 0; k < keys.length; k++) walk(v[keys[k]], p ? p + '.' + keys[k] : keys[k], d + 1);
+          }
+        };
+        walk(value, '', depth || 0);
+        return out;
+      };
       // Labels carried by a value: taint-key field names + registry value
       // matches (recursive, depth-limited). Returns deduped labels.
       // First sync the URL registry: a popup's init script runs at
@@ -147,11 +196,17 @@ window.__pmLog = window.__pmLog || [];
         return _taintLabelsForValue(data, 0);
       };
       // Record a taint sink event (labels + hashes only, never values).
-      var _taintSink = function (sinkKind, labels, extra) {
+      // rawValue (4th arg) is the sink's raw input, used ONLY to compute
+      // canary character offsets in page memory — it is never logged.
+      var _taintSink = function (sinkKind, labels, extra, rawValue) {
         if (!labels || !labels.length) return;
         try {
           var e = { kind: 'taint-sink', sinkKind: sinkKind, taint: labels.slice(), url: _redactUrl(win.location.href), at: Date.now() };
           if (extra) for (var k in extra) e[k] = extra[k];
+          if (rawValue !== undefined && _canaryValue) {
+            var offs = _canaryOffsetsFor(rawValue, 0);
+            if (offs.length) { e.canary = true; e.canaryOffsets = offs; }
+          }
           window.__pmLog.push(e);
         } catch (err) {}
       };
@@ -218,7 +273,7 @@ window.__pmLog = window.__pmLog || [];
             labels = labels.filter(function (v, i, a) { return a.indexOf(v) === i; });
             var thirdParty = false;
             try { thirdParty = new URL(url, win.location.href).origin !== win.location.origin; } catch (e2) {}
-            _taintSink('fetch', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(url)) });
+            _taintSink('fetch', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(url)) }, { url: url, body: body });
           } catch (e) {}
           return _fetch(input, init);
         };
@@ -234,7 +289,7 @@ window.__pmLog = window.__pmLog || [];
             labels = labels.filter(function (v, i, a) { return a.indexOf(v) === i; });
             var thirdParty = false;
             try { thirdParty = new URL(this.__pmUrl, win.location.href).origin !== win.location.origin; } catch (e2) {}
-            _taintSink('xhr', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(this.__pmUrl || '')) });
+            _taintSink('xhr', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(this.__pmUrl || '')) }, { url: this.__pmUrl, body: body });
           } catch (e) {}
           return _xhrSend.apply(this, arguments);
         };
@@ -244,7 +299,7 @@ window.__pmLog = window.__pmLog || [];
         try {
           var _set = store.setItem.bind(store);
           store.setItem = function (k, v) {
-            try { _taintSink(name, _taintLabelsForValue(v, 0), { key: String(k) }); } catch (e) {}
+            try { _taintSink(name, _taintLabelsForValue(v, 0), { key: String(k) }, v); } catch (e) {}
             return _set(k, v);
           };
         } catch (e) {}
@@ -282,7 +337,7 @@ window.__pmLog = window.__pmLog || [];
             configurable: true,
             get: _nameDesc.get,
             set: function (v) {
-              try { _taintSink('window.name', _taintLabelsForValue(v, 0), {}); } catch (e) {}
+              try { _taintSink('window.name', _taintLabelsForValue(v, 0), {}, v); } catch (e) {}
               return _nameDesc.set.call(this, v);
             },
           });
@@ -304,7 +359,7 @@ window.__pmLog = window.__pmLog || [];
                   var labels = _taintLabelsForValue(v, 0);
                   var thirdParty = false;
                   try { thirdParty = new URL(v, win.location.href).origin !== win.location.origin; } catch (e2) {}
-                  _taintSink('subresource-url', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(v)) });
+                  _taintSink('subresource-url', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(v)) }, v);
                 } catch (e) {}
                 return _desc.set.call(this, v);
               },
@@ -326,7 +381,7 @@ window.__pmLog = window.__pmLog || [];
             labels = labels.filter(function (v, i, a) { return a.indexOf(v) === i; });
             var thirdParty = false;
             try { thirdParty = new URL(url, win.location.href).origin !== win.location.origin; } catch (e2) {}
-            _taintSink('sendBeacon', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(url)) });
+            _taintSink('sendBeacon', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(url)) }, { url: url, data: data });
           } catch (e) {}
           return _beacon(url, data);
         };
@@ -338,7 +393,7 @@ window.__pmLog = window.__pmLog || [];
             var labels = _taintLabelsForValue(data, 0);
             var thirdParty = false;
             try { thirdParty = new URL(this.url, win.location.href).origin !== win.location.origin; } catch (e2) {}
-            _taintSink('websocket', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(this.url || '')) });
+            _taintSink('websocket', labels, { thirdParty: thirdParty, fetchUrl: _redactUrl(String(this.url || '')) }, data);
           } catch (e) {}
           return _wsSend.apply(this, arguments);
         };
@@ -347,7 +402,7 @@ window.__pmLog = window.__pmLog || [];
         if (win.navigator.clipboard && win.navigator.clipboard.writeText) {
           var _writeText = win.navigator.clipboard.writeText.bind(win.navigator.clipboard);
           win.navigator.clipboard.writeText = function (text) {
-            try { _taintSink('clipboard', _taintLabelsForValue(text, 0), {}); } catch (e) {}
+            try { _taintSink('clipboard', _taintLabelsForValue(text, 0), {}, text); } catch (e) {}
             return _writeText(text);
           };
         }
@@ -359,7 +414,7 @@ window.__pmLog = window.__pmLog || [];
             configurable: true,
             get: _innerDesc.get,
             set: function (v) {
-              try { _taintSink('innerHTML', _taintLabelsForValue(v, 0), {}); } catch (e) {}
+              try { _taintSink('innerHTML', _taintLabelsForValue(v, 0), {}, v); } catch (e) {}
               return _innerDesc.set.call(this, v);
             },
           });
@@ -372,7 +427,7 @@ window.__pmLog = window.__pmLog || [];
             var labels = [];
             for (var i = 0; i < arguments.length; i++) labels = labels.concat(_taintLabelsForValue(arguments[i], 0));
             labels = labels.filter(function (v, idx, a) { return a.indexOf(v) === idx; });
-            _taintSink('document.write', labels, {});
+            _taintSink('document.write', labels, {}, Array.prototype.slice.call(arguments));
           } catch (e) {}
           return _write.apply(win.document, arguments);
         };
@@ -380,7 +435,7 @@ window.__pmLog = window.__pmLog || [];
       try {
         var _eval = win.eval;
         win.eval = function (code) {
-          try { _taintSink('eval', _taintLabelsForValue(code, 0), {}); } catch (e) {}
+          try { _taintSink('eval', _taintLabelsForValue(code, 0), {}, code); } catch (e) {}
           return _eval.call(win, code);
         };
       } catch (e) {}
@@ -392,7 +447,7 @@ window.__pmLog = window.__pmLog || [];
               var labels = [];
               for (var i = 0; i < arguments.length; i++) labels = labels.concat(_taintLabelsForValue(arguments[i], 0));
               labels = labels.filter(function (v, idx, a) { return a.indexOf(v) === idx; });
-              _taintSink('console', labels, { method: m });
+              _taintSink('console', labels, { method: m }, Array.prototype.slice.call(arguments));
             } catch (e) {}
             return _c.apply(win.console, arguments);
           };
@@ -401,7 +456,7 @@ window.__pmLog = window.__pmLog || [];
       try {
         var _open = win.open.bind(win);
         win.open = function (url) {
-          try { _taintSink('window.open', _taintLabelsForValue(url, 0), { url: _redactUrl(String(url)) }); } catch (e) {}
+          try { _taintSink('window.open', _taintLabelsForValue(url, 0), { url: _redactUrl(String(url)) }, url); } catch (e) {}
           return _open.apply(win, arguments);
         };
       } catch (e) {}
@@ -428,7 +483,7 @@ window.__pmLog = window.__pmLog || [];
               return v;
             },
             set: function (v) {
-              try { _taintSink('document.cookie', _taintLabelsForValue(v, 0), {}); } catch (e) {}
+              try { _taintSink('document.cookie', _taintLabelsForValue(v, 0), {}, v); } catch (e) {}
               return _cookieDesc.set.call(this, v);
             },
           });
@@ -451,7 +506,10 @@ window.__pmLog = window.__pmLog || [];
         try {
           var labels = _taintLabelsForValue(data, 0);
           var caller = _callerUrl();
-          window.__pmLog.push({ kind: 'send', targetOrigin: typeof targetOrigin === 'string' ? targetOrigin : String(targetOrigin), data: _describe(data), taint: labels, url: _redactUrl(caller || win.location.href), at: Date.now() });
+          var ev = { kind: 'send', targetOrigin: typeof targetOrigin === 'string' ? targetOrigin : String(targetOrigin), data: _describe(data), taint: labels, url: _redactUrl(caller || win.location.href), at: Date.now() };
+          var co = _canaryOffsetsFor(data, 0);
+          if (co.length) { ev.canary = true; ev.canaryOffsets = co; }
+          window.__pmLog.push(ev);
         } catch (e) {}
         return _pm(data, targetOrigin, transfer);
       };
@@ -464,7 +522,10 @@ window.__pmLog = window.__pmLog || [];
           var wrapped = function (e) {
             try {
               var labels = _registerFromData(e.data, 'message-receipt');
-              window.__pmLog.push({ kind: 'invoke', origin: e.origin || null, data: _describe(e.data), taint: labels, url: _redactUrl(win.location.href), at: Date.now() });
+              var ev = { kind: 'invoke', origin: e.origin || null, data: _describe(e.data), taint: labels, url: _redactUrl(win.location.href), at: Date.now() };
+              var co = _canaryOffsetsFor(e.data, 0);
+              if (co.length) { ev.canary = true; ev.canaryOffsets = co; }
+              window.__pmLog.push(ev);
             } catch (err) {}
             return cb.apply(this, arguments);
           };
@@ -494,7 +555,10 @@ window.__pmLog = window.__pmLog || [];
               var wrapped = function (e) {
                 try {
                   var labels = _registerFromData(e.data, 'message-receipt');
-                  window.__pmLog.push({ kind: 'invoke', origin: e.origin || null, data: _describe(e.data), taint: labels, url: _redactUrl(win.location.href), at: Date.now() });
+                  var ev = { kind: 'invoke', origin: e.origin || null, data: _describe(e.data), taint: labels, url: _redactUrl(win.location.href), at: Date.now() };
+                  var co = _canaryOffsetsFor(e.data, 0);
+                  if (co.length) { ev.canary = true; ev.canaryOffsets = co; }
+                  window.__pmLog.push(ev);
                 } catch (err) {}
                 return cb.apply(this, arguments);
               };

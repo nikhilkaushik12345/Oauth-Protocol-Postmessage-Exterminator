@@ -11,19 +11,23 @@ function analyseCallbackPage({ ast, content }) {
   const params = new Map(); // param name -> { location, snippet }
   const senders = [];
   const branches = [];
-  let searchParamsVar = null;
+  // v7: track ALL URLSearchParams variables, not just the last one —
+  // a page that declares `params` and then `frag` (matrix/callback.html:
+  // query params + fragment params) lost the first variable under the
+  // old last-wins tracking and was missed as a callback page entirely.
+  const searchParamsVars = new Set();
   traverse(ast, {
     VariableDeclarator(p) {
       const n = p.node;
       if (n.init && n.init.type === 'NewExpression' && n.init.callee && n.init.callee.name === 'URLSearchParams') {
-        if (n.id && n.id.type === 'Identifier') searchParamsVar = n.id.name;
+        if (n.id && n.id.type === 'Identifier') searchParamsVars.add(n.id.name);
       }
       // v5: const params = new URL(location.href).searchParams;
       // const params = new URLSearchParams(location.hash.slice(1));
       // Both are searchParams objects; .get() reads are callback params.
       if (n.init && n.init.type === 'MemberExpression' &&
           (n.init.property.name === 'searchParams' || n.init.property.value === 'searchParams')) {
-        if (n.id && n.id.type === 'Identifier') searchParamsVar = n.id.name;
+        if (n.id && n.id.type === 'Identifier') searchParamsVars.add(n.id.name);
       }
     },
     CallExpression(p) {
@@ -35,7 +39,7 @@ function analyseCallbackPage({ ast, content }) {
         const objIsSearchParams = obj && obj.type === 'MemberExpression' &&
           (obj.property.name === 'searchParams' || obj.property.value === 'searchParams');
         const arg = n.arguments[0];
-        if ((objName === searchParamsVar || objIsSearchParams) && arg && arg.type === 'StringLiteral') {
+        if ((searchParamsVars.has(objName) || objIsSearchParams) && arg && arg.type === 'StringLiteral') {
           params.set(arg.value, { location: locOf(n), snippet: snippetOf(content, n, 150) });
         }
       }

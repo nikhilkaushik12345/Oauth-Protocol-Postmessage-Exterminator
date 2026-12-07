@@ -111,6 +111,28 @@ function buildTimeline({ events = [], popups = [], frames = [], navigations = []
   const taintSinks = timeline.filter((e) => e.kind === 'taint-sink');
   const taintedEvents = timeline.filter((e) => (e.taint || []).length);
   const taintLabels = [...new Set(taintedEvents.flatMap((e) => e.taint || []))].sort();
+  // ---- v7 canary summary ----
+  // Every timeline event that carried the canary (taint label 'canary'
+  // and/or canary character offsets), grouped by what it proves: sinks
+  // the canary reached, sends that carried it, receipts that received
+  // it, and the windows involved (the window graph). Values never appear
+  // here — offsets and hashes only (see src/runtime/recorder.js).
+  const canaryEvents = timeline.filter((e) => e.canary === true || (e.taint || []).includes('canary'));
+  const canarySinks = canaryEvents.filter((e) => e.kind === 'taint-sink');
+  const canarySends = canaryEvents.filter((e) => e.kind === 'send');
+  const canaryReceipts = canaryEvents.filter((e) => e.kind === 'invoke');
+  const canaryWindows = [...new Set(canaryEvents.map((e) => e.frameUrl || e.url).filter(Boolean))].sort();
+  const canarySummary = {
+    observed: canaryEvents.length > 0,
+    events: canaryEvents.length,
+    sinkKinds: [...new Set(canarySinks.map((e) => e.sinkKind))].sort(),
+    sinks: canarySinks.map((e) => ({ sinkKind: e.sinkKind, tMs: e.tMs, frameUrl: e.frameUrl || e.url, offsets: e.canaryOffsets || [] })),
+    sends: canarySends.map((e) => ({ targetOrigin: e.targetOrigin, wildcard: e.targetOrigin === '*', tMs: e.tMs, frameUrl: e.frameUrl || e.url, offsets: e.canaryOffsets || [] })),
+    receipts: canaryReceipts.map((e) => ({ origin: e.origin, tMs: e.tMs, frameUrl: e.frameUrl || e.url, offsets: e.canaryOffsets || [] })),
+    windows: canaryWindows,
+    firstHitMs: canaryEvents.length ? canaryEvents[0].tMs : null,
+    lastHitMs: canaryEvents.length ? canaryEvents[canaryEvents.length - 1].tMs : null,
+  };
   const summary = {
     sends: sends.length,
     invokes: invokes.length,
@@ -120,6 +142,7 @@ function buildTimeline({ events = [], popups = [], frames = [], navigations = []
     frames: timeline.filter((e) => e.kind === 'frame').length,
     navigations: timeline.filter((e) => e.kind === 'navigation').length,
     networkPosts: timeline.filter((e) => e.kind === 'network-post').length,
+    canary: canarySummary,
     taint: {
       labels: taintLabels,
       events: taintedEvents.length,
@@ -155,7 +178,11 @@ function formatTimeline(timeline) {
 }
 
 // ---- CDP provider (Playwright + CDP, verified fallback) ----
-async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, staticScan = null, finalEvaluate = null }) {
+// canary: { value, id } — a unique synthetic credential injected into
+// every frame via a second init script (runs after INIT_SCRIPT, so
+// window.__pmSetCanary exists). CDP-only: the DevTools MCP path has no
+// addInitScript, so a canary run always takes the CDP path.
+async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, staticScan = null, finalEvaluate = null, canary = null }) {
   const executablePath = findChromiumExecutable();
   const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-popup-blocking'] });
   const startedAt = Date.now();
@@ -168,6 +195,10 @@ async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, static
   try {
     const context = await browser.newContext();
     await context.addInitScript(INIT_SCRIPT);
+    if (canary && canary.value) {
+      const inject = `if (typeof window.__pmSetCanary === 'function') window.__pmSetCanary(${JSON.stringify(canary.value)}, ${JSON.stringify(canary.id || null)});`;
+      await context.addInitScript(inject);
+    }
     const hookPage = (p, isMain) => {
       p.on('popup', (child) => {
         // child.url() is empty/about:blank until the popup commits its
@@ -352,8 +383,14 @@ async function recordSessionMcp({ url, mcpSteps = [], timeoutMs = 60000, staticS
 }
 
 // ---- entry: MCP primary, CDP fallback; provider is always recorded ----
-async function recordSession({ url, actions = null, mcpSteps = null, provider = 'auto', timeoutMs = 60000, staticScan = null, finalEvaluate = null, allowlist = [] } = {}) {
+// canary (CDP-only) forces the CDP path: the MCP server has no
+// addInitScript, so it cannot inject the canary into every frame.
+async function recordSession({ url, actions = null, mcpSteps = null, provider = 'auto', timeoutMs = 60000, staticScan = null, finalEvaluate = null, allowlist = [], canary = null } = {}) {
   const gate = checkTargetAllowed(url, { allowlist, throwOnRefusal: true });
+  if (canary) {
+    const cdp = await recordSessionCdp({ url, actions, timeoutMs, staticScan, finalEvaluate, canary });
+    return { ...cdp, provider: 'cdp', fallbackReason: 'canary tracking is CDP-only (MCP has no addInitScript); ran on CDP', gate };
+  }
   if ((provider === 'auto' || provider === 'mcp') && mcpSteps) {
     try {
       return await recordSessionMcp({ url, mcpSteps, timeoutMs, staticScan, finalEvaluate });
@@ -369,7 +406,57 @@ async function recordSession({ url, actions = null, mcpSteps = null, provider = 
   return { ...cdp, provider: 'cdp', fallbackReason: reason, gate };
 }
 
+// ---- v7 canary report ----
+// Classifies what the canary reached in a session timeline:
+//   exfiltration — taint sinks (storage / window.name / subresource /
+//     fetch / …) and WILDCARD postMessage sends carrying the canary.
+//   delivery — window.open carrying the canary to the popup (the flow
+//     legitimately moving the credential to the landing page, not a leak).
+//   receipts — message-listener invocations that received the canary.
+// The value never appears in the report: id + sha-256 prefix only.
+function canaryReport({ timeline, summary, canary }) {
+  const c = (summary && summary.canary) || { observed: false, events: 0, sinks: [], sends: [], receipts: [], windows: [], sinkKinds: [] };
+  const exfiltration = [
+    ...c.sinks.filter((s) => s.sinkKind !== 'window.open').map((s) => ({ kind: 'taint-sink', ...s })),
+    ...c.sends.filter((s) => s.wildcard).map((s) => ({ kind: 'send', sinkKind: 'postMessage-wildcard', ...s })),
+  ];
+  const delivery = [
+    ...c.sinks.filter((s) => s.sinkKind === 'window.open').map((s) => ({ kind: 'taint-sink', ...s })),
+    ...c.sends.filter((s) => !s.wildcard).map((s) => ({ kind: 'send', sinkKind: 'postMessage-addressed', ...s })),
+  ];
+  // Window graph: which windows saw the canary, and the popup/opener
+  // edges between them (from the timeline's popup + send events).
+  const popups = (timeline || []).filter((e) => e.kind === 'popup');
+  const edges = [];
+  for (const s of c.sends) edges.push({ from: s.frameUrl, to: s.wildcard ? '(any origin — wildcard)' : s.targetOrigin, kind: 'postMessage', tMs: s.tMs });
+  for (const p of popups) edges.push({ from: p.openerUrl, to: p.url, kind: 'popup', tMs: p.tMs });
+  return {
+    canary: canary ? { id: canary.id, hash: canary.hash, length: canary.value ? canary.value.length : null } : null,
+    observed: c.observed,
+    events: c.events,
+    exfiltration,
+    delivery,
+    receipts: c.receipts,
+    windows: c.windows,
+    edges,
+    sinkKinds: c.sinkKinds,
+    reachedWildcardSink: exfiltration.some((e) => e.kind === 'send' && e.wildcard),
+    firstHitMs: c.firstHitMs,
+    lastHitMs: c.lastHitMs,
+  };
+}
+
+function formatCanary(report) {
+  const lines = [`Canary ${report.canary ? report.canary.id : '(none)'} (sha256 ${report.canary ? report.canary.hash : '?'}, length ${report.canary ? report.canary.length : '?'}): observed=${report.observed} events=${report.events} exfiltration=${report.exfiltration.length} delivery=${report.delivery.length} receipts=${report.receipts.length}`];
+  for (const e of report.exfiltration) lines.push(`  EXFIL ${e.sinkKind || e.kind} +${e.tMs}ms frame=${e.frameUrl} offsets=${JSON.stringify(e.offsets || [])}`);
+  for (const e of report.delivery) lines.push(`  delivery ${e.sinkKind || e.kind} +${e.tMs}ms frame=${e.frameUrl}`);
+  for (const r of report.receipts) lines.push(`  receipt +${r.tMs}ms origin=${r.origin} frame=${r.frameUrl}`);
+  for (const w of report.windows) lines.push(`  window saw canary: ${w}`);
+  for (const e of report.edges) lines.push(`  edge ${e.kind}: ${e.from} -> ${e.to}`);
+  return lines.join('\n');
+}
+
 module.exports = {
   buildTimeline, formatTimeline, validationOutcomeForInvoke, expectedOriginsForListener,
-  recordSession, recordSessionCdp, recordSessionMcp,
+  recordSession, recordSessionCdp, recordSessionMcp, canaryReport, formatCanary,
 };

@@ -90,13 +90,19 @@ test('v6 scan: multi-file app aggregates match manual counts', () => {
   assert.ok(r.externalScripts.some((e) => e.htmlFile === 'page.html' && e.src === 'worker.js' && e.resolved === 'worker.js'), `external script link missing: ${JSON.stringify(r.externalScripts)}`);
 });
 
-test('v6 scan: demo-oauth directory — 9 listeners, 10 senders, callback page, 8 taint leaks', () => {
+test('v6 scan: demo-oauth directory — 11 listeners, 12 senders, callback pages, 16 taint leaks', () => {
   const r = scanDirectory(DEMO_DIR);
-  // 3 original flows (popup/redirect/iframe) + 2 taint flows + 2 dirty flows.
-  assert.equal(r.totals.listeners, 9, `listeners=${r.totals.listeners}`);
-  // 3 original senders + safe widget + leak widget + leak forward + 2 dirty triggers + dirty echo + dirty ack.
-  assert.equal(r.totals.senders, 10, `senders=${r.totals.senders}`);
-  assert.equal(r.totals.callbackPages, 2);
+  // 3 original flows (popup/redirect/iframe) + 2 taint flows + 2 dirty
+  // flows + 2 matrix gadget pages (matrix/callback.html, matrix/start.html
+  // — same gadget set as dirty/leak/error.html, by design: the error
+  // branch of the callback page and the start-page redirect_uri).
+  // matrix/login.html and matrix/success.html carry no gadgets
+  // (response_type=none / credential consumed, never in the URL).
+  assert.equal(r.totals.listeners, 11, `listeners=${r.totals.listeners}`);
+  // 3 original senders + safe widget + leak widget + leak forward + 2 dirty triggers + dirty echo + dirty ack
+  // + matrix callback gadget + matrix start gadget.
+  assert.equal(r.totals.senders, 12, `senders=${r.totals.senders}`);
+  assert.equal(r.totals.callbackPages, 3);
   const cb = r.callbackPages.find((c) => c.file.includes('redirect/callback.html'));
   assert.ok(cb, 'redirect callback page must be among the callback pages');
   assert.deepEqual(cb.params.map((p) => p.name).sort(), ['code', 'state']);
@@ -106,17 +112,29 @@ test('v6 scan: demo-oauth directory — 9 listeners, 10 senders, callback page, 
   const srv = r.callbackPages.find((c) => c.file === 'server.js');
   assert.ok(srv, 'demo server authorize endpoint must be counted as a callback page');
   assert.deepEqual(srv.params.map((p) => p.name).sort(), ['redirect_uri', 'response_mode', 'response_type', 'state']);
-  // Demo taint leaks: 4 in the taint/leak flow + 4 in the dirty/leak flow.
-  assert.equal(r.totals.taintLeaks, 8);
-  assert.ok(r.taintLeaks.every((l) => l.file.includes('/leak/')), 'all demo leaks are in leak flows');
+  // The third callback page is the matrix callback page: it reads `state`
+  // from the query or the fragment (fragment delivery after a
+  // response_type switch) — the detector is correct to count it.
+  const mcb = r.callbackPages.find((c) => c.file.includes('matrix/callback.html'));
+  assert.ok(mcb, 'matrix callback page must be among the callback pages');
+  assert.deepEqual(mcb.params.map((p) => p.name).sort(), ['state']);
+  // Demo taint leaks: 4 in the taint/leak flow + 4 in the dirty/leak flow
+  // + 4 in matrix/callback.html (error branch) + 4 in matrix/start.html
+  // (start-page redirect_uri) — the same 4 gadget kinds each time
+  // (storage, window-name-leak, referer-leak, url-echo-send).
+  assert.equal(r.totals.taintLeaks, 16);
+  assert.ok(r.taintLeaks.every((l) => l.file.includes('/leak/') || l.file.includes('matrix/callback.html') || l.file.includes('matrix/start.html')), 'all demo leaks are in leak flows or matrix gadget pages');
   assert.equal(r.taintLeaks.filter((l) => l.file.includes('taint/leak/')).length, 4);
   assert.equal(r.taintLeaks.filter((l) => l.file.includes('dirty/leak/')).length, 4);
-  // The safe dirty error page scrubs the URL before any gadget can run.
-  assert.equal(r.totals.taintSanitisers, 1);
+  assert.equal(r.taintLeaks.filter((l) => l.file.includes('matrix/callback.html')).length, 4);
+  assert.equal(r.taintLeaks.filter((l) => l.file.includes('matrix/start.html')).length, 4);
+  // The safe dirty error page scrubs the URL before any gadget can run;
+  // the matrix callback page scrubs it on the VALID_STATE branch.
+  assert.equal(r.totals.taintSanitisers, 2);
   // All demo senders use dynamic origins (location.origin / event.origin)
   // or wildcard: no static correlation is claimed — unresolved, not invented.
   assert.equal(r.correlations.length, 0);
-  assert.equal(r.unresolvedCorrelations.length, 10);
+  assert.equal(r.unresolvedCorrelations.length, 12);
 });
 
 // ---- universal scan: localhost URL ----

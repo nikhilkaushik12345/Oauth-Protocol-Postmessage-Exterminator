@@ -24,6 +24,7 @@
 // the chain — they are session-binding assertions, not taint sinks.
 
 const { detectRuntimeLeaks } = require('./taint');
+const { buildFullMatrix } = require('./matrix');
 
 // Engine capabilities named by the checklist (capability -> where it lives).
 const CAPABILITIES = {
@@ -51,8 +52,11 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['22-fragment-switch.js', '23-scrub-safe.js'],
     evidenceDemo: 'dirty-leak',
+    matrixMatch: (c) => c.state === 'invalid' && c.credentialLocation !== 'none',
     check: ({ scan, matrix }) => {
-      const invalidState = (matrix && matrix.results || []).some((r) => r.mutation === 'invalid-state' && r.covered);
+      const combos = (matrix && matrix.combos) || [];
+      const invalidState = combos.some((c) => c.state === 'invalid' && c.covered)
+        || (matrix && matrix.results || []).some((r) => r.mutation === 'invalid-state' && r.covered);
       const staticHit = (scan.callbackPages || []).length > 0 && (scan.taintLeaks || []).length > 0;
       return { present: invalidState || staticHit, evidence: invalidState ? ['matrix: invalid-state mutation leaves the code in the URL and gadgets fire'] : staticHit ? ['callback page + taint leak on the same target'] : [] };
     },
@@ -64,9 +68,12 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['22-fragment-switch.js'],
     evidenceDemo: 'dirty-leak (matrix: response-type-switch)',
+    matrixMatch: (c) => (c.responseType === 'code+id_token' || c.responseType === 'code+token') && c.credentialLocation === 'fragment',
     check: ({ scan, matrix }) => {
       const frag = (scan.taintSources || []).some((s) => (s.seedExpr || '').includes('hash'));
-      const switched = (matrix && matrix.results || []).some((r) => r.mutation === 'response-type-switch' && r.covered);
+      const combos = (matrix && matrix.combos) || [];
+      const switched = combos.some((c) => (c.responseType === 'code+id_token' || c.responseType === 'code+token') && c.credentialLocation === 'fragment')
+        || (matrix && matrix.results || []).some((r) => r.mutation === 'response-type-switch' && r.covered);
       const leak = (scan.taintLeaks || []).some((l) => (l.kind === 'wildcard-send' || l.kind === 'url-echo-send') && (l.labels || []).includes('code'));
       return { present: frag || switched || leak, evidence: [frag ? 'fragment param source (location.hash) present' : null, switched ? 'matrix: response-type-switch leaves the code in the fragment' : null, leak ? 'code-carrying wildcard/echo send present' : null].filter(Boolean) };
     },
@@ -78,9 +85,28 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['22-fragment-switch.js', '07-callback-param.js'],
     evidenceDemo: null,
+    matrixMatch: (c) => c.responseMode !== 'query' && c.credentialTypes.length > 0 && (c.credentialLocation !== 'none' || c.credentialChannel === 'web_message' || c.credentialChannel === 'form_post'),
     check: ({ scan }) => {
-      const kinds = new Set((scan.taintSources || []).map((s) => s.kind));
-      const multi = ['callback-param', 'message-receipt', 'url-location'].filter((k) => kinds.has(k)).length;
+      // A "mode" is a way a credential can arrive, not any URL read:
+      // callback-param = a recognised credential key (code/state/...) read
+      // from URL params; message-receipt = web_message delivery;
+      // url-location counts ONLY for a whole-URL / fragment read
+      // (location.href / location.hash — the full credential-bearing URL
+      // is consumed). A bare location.search read is NOT a mode on its
+      // own: it only becomes credential delivery when a credential param
+      // is extracted from it, which the engine records separately as a
+      // callback-param source. (Regression: the v7 canary read
+      // `new URLSearchParams(location.search).get('canary')` in the safe
+      // attacker page is a selective read of a non-credential param —
+      // counting it as a second mode made DD-03 fire on the SAFE control
+      // dir, which exhibits no response_mode switch.)
+      const sources = scan.taintSources || [];
+      const kinds = new Set();
+      for (const s of sources) {
+        if (s.kind === 'callback-param' || s.kind === 'message-receipt') kinds.add(s.kind);
+        else if (s.kind === 'url-location' && /href|hash/.test(s.seedExpr || '')) kinds.add('url-location');
+      }
+      const multi = kinds.size;
       return { present: multi >= 2, evidence: multi >= 2 ? [`${multi} credential-delivery modes observed as sources (${[...kinds].join(', ')})`] : [] };
     },
   },
@@ -91,6 +117,7 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['18-url-echo.js'],
     evidenceDemo: 'dirty-leak',
+    matrixMatch: (c) => c.leak && c.gadgetsOnPage.includes('postMessage-echo'),
     check: ({ scan }) => {
       const hits = (scan.taintLeaks || []).filter((l) => l.kind === 'url-echo-send');
       return { present: hits.length > 0, evidence: hits.map((l) => `${l.file}: tainted URL echoed with '*'`) };
@@ -103,6 +130,7 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['15-window-name.js', '21-source-only-check.js'],
     evidenceDemo: 'dirty-leak',
+    matrixMatch: (c) => c.leak && c.credentialLocation === 'fragment',
     check: ({ scan }) => {
       const nameLeak = (scan.taintLeaks || []).filter((l) => l.kind === 'window-name-leak');
       const receipt = (scan.taintLeaks || []).filter((l) => l.kind === 'unguarded-listener-receipt');
@@ -118,6 +146,7 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['19-storage-read.js', '02-storage.js', '09-third-party-fetch.js'],
     evidenceDemo: 'dirty-leak',
+    matrixMatch: (c) => c.leak && c.gadgetsOnPage.includes('localStorage'),
     check: ({ scan }) => {
       const hits = (scan.taintLeaks || []).filter((l) => (l.kind === 'storage' && (l.labels || []).includes('url')) || (l.kind === 'storage' && (l.labels || []).includes('stored')) || l.kind === 'network-exfiltration');
       return { present: hits.length > 0, evidence: hits.map((l) => `${l.file}: ${l.kind} [${(l.labels || []).join(',')}]`) };
@@ -130,6 +159,7 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['01-wildcard-send.js'],
     evidenceDemo: null,
+    matrixMatch: (c) => c.credentialChannel === 'web_message',
     check: ({ scan }) => {
       const hits = (scan.taintLeaks || []).filter((l) => l.kind === 'wildcard-send' && (scan.taintSources || []).some((s) => s.kind === 'message-receipt' && s.file === l.file));
       return { present: hits.length > 0, evidence: hits.map((l) => `${l.file}: received data forwarded with '*'`) };
@@ -142,6 +172,7 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['18-url-echo.js', '22-fragment-switch.js'],
     evidenceDemo: 'dirty-leak',
+    matrixMatch: (c) => (c.responseType === 'id_token' || c.responseType === 'token') && c.leak,
     check: ({ scan }) => {
       const hits = (scan.taintLeaks || []).filter((l) => l.kind === 'url-echo-send' || l.kind === 'wildcard-send');
       return { present: hits.length > 0, evidence: hits.map((l) => `${l.file}: ${l.kind} [${(l.labels || []).join(',')}]`) };
@@ -154,6 +185,8 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['24-websocket.js'],
     evidenceDemo: null,
+    matrixMatch: null,
+    matrixNote: 'No matrix dimension models WebSocket steering; covered by the runtime-taint + receipt-validation capabilities, not the authorize-URL matrix.',
     check: ({ scan }) => {
       const hits = (scan.taintLeaks || []).filter((l) => l.kind === 'websocket-exfiltration');
       const receipt = (scan.taintLeaks || []).filter((l) => l.kind === 'unguarded-listener-receipt');
@@ -167,9 +200,12 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['20-cookie-read.js', '22-fragment-switch.js'],
     evidenceDemo: null,
+    matrixMatch: (c) => (c.responseType === 'code+id_token' || c.responseType === 'code+token') && c.leak,
     check: ({ scan, matrix }) => {
       const cookieLeak = (scan.taintLeaks || []).some((l) => l.kind === 'network-exfiltration' && (l.labels || []).includes('cookie'));
-      const switched = (matrix && matrix.results || []).some((r) => r.mutation === 'response-type-switch' && r.covered);
+      const combos = (matrix && matrix.combos) || [];
+      const switched = combos.some((c) => (c.responseType === 'code+id_token' || c.responseType === 'code+token') && c.credentialLocation === 'fragment')
+        || (matrix && matrix.results || []).some((r) => r.mutation === 'response-type-switch' && r.covered);
       return { present: cookieLeak || switched, evidence: [cookieLeak ? 'cookie-derived value exfiltrated to a third party' : null, switched ? 'matrix: response-type-switch covered' : null].filter(Boolean) };
     },
   },
@@ -181,9 +217,17 @@ const CHECKLIST = [
     coverageGap: 'Server-side redirect_uri validation is out of reach for client-side JS analysis: the engine detects the CONSEQUENCE (credential delivered to an attacker host — network-exfiltration / untrusted-origin-send) and the matrix proves the landing-page half on the synthetic IdP, but it cannot audit the IdP\'s matcher itself.',
     evidenceFixtures: ['09-third-party-fetch.js', '10-ambiguous-dynamic.js'],
     evidenceDemo: 'dirty-leak (matrix: redirect-uri-case-shift, redirect-uri-extra-path)',
+    matrixMatch: (c) => c.redirectUri !== 'registered' && c.leak,
     check: ({ scan, matrix }) => {
       const hits = (scan.taintLeaks || []).filter((l) => l.kind === 'network-exfiltration' || l.kind === 'untrusted-origin-send');
-      const uriMutations = (matrix && matrix.results || []).filter((r) => r.mutation.startsWith('redirect-uri-') && r.covered);
+      const combos = (matrix && matrix.combos) || [];
+      // Dedupe: many combos share one redirectUri variant (150 combos
+      // collapse to 5 variants) — one evidence line per variant, else the
+      // same line repeats 30x.
+      const uriMutations = [...new Set([
+        ...combos.filter((c) => c.redirectUri !== 'registered' && c.covered).map((c) => `redirect-uri-${c.redirectUri}`),
+        ...(matrix && matrix.results || []).filter((r) => r.mutation.startsWith('redirect-uri-') && r.covered).map((r) => r.mutation),
+      ])].map((mutation) => ({ mutation }));
       return { present: hits.length > 0 || uriMutations.length > 0, evidence: [...hits.map((l) => `${l.file}: ${l.kind}`), ...uriMutations.map((r) => `matrix: ${r.mutation} leaves the code in the URL`)] };
     },
   },
@@ -194,6 +238,7 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['16-referer-leak.js'],
     evidenceDemo: 'dirty-leak',
+    matrixMatch: (c) => c.leak && c.credentialLocation === 'query',
     check: ({ scan }) => {
       const hits = (scan.taintLeaks || []).filter((l) => l.kind === 'referer-leak');
       return { present: hits.length > 0, evidence: hits.map((l) => `${l.file}: ${l.reason}`) };
@@ -206,6 +251,7 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['15-window-name.js'],
     evidenceDemo: 'dirty-leak',
+    matrixMatch: (c) => c.leak && c.gadgetsOnPage.includes('window.name'),
     check: ({ scan }) => {
       const hits = (scan.taintLeaks || []).filter((l) => l.kind === 'window-name-leak');
       return { present: hits.length > 0, evidence: hits.map((l) => `${l.file}: window.name leak [${(l.labels || []).join(',')}]`) };
@@ -218,6 +264,7 @@ const CHECKLIST = [
     coverage: 'full',
     evidenceFixtures: ['16-referer-leak.js', '09-third-party-fetch.js'],
     evidenceDemo: null,
+    matrixMatch: (c) => c.credentialLocation !== 'none',
     check: ({ scan }) => {
       const hits = (scan.taintLeaks || []).filter((l) => (l.kind === 'network-exfiltration' || l.kind === 'referer-leak') && (l.labels || []).includes('url'));
       return { present: hits.length > 0, evidence: hits.map((l) => `${l.file}: ${l.kind} [${(l.labels || []).join(',')}]`) };
@@ -241,16 +288,60 @@ function pkceStateVerdict({ scan } = {}) {
   };
 }
 
-function evaluateChecklist({ scan, lifecycle = null, matrix = null } = {}) {
+// ---- v7 canary evidence ----
+// Which checklist items a canary run speaks to. `canary` is the object
+// buildChecklistEvidence returns: { leak, safe } canary-flow results.
+// Returns an array of evidence strings, [] when the canary ran but this
+// item saw nothing, or null when the canary does not speak to the item.
+function canaryEvidenceFor(itemId, canary) {
+  if (!canary || !canary.leak) return null;
+  const kinds = new Set(((canary.leak.report || {}).exfiltration || []).map((e) => e.sinkKind));
+  const has = (k) => kinds.has(k);
+  const wildcard = !!(canary.leak.report || {}).reachedWildcardSink;
+  const safeClean = canary.safe && ((canary.safe.report || {}).exfiltration || []).length === 0;
+  const control = safeClean ? ['canary (dirty-safe control): no exfiltration sink reached — the scrub holds'] : [];
+  switch (itemId) {
+    case 'DD-04': return [...(wildcard ? ['canary: wildcard postMessage echo carried the canary to the opener (dirty-leak)'] : []), ...control];
+    case 'DD-05': return [...(has('window.name') ? ['canary: window.name carrier held the canary on the dirty-leak error page'] : []), ...control];
+    case 'DD-06': return [...(has('localStorage') ? ['canary: localStorage last-url stored the canary on the dirty-leak error page'] : []), ...control];
+    case 'DD-08': return [...(wildcard ? ['canary: wildcard broadcast carried the canary to the parent (xd_arbiter-style)'] : []), ...control];
+    case 'DD-12': return [...(has('subresource-url') ? ['canary: analytics-pixel subresource URL carried the canary (Referer / request-URL leak)'] : []), ...control];
+    case 'DD-13': return [...(has('window.name') ? ['canary: window.name write carried the canary'] : []), ...control];
+    case 'DD-14': return [...(((canary.leak.report || {}).exfiltration || []).length ? [`canary: ${(canary.leak.report.exfiltration || []).length} exfiltration sink(s) reached from the callback URL page`] : []), ...control];
+    default: return null;
+  }
+}
+
+function evaluateChecklist({ scan, lifecycle = null, matrix = null, canary = null } = {}) {
+  // The full static matrix is ENGINE-coverage reporting only
+  // (matrixCoverage per item, summary.matrixTotal): it enumerates the
+  // universal model, so it is target-independent and must NEVER leak
+  // into presentInTarget. Item checks receive ONLY the matrix the caller
+  // explicitly supplied — live dance-break results run against this
+  // target, or the static matrix via buildChecklistEvidence. With no
+  // matrix supplied, presence is scan evidence only. (v7 regression,
+  // fixed 2026-12-08: `matrix || buildFullMatrix()` here made DD-01,
+  // DD-02, DD-10 and DD-11 present for EVERY target, including the
+  // dirty-safe control dir, whose scan has 0 leaks and 0 callback
+  // pages. The matrix still reports coverage; it no longer asserts
+  // presence in a target it never scanned.)
+  const fullMatrix = buildFullMatrix();
   const items = CHECKLIST.map((item) => {
     let found = { present: false, evidence: [] };
     try { found = item.check({ scan, lifecycle, matrix }) || found; } catch (e) { found = { present: false, evidence: [`check error: ${e.message}`] }; }
+    let matrixCoverage = { count: 0, total: fullMatrix.total, combos: [], note: item.matrixNote || null };
+    if (typeof item.matrixMatch === 'function') {
+      const hits = fullMatrix.combos.filter(item.matrixMatch);
+      matrixCoverage = { count: hits.length, total: fullMatrix.total, combos: hits.map((h) => h.id), note: null };
+    }
+    const canaryEvidence = canaryEvidenceFor(item.id, canary);
     return {
       id: item.id, title: item.title, research: item.research,
       coveredBy: item.coveredBy, coverage: item.coverage,
       coverageGap: item.coverageGap || null,
       evidenceFixtures: item.evidenceFixtures, evidenceDemo: item.evidenceDemo,
       engineCovered: true, presentInTarget: found.present, evidence: found.evidence,
+      matrixCoverage, canaryEvidence, canaryObserved: !!canary,
     };
   });
   return {
@@ -260,6 +351,10 @@ function evaluateChecklist({ scan, lifecycle = null, matrix = null } = {}) {
       fullCoverage: items.filter((i) => i.coverage === 'full').length,
       partialCoverage: items.filter((i) => i.coverage === 'partial').length,
       presentInTarget: items.filter((i) => i.presentInTarget).length,
+      matrixTotal: fullMatrix.total,
+      matrixLeak: fullMatrix.summary.leak,
+      itemsWithMatrixCoverage: items.filter((i) => i.matrixCoverage.count > 0).length,
+      canaryObserved: !!canary,
     },
     pkceState: pkceStateVerdict({ scan }),
     note: 'DERIVED checklist: each item maps a published technique onto universal-engine capabilities + the fixture/demo evidence proving the engine detects it. The engine is the tool; the checklist is the proof it covers the research.',
@@ -267,17 +362,37 @@ function evaluateChecklist({ scan, lifecycle = null, matrix = null } = {}) {
 }
 
 function formatChecklist(result) {
-  const lines = [`Research checklist (derived from the universal engine): ${result.summary.presentInTarget}/${result.summary.total} items present in this target; coverage full=${result.summary.fullCoverage} partial=${result.summary.partialCoverage}`];
+  const lines = [`Research checklist (derived from the universal engine): ${result.summary.presentInTarget}/${result.summary.total} items present in this target; coverage full=${result.summary.fullCoverage} partial=${result.summary.partialCoverage}; matrix ${result.summary.matrixTotal} combos (${result.summary.matrixLeak} leak), ${result.summary.itemsWithMatrixCoverage}/${result.summary.total} items cite matrix combos; canary ${result.summary.canaryObserved ? 'observed' : 'not observed in this run'}`];
   for (const it of result.items) {
     lines.push(`  [${it.presentInTarget ? 'PRESENT' : 'absent'}] ${it.id} ${it.title} (coverage: ${it.coverage})`);
     lines.push(`    covered by: ${it.coveredBy.join(', ')}`);
     lines.push(`    evidence: fixtures ${it.evidenceFixtures.join(', ')}${it.evidenceDemo ? `; demo ${it.evidenceDemo}` : ''}`);
     for (const e of it.evidence) lines.push(`    found: ${e}`);
+    const mc = it.matrixCoverage;
+    lines.push(`    matrix: ${mc.count}/${mc.total} combos cover this item${mc.combos.length ? ` (e.g. ${mc.combos.slice(0, 3).join(', ')})` : ''}${mc.note ? ` — ${mc.note}` : ''}`);
+    if (it.canaryEvidence === null) lines.push(`    canary: n/a for this item`);
+    else if (!it.canaryObserved) lines.push(`    canary: not observed in this run`);
+    else if (!it.canaryEvidence.length) lines.push(`    canary: no observation for this item`);
+    else for (const e of it.canaryEvidence) lines.push(`    canary: ${e}`);
     if (it.coverageGap) lines.push(`    GAP (honest): ${it.coverageGap}`);
   }
   lines.push(`  PKCE/state: ${result.pkceState.verdict}`);
   for (const e of result.pkceState.evidence) lines.push(`    evidence: ${e}`);
   return lines.join('\n');
+}
+
+// v7 evidence builder: the static 432-combo matrix (fast, no browser)
+// plus, on request, live canary observations (both flows, CDP).
+async function buildChecklistEvidence({ scan, lifecycle = null, runCanary = false } = {}) {
+  const matrix = buildFullMatrix();
+  let canary = null;
+  if (runCanary) {
+    const { runCanaryFlow } = require('./runtime/canary');
+    const leak = await runCanaryFlow({ flow: 'dirty-leak' });
+    const safe = await runCanaryFlow({ flow: 'dirty-safe' });
+    canary = { leak, safe };
+  }
+  return evaluateChecklist({ scan, lifecycle, matrix, canary });
 }
 
 // ---- dance-break matrix (lifecycle failure-path enumeration) ----
@@ -330,4 +445,4 @@ async function runDanceBreakMatrix({ provider = 'cdp', server = null } = {}) {
   }
 }
 
-module.exports = { CHECKLIST, CAPABILITIES, MATRIX_MUTATIONS, evaluateChecklist, formatChecklist, pkceStateVerdict, runDanceBreakMatrix };
+module.exports = { CHECKLIST, CAPABILITIES, MATRIX_MUTATIONS, evaluateChecklist, formatChecklist, pkceStateVerdict, runDanceBreakMatrix, buildChecklistEvidence, canaryEvidenceFor };

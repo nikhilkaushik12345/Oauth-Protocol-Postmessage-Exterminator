@@ -256,9 +256,27 @@ test('checklist: dirty LEAK dir presents the gadget items, SAFE dir presents non
   }
   assert.equal(byId['DD-11'].coverage, 'partial');
   assert.match(byId['DD-11'].coverageGap || '', /Server-side redirect_uri validation is out of reach/);
+  // Regression pin (2026-12-08): without an explicitly supplied matrix,
+  // presence is scan evidence only — the static 432-combo matrix is
+  // engine coverage, not presence in this target, so DD-01 is absent in
+  // the leak dir too (no callback page + leak pair there) despite the
+  // matrix covering it.
+  assert.equal(byId['DD-01'].presentInTarget, false, 'DD-01 must be absent in leak dir without an explicit matrix');
   const safeScan = scanDirectory(path.join(ROOT, 'src', 'runtime', 'demo-oauth', 'dirty', 'safe'));
   const safe = evaluateChecklist({ scan: safeScan });
   assert.equal(safe.summary.presentInTarget, 0, `safe dir must present 0 items, got ${safe.summary.presentInTarget}`);
+  // Regression pins (2026-12-08): each of the 5 items that fired on the
+  // SAFE dir before the fix, and why each is absent now —
+  // DD-01/02/10/11 fired only via the target-independent static matrix
+  // (evaluateChecklist silently built it when none was passed); DD-03
+  // fired because the v7 canary read (?canary=) in the safe attacker
+  // page counted as a second credential-delivery mode alongside the
+  // message listener, though it is a selective read of a non-credential
+  // param, not a response_mode switch.
+  const safeById = Object.fromEntries(safe.items.map((i) => [i.id, i]));
+  for (const id of ['DD-01', 'DD-02', 'DD-03', 'DD-10', 'DD-11']) {
+    assert.equal(safeById[id].presentInTarget, false, `${id} must be absent in the safe dir`);
+  }
   assert.equal(safe.summary.fullCoverage, 13);
   assert.equal(safe.summary.partialCoverage, 1);
 });

@@ -13,7 +13,11 @@ document.getElementById('start').addEventListener('click', () => {
     if (event.origin !== window.location.origin) return;
     if (event.data && event.data.url !== undefined) window.__leaked = true;
   });
-  const popup = window.open('/dirty/safe/error.html?code=SYNTHETIC_CODE&state=ATTACKER_STATE', 'oauth', 'width=500,height=600');
+  // v7 canary: ?canary=CANARY_<random> substitutes the code value so the
+  // tracer can track one unique credential through every sink. Default
+  // is the synthetic placeholder.
+  var code = new URLSearchParams(location.search).get('canary') || 'SYNTHETIC_CODE';
+  const popup = window.open('/dirty/safe/error.html?code=' + encodeURIComponent(code) + '&state=ATTACKER_STATE', 'oauth', 'width=500,height=600');
   setTimeout(() => { if (popup) popup.postMessage({ type: 'sdk-load-embed' }, '*'); }, 1200);
   setTimeout(() => { window.__checked = true; }, 2200);
 });

@@ -10,6 +10,28 @@ const path = require('path');
 
 const DEMO_DIR = __dirname;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css' };
+const { simulateCombo, classifyState, classifyRedirectUri, concreteLandingPath, normaliseResponseType } = require('../../matrix');
+
+// Credential parameter values for the synthetic IdP. Synthetic only;
+// the tracer redacts them from every log (see src/redact.js).
+function credentialParams(responseType) {
+  const params = [];
+  if (responseType === 'code') params.push(['code', 'SYNTHETIC_CODE']);
+  else if (responseType === 'token') params.push(['access_token', 'SYNTHETIC_ACCESS_TOKEN']);
+  else if (responseType === 'id_token') params.push(['id_token', 'SYNTHETIC_ID_TOKEN']);
+  else if (responseType === 'code+id_token') { params.push(['code', 'SYNTHETIC_CODE']); params.push(['id_token', 'SYNTHETIC_ID_TOKEN']); }
+  else if (responseType === 'code+token') { params.push(['code', 'SYNTHETIC_CODE']); params.push(['access_token', 'SYNTHETIC_ACCESS_TOKEN']); }
+  return params;
+}
+
+function serveFile(rel, res) {
+  const fp = path.join(DEMO_DIR, rel);
+  if (!fp.startsWith(DEMO_DIR) || !fs.existsSync(fp) || !fs.statSync(fp).isFile()) {
+    res.writeHead(404); res.end('not found'); return;
+  }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'text/plain' });
+  fs.createReadStream(fp).pipe(res);
+}
 
 function startDemoServer(port = 0) {
   return new Promise((resolve, reject) => {
@@ -24,28 +46,76 @@ function startDemoServer(port = 0) {
         });
         return;
       }
-      // Simulated IdP authorize endpoint for the dance-break matrix:
-      // /dirty/authorize?response_type=code[,id_token]&response_mode=query|fragment&redirect_uri=...&state=...
+      // Simulated IdP authorize endpoint for the dance-break matrix (v7):
+      // /dirty/authorize?response_type=code[,id_token]&response_mode=query|fragment|form_post|web_message&redirect_uri=...&state=...
       // It honours the requested type/mode (the dirty-dancing premise:
       // the IdP does not restrict them to what the RP wired up) and
-      // redirects to the given redirect_uri with the credential in the
-      // query (code) or the fragment (code+id_token). redirect_uri is
+      // delivers the credential per the matrix model in src/matrix.js —
+      // the server classifies the concrete redirect_uri/state into the
+      // matrix variants and calls simulateCombo, so the live subset tests
+      // the model rather than a second implementation. redirect_uri is
       // accepted loosely on purpose — the matrix tests the consequence.
       if (req.method === 'GET' && urlPath === '/dirty/authorize') {
         const q = new URL(req.url, 'http://127.0.0.1').searchParams;
-        const responseType = q.get('response_type') || 'code';
+        const responseType = normaliseResponseType(q.get('response_type') || 'code');
         const responseMode = q.get('response_mode') || 'query';
         const redirectUri = q.get('redirect_uri') || '/dirty/leak/error.html';
-        const state = q.get('state') || 'ATTACKER_STATE';
+        const state = q.get('state');
         if (!redirectUri.startsWith('/dirty/')) { res.writeHead(400); res.end('redirect_uri must stay under /dirty/ (synthetic IdP)'); return; }
-        const hasFragmentType = /id_token|token/.test(responseType);
-        const useFragment = responseMode === 'fragment' || hasFragmentType;
-        const params = useFragment
-          ? `code=SYNTHETIC_CODE&id_token=SYNTHETIC_ID_TOKEN&state=${encodeURIComponent(state)}`
-          : `code=SYNTHETIC_CODE&state=${encodeURIComponent(state)}`;
-        const sep = useFragment ? '#' : (redirectUri.includes('?') ? '&' : '?');
-        res.writeHead(302, { Location: `${redirectUri}${sep}${params}` });
+        const sim = simulateCombo({
+          state: classifyState(state),
+          responseType,
+          responseMode,
+          redirectUri: classifyRedirectUri(redirectUri),
+        });
+        const landing = concreteLandingPath(sim.landingPage, sim.credentialChannel);
+        const params = credentialParams(responseType);
+        if (state !== null && state !== '') params.push(['state', state]);
+        const encoded = params.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+        if (sim.credentialChannel === 'form_post') {
+          // Auto-submit form POSTs the credential to the landing page:
+          // it is in the POST body, never in the URL.
+          const inputs = params.map(([k, v]) => `<input type="hidden" name="${k}" value="${v}">`).join('');
+          res.writeHead(200, { 'Content-Type': 'text/html' });
+          res.end(`<!doctype html><html><body><form id="f" action="${landing}" method="post">${inputs}</form><script>document.getElementById('f').submit();</script></body></html>`);
+          return;
+        }
+        if (sim.credentialChannel === 'web_message') {
+          // Relay page: opens the landing page in a popup and postMessages
+          // the credential to it (response_mode=web_message delivery).
+          // The credential is in the message payload, never in the URL.
+          const payload = JSON.stringify(Object.fromEntries(params));
+          res.writeHead(200, { 'Content-Type': 'text/html' });
+          res.end(`<!doctype html><html><body><script>var w = window.open('${landing}', 'oauth', 'width=500,height=600'); setTimeout(function () { if (w) w.postMessage(${payload}, '*'); }, 500);</script></body></html>`);
+          return;
+        }
+        if (sim.credentialChannel === 'none') {
+          res.writeHead(302, { Location: landing });
+          res.end();
+          return;
+        }
+        // query / fragment delivery: the credential rides in the URL.
+        let loc = landing;
+        if (classifyRedirectUri(redirectUri) === 'query-appended') loc += '?x=1';
+        if (sim.credentialChannel === 'fragment') {
+          loc += `#${encoded}`;
+          if (classifyRedirectUri(redirectUri) === 'fragment-appended') loc += '&frag=appended';
+        } else {
+          loc += (loc.includes('?') ? '&' : '?') + encoded;
+        }
+        res.writeHead(302, { Location: loc });
         res.end();
+        return;
+      }
+      // form_post landing: the auto-submit form POSTs to the landing page.
+      // Serve the page; the body (credential) is consumed, never logged.
+      if (req.method === 'POST' && urlPath.endsWith('.html')) {
+        req.resume();
+        req.on('end', () => {
+          let rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+          if (/^dirty\/leak\/error\.html/i.test(rel)) rel = 'dirty/leak/error.html';
+          serveFile(rel, res);
+        });
         return;
       }
       if (req.method !== 'GET') { res.writeHead(405); res.end('method not allowed'); return; }
@@ -54,12 +124,7 @@ function startDemoServer(port = 0) {
       // route misses it, the credential stays in the URL.
       let rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
       if (/^dirty\/leak\/error\.html/i.test(rel)) rel = 'dirty/leak/error.html';
-      const fp = path.join(DEMO_DIR, rel);
-      if (!fp.startsWith(DEMO_DIR) || !fs.existsSync(fp) || !fs.statSync(fp).isFile()) {
-        res.writeHead(404); res.end('not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'text/plain' });
-      fs.createReadStream(fp).pipe(res);
+      serveFile(rel, res);
     });
     server.listen(port, '127.0.0.1', () => {
       resolve({ server, port: server.address().port, baseUrl: `http://127.0.0.1:${server.address().port}` });

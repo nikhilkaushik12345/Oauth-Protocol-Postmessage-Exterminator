@@ -906,6 +906,286 @@
       "version": 1,
       "reviewer": "SNIPPET: Gill-Singh-A OAuth field guide",
       "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-201",
+      "category": "oauth-redirect",
+      "pattern": "Exact-match redirect_uri is necessary but never sufficient: an open redirect / next / result_uri / state destination on the registered host defeats it (Booking.com 3 gaps, GSA, LINE, Uber)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md E7/B4/B7/B1",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-202",
+      "category": "oauth-response-mode",
+      "pattern": "Response-type/response-mode switching relocates the credential into a readable sink; test every mode the IdP honours, not the one the client uses (Reddit #1567186, Dirty Dance)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md A2/A1",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-203",
+      "category": "oauth-pkce",
+      "pattern": "PKCE has three failure modes: absent (GSA #665651), downgradable (workers-oauth-provider CVE-2025-4144, Authentik CVE-2024-23647), race-defeated (Anmol 2025, Logto/Better-Auth/Supabase 2025-26); only mandatory PKCE + atomic single-use consume covers all three",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md C1/C4/C5/B4",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-204",
+      "category": "oauth-state",
+      "pattern": "state must be bound to a real user session, never used as routing: state carrying redirect_uri or bound to an anonymous cookie is CSRF with extra steps (Obsidian MCP 2025, Booking.com)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md C2/E7",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-205",
+      "category": "oauth-single-use",
+      "pattern": "Single-use code consume must be atomic (CAS/row-lock/DELETE WHERE consumed=false AND rowcount=1); test replay after a legitimate exchange (Bohemia #405100, Anmol race, Logto GHSA)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md B3/C4/C5",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-206",
+      "category": "oauth-dance-page",
+      "pattern": "The URL is the secret: any page that ever holds a credential in its URL must load zero third-party resources, including error pages (RFC 9700 4.2.4); scrub the credential on failure (Dirty Dance)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md A1; Detectify full read",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-207",
+      "category": "oauth-identity",
+      "pattern": "A valid signature proves who signed, not who the user is to you: key accounts on iss+sub, never on a mutable profile claim such as email (nOAuth, Truffle domain re-registration)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md D1/D4",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-208",
+      "category": "oauth-mcp",
+      "pattern": "MCP confused deputy: one shared upstream client_id + cached consent + open DCR = one-click ATO for any previously authorized user; per-client consent, state-session binding, __Host- cookies, DCR redirect restrictions, CIMD over DCR (Obsidian 2025)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md C2",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-209",
+      "category": "oauth-supply-chain",
+      "pattern": "Compromise one vendor token store, inherit every customer's grant (Drift -> Gainsight -> Klue, same playbook in 12 months; Heroku/Travis 2022 archetype); token age is blast radius, refresh tokens that never expire are permanent keys",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md E1/E2/E4/E5",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-210",
+      "category": "oauth-token-trust",
+      "pattern": "Verify the token belongs to your app: no app_id/audience check on access_token at /me lets an attacker token from another app log in as the victim (Grammarly/Vidio/Bukalapak 2023; Facebook $55k sibling)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md E3/A3",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-211",
+      "category": "oauth-redirect-proxy",
+      "pattern": "A redirect proxy is a redirect_uri: any request-controlled final destination (returnUrl -> cookie -> JS redirect) is code/token theft; never store a return URL before explicit trust confirmation (Expo CVE-2023-28131)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md C6",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-212",
+      "category": "oauth-race",
+      "pattern": "Race the exchange, not the authorize: PKCE present but defeated by race means PKCE != single-use; concurrent POST /oauth/token with the same code mints distinct token sets (Anmol 2025; Logto/Better-Auth/Supabase)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md C4/C5",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-213",
+      "category": "postmessage-sender",
+      "pattern": "Never let the URL choose targetOrigin: grep every relay/bridge page for postMessage(x, valueFromURL) (PlayStation #821896; VS Code webview parentOrigin-from-query)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md C7/G19",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-214",
+      "category": "postmessage-broadcast",
+      "pattern": "postMessage has no confidentiality against in-page listeners: any third-party script on the page receives every message, so treat it as broadcast (DangerNeighbor: 39.61% Facebook-OAuth / 23.38% Google-OAuth sites may leak)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md G22",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-215",
+      "category": "postmessage-zombie",
+      "pattern": "Zombie handlers are attack surface: enumerate registered listeners, not just fired ones; a handler that never received a message in normal use is still reachable by an attacker (FrogPost; Langkemper hidden API surface)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md G15; 3H FrogPost",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-216",
+      "category": "postmessage-trusted-origin-hostile-content",
+      "pattern": "Trusted origin, hostile content: when the sender origin is legitimately attacker-controlled content (share link, sandbox preview), origin check alone is insufficient and only schema/token validation saves you (NitroIDE 2026; ChatGPT/MathLive 2026)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md G30/G6",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-217",
+      "category": "postmessage-guard-taxonomy",
+      "pattern": "Guard taxonomy, not guard boolean: === exact origin, allow-list includes(origin), startsWith/endsWith, regex .test(origin), window.origin == event.origin are five different predicates with different bypasses; record the predicate form, then attack each form differently (Mercari custom CodeQL)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: 3H Mercari; pattern-catalogue.md S3-15",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-218",
+      "category": "taint-listener-boundary",
+      "pattern": "Taint must survive the listener boundary: model addEventListener('message', h) as tainting h's parameter at registration time (Ichnaea indirect sources); detectors that only taint call-site arguments miss postMessage entirely",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: 3H Ichnaea",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-219",
+      "category": "taint-char-precision",
+      "pattern": "Character/byte precision + sink context decides exploitability: per-character taint with encoding bitmask, context parser, and breakout synthesis; context-free ML ranking has 95% recall but 26.7% precision (Lekies, DEXTERJS, DOMsday, Melicher 2021)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: 3H Lekies/DEXTERJS/DOMsday/Melicher-2021",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-220",
+      "category": "taint-confirmation",
+      "pattern": "Static/AST enumerates handlers + guards + sinks, runtime canary/spoof confirms, context-aware payload proves; static alone over-flags, runtime alone under-covers; static tools miss ~90% of dynamically found DOM-XSS (DOM Invader triad; DOMsday)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: 3H DOM Invader/DOMsday/SWIPE",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-221",
+      "category": "taint-sanitiser",
+      "pattern": "Sanitisers are the weakest modelled element: a named function (DOMPurify.sanitize, encodeURI, $sanitize) is not a proof; a sanitizer can BE the gadget (DOMPurify CVE-2026-41238 || {} inherits polluted prototype); learn propagator/sanitiser summaries dynamically via membranes (Staicu 2020)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md G9; 3H Staicu",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-222",
+      "category": "taint-ml-ranker",
+      "pattern": "ML ranks, taint decides, never the reverse: a learned model may order the expensive precise analysis (DNN prefilter 3.43x cheaper, 94.5% of vulns) but the taint/canary result is the verdict",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: 3H Melicher-2021",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-223",
+      "category": "postmessage-sink-shape",
+      "pattern": "Validating WHAT (kind/type) != WHO (origin): a kind-allowlisted message with an unchecked origin and a javascript: href sink is DOM XSS without innerHTML (trace37 Unsigned Messages 2026; SAP Hybris gatewayId check)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md G8/G4",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-224",
+      "category": "postmessage-dead-page",
+      "pattern": "Dead pages are the leak: a retired/legacy page that is unauthenticated and broadcasts localStorage to opener '*' leaks session material with sender-side wildcard alone (Synack feeder175 2026; legacy relay P-10)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md G7",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-225",
+      "category": "oauth-gap-no-tool-oauth-aware",
+      "pattern": "No harvested tool is OAuth-aware: none models id_token/code/access_token as a typed sensitive source, redirect_uri/state/nonce validation, or popup-vs-redirect delivery; the OAuth typed-source layer must be designed, not harvested (3H synthesis)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: 3H synthesis lesson 7",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-226",
+      "category": "postmessage-mobile-bridge",
+      "pattern": "Mobile bridges are postMessage without an origin field: addJavascriptInterface injects into EVERY WebView frame with no origin verification; use origin-scoped addWebMessageListener with allowedOriginRules; hybrid origin stripping (OSV) breaks the model when native code is treated as a frame",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md G24/G23",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-227",
+      "category": "postmessage-pp-source",
+      "pattern": "PostMessage JSON is a first-class prototype-pollution source: deep-merge of __proto__ keys from event.data reaches gadgets (innerHTML sink); PP = source + gadget, and a sanitizer config fallback can be the gadget",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md G11/G9",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-228",
+      "category": "oauth-issuer-binding",
+      "pattern": "Bind every step of the flow to the IdP you started with: OAuth mix-up / MCP issuer confusion leaks the honest IdP's code to the attacker's token endpoint; iss binding on the authorization response is the defence, PKCE does not fix issuer confusion",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "HARVEST3: oauth-cases-3.md D17/C13",
+      "createdAt": "2026-12-08"
     }
   ]
 }

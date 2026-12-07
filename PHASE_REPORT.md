@@ -1018,9 +1018,11 @@ it. Fixtures are regression tests only.
 - Iframe (CDP and MCP): sends 1, invokes 1, listeners 1, frames ≥1,
   networkPosts 0, origin checks passed 1, stages 3/5 (callback and
   token-exchange UNKNOWN — honest, no code callback / token POST).
-- Scan of the demo-oauth directory: 16 files (1 JS + 15 inline),
-  9 listeners, 10 senders, 2 callback pages, 22 taint sources,
-  12 sinks, 8 leaks, 1 sanitiser.
+- Scan of the demo-oauth directory: 19 files (1 JS + 18 inline),
+  11 listeners, 12 senders, 3 callback pages, 31 taint sources,
+  20 sinks, 16 leaks, 2 sanitisers (was 16 files / 9 / 10 / 2 / 22 /
+  12 / 8 / 1 at v6.0.0 — the delta is the v7 `matrix/` gadget pages;
+  see the post-v6 fix note below).
 
 ### Final verification (re-run for real, 2026-12-08)
 - `npm test`: **133/133 pass, 0 fail** (was 95/95; +15 taint, +9 graph,
@@ -1032,6 +1034,78 @@ it. Fixtures are regression tests only.
   deterministic 1.000 — HYPOTHESIS_ONLY.
 - `npm run gap`: 200/200, 3 unresolved questions — fixtures 14, 120,
   195 (UNKNOWN by design).
+
+### Post-v6 fix (2026-12-08): 2 failing tests after uncommitted v7 work — analyser bugs + one stale expectation
+Independent re-run of the v6 tree + uncommitted v7 work (432-combo
+matrix `src/matrix.js`, canary tracer `src/runtime/canary.js`,
+`matrix/` demo pages, `server.js` matrix-driven authorize endpoint)
+gave **131/133, 2 fail**. Both failures were investigated per
+file/line; the analyser was NOT weakened to make tests pass. HEAD
+(21efc03) re-verified clean in a worktree: both tests pass there, so
+both regressions came from the uncommitted v7 work.
+- **Fail 1 — `tests/taint.test.js:261`: SAFE dir presented 5 checklist
+  items, expected 0.** Per-item verdict (scan of
+  `dirty/safe`, 0 taint leaks, 0 callback pages, sources =
+  `message-receipt@attacker.html` + `url-location@attacker.html`):
+  - DD-01, DD-02, DD-10, DD-11 — FALSE POSITIVES, analyser bug.
+    `evaluateChecklist()` defaulted a missing `matrix` argument to
+    `buildFullMatrix()`, so every item check received the
+    target-independent 432-combo model and its matrix evidence set
+    `presentInTarget=true` for ANY target — including the SAFE control
+    dir. Fix (`src/checklist.js`): checks receive ONLY the matrix the
+    caller explicitly supplies; the full matrix remains as
+    `matrixCoverage` reporting (engine coverage, not presence).
+    `buildChecklistEvidence()` (CLI path) still passes it explicitly.
+    Verified: no-matrix leak dir presents exactly the v6 set
+    (DD-04/05/06/08/12/13/14 = 7), safe dir 0; with an explicit
+    matrix, leak = 11 and DD-11 evidence is 5 lines.
+  - DD-03 — FALSE POSITIVE, over-broad proxy. The v7 canary edit added
+    `new URLSearchParams(location.search).get('canary')` to the safe
+    attacker page; the check counted ANY `url-location` source as a
+    credential-delivery mode, so message-receipt + that selective read
+    of a non-credential param looked like a response_mode switch.
+    Fix: a URL mode counts only for a `callback-param` source, a
+    whole-URL/fragment read (`location.href` / `location.hash`), or a
+    message receipt. Intended positives still hold: fixture
+    22-fragment-switch (callback-param + hash) and the matrix callback
+    page (callback-param `state` + hash) still present; fixture
+    07-callback-param is single-mode query by itself and correctly no
+    longer counts as a switch.
+  - Also fixed in the same check: DD-11 evidence listed each of the 5
+    redirect-uri variants 30x (150 lines for 150 combos); now deduped
+    to 5 lines.
+  - Tests now pin the semantics (`tests/taint.test.js`): DD-01 absent
+    in leak without an explicit matrix; DD-01/02/03/10/11 absent in safe.
+- **Fail 2 — `tests/v6.test.js:96`: demo-oauth scan found 11 listeners,
+  expected 9.** REAL FINDINGS, stale expectation. The new `matrix/`
+  demo pages are legitimate scan targets (the full matrix lands on
+  them via `concreteLandingPath`): `matrix/callback.html` and
+  `matrix/start.html` each run the same gadget set as
+  `dirty/leak/error.html` (listener + `'*'` echo sender + storage /
+  window.name / Referer leaks). Verified per file: listeners 9→11
+  (+1 callback, +1 start), senders 10→12, callback pages 2→3 (+matrix
+  callback, params `['state']`), taint leaks 8→16 (+4 callback, +4
+  start, same 4 kinds each), sanitisers 1→2 (+callback `replaceState`
+  on VALID_STATE), unresolved senders 10→12; `matrix/login.html`
+  (no credential) and `matrix/success.html` (consumed, never in URL)
+  contribute 0. Expectation updated in `tests/v6.test.js` with the
+  per-file split asserted.
+- **Re-run for real after the fix (2026-12-08): `npm test` 133/133
+  pass, 0 fail (~155 s); `npm run benchmark` 200/200, listener
+  1.000/1.000 (tp=165), sender 1.000/1.000 (tp=122), origin accuracy
+  1.000, resolution 0.982, NO_REGRESSION; `npm run gap` 200/200, same
+  3 unresolved (14/120/195).** Scan of the demo-oauth directory is
+  now: 19 files (1 JS + 18 inline), 11 listeners, 12 senders,
+  3 callback pages, 31 taint sources, 20 sinks, 16 leaks,
+  2 sanitisers.
+- Known boundary left in place, not papered over: a caller that
+  EXPLICITLY supplies the static matrix (`buildChecklistEvidence`,
+  the `checklist` CLI) still gets matrix evidence in
+  `presentInTarget` — e.g. the safe dir shows 4 present that way
+  (DD-01/02/10/11). Static-matrix combos are engine coverage; only a
+  live matrix run against the target (`runDanceBreakMatrix` results)
+  is target-specific presence evidence. Whether the CLI should
+  separate those is an open decision, not a test fix.
 
 ### Known limitations (v6)
 - Universal scan is proven on the localhost demo app + synthetic
