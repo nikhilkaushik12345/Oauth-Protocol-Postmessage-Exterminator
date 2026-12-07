@@ -3764,6 +3764,50 @@
       ],
       "senderTargetOrigins": [],
       "notes": "v9 PINNED GAP: Map.get with a computed key \u2014 UNKNOWN"
+    },
+    {
+      "project": "337-real-bundle-react",
+      "listeners": 2,
+      "senders": 2,
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "UNKNOWN",
+        "STATIC"
+      ],
+      "notes": "v9 REAL BUNDLE: esbuild production build (+map) of a React Router app (real-bundles-src/react-app). The analyser finds React's own scheduler MessageChannel onmessage (NO_ORIGIN) + port.postMessage (UNKNOWN) alongside the app's guarded listener (EXACT, removed on unmount) and its opener STATIC send; the map resolves the app listener to main.jsx:29",
+      "expectedCallbackPaths": [
+        "success",
+        "error",
+        "stateCheck"
+      ]
+    },
+    {
+      "project": "338-real-bundle-vue",
+      "listeners": 1,
+      "senders": 1,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "v9 REAL BUNDLE: esbuild production build (+map) of a Vue app (real-bundles-src/vue-app). Guarded listener, removed on unmount (live false); parent STATIC send; the map resolves the listener to main.js:11"
+    },
+    {
+      "project": "339-real-bundle-sdk",
+      "listeners": 2,
+      "senders": 1,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "v9 REAL BUNDLE: esbuild production build (+map) of an SDK-style app (real-bundles-src/sdk-app). Guarded listener forwards into the bus and the subscriber is attributed with the hop; opener STATIC send; the map resolves both listeners to index.js:5 and :10"
     }
   ],
   "notes": "All fixtures are synthetic. No real tokens, codes, or credentials. Expected values are ground truth for the benchmark runner.",

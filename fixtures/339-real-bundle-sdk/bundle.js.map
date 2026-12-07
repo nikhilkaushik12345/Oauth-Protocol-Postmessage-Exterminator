@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": ["../real-bundles-src/sdk-app/src/bus.js", "../real-bundles-src/sdk-app/src/index.js"],
+  "mappings": "MACO,IAAMA,EAAM,CACjB,SAAU,CAAC,EACX,GAAGC,EAASC,EAAI,CAAE,KAAK,SAASD,CAAO,EAAIC,CAAI,EAC/C,KAAKD,EAASE,EAAO,CACnB,IAAMC,EAAI,KAAK,SAASH,CAAO,EAC3BG,GAAGA,EAAED,CAAK,CAChB,CACF,ECJA,OAAO,iBAAiB,UAAYE,GAAU,CACxCA,EAAM,SAAW,2BACrBC,EAAI,KAAK,OAAQD,CAAK,CACxB,CAAC,EAEDC,EAAI,GAAG,OAASD,GAAU,CACxB,SAAS,KAAK,UAAYA,EAAM,KAAK,IACvC,CAAC,EAEM,SAASE,GAAc,CAC5B,OAAO,OAAO,YAAY,CAAE,KAAM,WAAY,EAAG,yBAAyB,CAC5E",
+  "names": ["bus", "channel", "fn", "event", "h", "event", "bus", "notifyReady"]
+}

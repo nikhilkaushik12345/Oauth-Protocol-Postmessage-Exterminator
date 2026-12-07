@@ -108,7 +108,7 @@ function buildModuleGraph(dir) {
   const importsByFile = new Map(); // absPath -> Map(localName -> {fromFile, exportedName})
   const helpers = new Map(); // name -> { fnNode, file, content, kind }
   const configValues = new Map(); // name -> { value, file, kind }
-  const registrationWrappers = new Map(); // name -> param name
+  const registrationWrappers = new Map(); // name -> { param, paramIndex, typeParamIndex }
   const busForwards = []; // { bus, channel, file } — static, verified in project.js
 
   for (const fp of files) {
@@ -187,7 +187,11 @@ function buildModuleGraph(dir) {
           }
         };
         walk2(n.body);
-        if (isWrapper) registrationWrappers.set(n.id.name, paramName);
+        // v9: record the callback parameter's index too — the call-site
+        // branch takes arguments[paramIndex], not always arguments[0].
+        // modules.js only records literal-'message' wrappers, so the
+        // type parameter is always null here.
+        if (isWrapper) registrationWrappers.set(n.id.name, { param: paramName, paramIndex: params.indexOf(paramName), typeParamIndex: null });
       },
       VariableDeclarator(pathNode) {
         const n = pathNode.node;

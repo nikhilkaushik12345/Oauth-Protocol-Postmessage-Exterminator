@@ -425,19 +425,32 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
   const listeners = []; const senders = [];
   // Helper registrations: functions that call addEventListener('message', <param>)
   // Recorded so wrapper cases can be linked; resolved at call sites in v1 as PARTIALLY_RESOLVED.
-  const wrappers = new Map(); // helper fn name -> param name
+  const wrappers = new Map(); // helper fn name -> { param, paramIndex, typeParamIndex }
   // v5: a wrapper also counts when its first argument is a *parameter*
   // of the enclosing function (subscribe(type, fn) { addEventListener(type, fn) })
   // — the call site supplies 'message', and the call-site branch checks it.
+  // v9: a wrapper is recorded with the INDEX of its callback parameter
+  // and, when the event type is itself a parameter, the index of that
+  // type parameter. A generic helper such as React DOM's
+  // ensureListeningTo(target, type, handler) — whose body calls
+  // addEventListener(type, handler) — is a wrapper ONLY for call sites
+  // that pass the literal 'message' as the type; every other call site
+  // (click, focus, ...) is not a message registration. Recording only
+  // the callback name (v5) made every call to such a helper a phantom
+  // listener whose "callback" was the helper's first argument.
   const findWrapperCalls = (fnBody, paramNames = []) => {
     const found = [];
     const walk = (node) => {
       if (!node || typeof node.type !== 'string') return;
       if (node.type === 'CallExpression' && node.callee && node.callee.type === 'MemberExpression' &&
           (node.callee.property.name === 'addEventListener' || node.callee.property.value === 'addEventListener') &&
-          (isMessageString(node.arguments[0]) || (node.arguments[0] && node.arguments[0].type === 'Identifier' && paramNames.includes(node.arguments[0].name))) &&
-          node.arguments[1] && node.arguments[1].type === 'Identifier') {
-        found.push(node.arguments[1].name);
+          node.arguments[1] && node.arguments[1].type === 'Identifier' && paramNames.includes(node.arguments[1].name)) {
+        const typeArg = node.arguments[0];
+        if (isMessageString(typeArg)) {
+          found.push({ param: node.arguments[1].name, paramIndex: paramNames.indexOf(node.arguments[1].name), typeParamIndex: null });
+        } else if (typeArg && typeArg.type === 'Identifier' && paramNames.includes(typeArg.name)) {
+          found.push({ param: node.arguments[1].name, paramIndex: paramNames.indexOf(node.arguments[1].name), typeParamIndex: paramNames.indexOf(typeArg.name) });
+        }
       }
       for (const k of Object.keys(node)) {
         if (k === 'loc' || k === 'start' || k === 'end') continue;
@@ -453,12 +466,12 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
     FunctionDeclaration(p) {
       const name = p.node.id && p.node.id.name;
       if (!name) return;
-      for (const param of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(name, param);
+      for (const rec of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(name, rec);
     },
     VariableDeclarator(p) {
       const n = p.node;
       if (n.id && n.id.type === 'Identifier' && n.init && (n.init.type === 'FunctionExpression' || n.init.type === 'ArrowFunctionExpression')) {
-        for (const param of findWrapperCalls(n.init.body, (n.init.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(n.id.name, param);
+        for (const rec of findWrapperCalls(n.init.body, (n.init.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(n.id.name, rec);
       }
     },
     // v4: framework / service wrappers — class methods and object methods
@@ -468,18 +481,22 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
     ClassMethod(p) {
       const mName = p.node.key && (p.node.key.name || p.node.key.value);
       if (!mName) return;
-      for (const param of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, param);
+      for (const rec of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, rec);
     },
     ObjectMethod(p) {
       const mName = p.node.key && (p.node.key.name || p.node.key.value);
       if (!mName) return;
-      for (const param of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, param);
+      for (const rec of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, rec);
     },
   });
   // Cross-file wrappers supplied by the module graph (Phase 2).
   if (moduleContext && moduleContext.registrationWrappers) {
-    for (const [name, param] of moduleContext.registrationWrappers.entries()) {
-      if (!wrappers.has(name)) wrappers.set(name, param);
+    for (const [name, rec] of moduleContext.registrationWrappers.entries()) {
+      if (!wrappers.has(name)) {
+        // modules.js records { param, paramIndex, typeParamIndex }; a bare
+        // param-name string (older shape) normalises to paramIndex 0.
+        wrappers.set(name, typeof rec === 'string' ? { param: rec, paramIndex: 0, typeParamIndex: null } : rec);
+      }
     }
   }
   // Aliased postMessage: const pm = window.parent.postMessage; pm(data, origin)
@@ -518,40 +535,53 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       // --- v4: member wrapper call-site: svc.onMessage(handler) / bus.on('message', handler) ---
       // The wrapper method was recorded above only if its body really calls
       // addEventListener('message', <param>), so this cannot fire on an
-      // unrelated method that happens to share a name.
+      // unrelated method that happens to share a name. v9: the callback is
+      // the wrapper's recorded callback parameter (paramIndex), and when
+      // the wrapper's event type is a parameter (typeParamIndex), the
+      // call site must pass the literal 'message' for it — a generic
+      // helper called with another event type is not a registration.
       if (callee && callee.type === 'MemberExpression' && callee.property &&
           wrappers.has(callee.property.name || callee.property.value)) {
         const methodName = callee.property.name || callee.property.value;
-        // v5: two-argument wrappers — bus.subscribe('message', fn),
-        // emitter.on('message', fn), sdk.addListener('message', fn) — the
-        // callback is arguments[1] when arguments[0] is the 'message' string.
-        const firstIsMessage = node.arguments[0] && node.arguments[0].type === 'StringLiteral' && node.arguments[0].value === 'message';
-        const cbArg = firstIsMessage && node.arguments[1] ? node.arguments[1]
-          : methodName === 'on' ? node.arguments[1] : node.arguments[0];
-        // For emitter.on('message', fn) the first arg must be the string 'message'.
-        if (methodName !== 'on' && methodName !== 'subscribe' && methodName !== 'addListener' || firstIsMessage || node.arguments[0] && node.arguments[0].type !== 'StringLiteral') {
-          if (cbArg) {
-            const resolved = resolveCallback(cbArg, fns, content, mapVars);
-            // v9: a ternary handler choice yields one listener per branch.
-            const resolutions = resolved.candidates ? resolved.candidates : [resolved];
-            resolutions.forEach((r, ri) => {
-              const cb = analyseCallback(r.fnNode, content);
-              const structural = `listener:wrapper:${methodName}:${r.name}:${node.loc ? node.loc.start.line : 0}${resolutions.length > 1 ? `:alt${ri}` : ''}`;
-              const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(r.name), structuralPath: structural });
-              listeners.push({
-                id, kind: 'listener', registration: { object: exprStr(callee.object), via: `wrapper:${methodName}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
-                callback: { name: r.name, kind: r.kind, resolution: r.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED', fnKind: r.fnKind || null, ...(r.forwardedTo ? { forwardedTo: r.forwardedTo } : {}), location: r.fnNode ? locOf(r.fnNode) : locOf(cbArg) },
-                eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
-                context: registrationContext(path), lifecycle: { removedOnUnmount: false, live: true }, _callbackNode: r.fnNode, _callbackBody: cb.bodyNode,
-              });
-            });
-            return;
+        const w = wrappers.get(methodName);
+        let cbArg = null;
+        if (w.typeParamIndex != null) {
+          const typeArg = node.arguments[w.typeParamIndex];
+          if (typeArg && typeArg.type === 'StringLiteral' && typeArg.value === 'message') {
+            cbArg = node.arguments[w.paramIndex];
           }
+        } else {
+          cbArg = node.arguments[w.paramIndex];
+        }
+        if (cbArg) {
+          const resolved = resolveCallback(cbArg, fns, content, mapVars);
+          // v9: a ternary handler choice yields one listener per branch.
+          const resolutions = resolved.candidates ? resolved.candidates : [resolved];
+          resolutions.forEach((r, ri) => {
+            const cb = analyseCallback(r.fnNode, content);
+            const structural = `listener:wrapper:${methodName}:${r.name}:${node.loc ? node.loc.start.line : 0}${resolutions.length > 1 ? `:alt${ri}` : ''}`;
+            const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(r.name), structuralPath: structural });
+            listeners.push({
+              id, kind: 'listener', registration: { object: exprStr(callee.object), via: `wrapper:${methodName}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
+              callback: { name: r.name, kind: r.kind, resolution: r.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED', fnKind: r.fnKind || null, ...(r.forwardedTo ? { forwardedTo: r.forwardedTo } : {}), location: r.fnNode ? locOf(r.fnNode) : locOf(cbArg) },
+              eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+              context: registrationContext(path), lifecycle: { removedOnUnmount: false, live: true }, _callbackNode: r.fnNode, _callbackBody: cb.bodyNode,
+            });
+          });
+          return;
         }
       }
       // --- wrapper call-site: registerMessageHandler(handler) ---
+      // v9: the callback is the wrapper's recorded callback parameter,
+      // and when the wrapper's event type is a parameter, the call site
+      // must pass the literal 'message' for it.
       if (callee && callee.type === 'Identifier' && wrappers.has(callee.name)) {
-        const cbNode = node.arguments[0];
+        const w = wrappers.get(callee.name);
+        if (w.typeParamIndex != null) {
+          const typeArg = node.arguments[w.typeParamIndex];
+          if (!typeArg || typeArg.type !== 'StringLiteral' || typeArg.value !== 'message') return;
+        }
+        const cbNode = node.arguments[w.paramIndex];
         if (cbNode) {
           const resolved = resolveCallback(cbNode, fns, content, mapVars);
           const resolutions = resolved.candidates ? resolved.candidates : [resolved];
@@ -817,11 +847,12 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
   const finalListeners = listeners.filter((l) => {
     if (!l._wrapperInternal) return true;
     for (const w of callSiteWrappers) {
-      if (wrappers.get(w) === l._wrapperParam) return false;
+      const rec = wrappers.get(w);
+      if (rec && rec.param === l._wrapperParam) return false;
     }
     return true;
   });
-  return { listeners: finalListeners, senders, wrappers: [...wrappers.entries()].map(([name, param]) => ({ name, param })), busForwards: busForwardsVerified };
+  return { listeners: finalListeners, senders, wrappers: [...wrappers.entries()].map(([name, rec]) => ({ name, ...rec })), busForwards: busForwardsVerified };
 }
 function classifyTargetOrigin(node) {
   if (!node) return { classification: 'UNKNOWN', value: null };
