@@ -3,6 +3,118 @@
 Date: 2026-12-07. Scope: synthetic fixtures only. Nothing here is a claim
 about real-world code.
 
+## v5 re-run (2026-12-07)
+
+Fixtures: 200 (210 `.js` files under `fixtures/`, incl. the 10
+source-map project files). Same tools, same queries, same rules as v4.
+
+### Semgrep 1.188.0 — 51 findings (v4: 18)
+
+Note on the version: the 1.187.0 Python module was lost to a VM
+restart (`ModuleNotFoundError: No module named 'semgrep'`); the
+reinstall (`pip3 install --user --break-system-packages semgrep`,
+needs `PYTHONPATH=$HOME/.local/lib/python3.12/site-packages` as in
+v4) pulled **1.188.0**. Same rules, same command otherwise.
+
+```bash
+export PATH="$HOME/.local/bin:$PATH" PYTHONPATH=$HOME/.local/lib/python3.12/site-packages
+semgrep --config semgrep/rules/postmessage.yml fixtures/ --json --output /tmp/semgrep-v5.json
+# Ran 2 rules on 210 files: 51 findings (45 innerHTML locator, 6 wildcard).
+```
+
+Wildcard rule: **6/6** — every wildcard-sender file flagged
+(17, 68, 71, 190, 191, 193), none missed. Full agreement, as in v4.
+
+InnerHTML locator rule: 45 hits. The 15 pre-v5 hits are the identical
+set as v4 (16, 37, 42, 90, 92, 93, 94, 104, 105, 106, 107, 108, 109,
+110, 119). The 30 new hits (29 files; 192 hit twice, once per
+listener) break down by our analyser's guard classification:
+
+| New hits | Our analyser | Why the locator fires |
+| --- | --- | --- |
+| 123, 126, 130, 191 | EXACT_ORIGIN_VALIDATION | Guard is in the same handler, but the listener is registered inside a framework wrapper (context provider, injectable constructor, `useEffect`) — the syntactic locator sees the sink, not the guard |
+| 125, 131 | ALLOWLIST_VALIDATION | Allowlist check invisible to the locator |
+| 144, 171, 172 | HOSTNAME_ONLY_VALIDATION | Hostname/substring check invisible to the locator |
+| 161, 162, 163, 164, 165, 175, 176, 179 | REGEX_VALIDATION | Regex test invisible to the locator |
+| 166, 167, 168, 177, 178 | ALLOWLIST_VALIDATION | `.some`/`.find`/`indexOf`/config-array/Set allowlist invisible to the locator |
+| 169, 170 | EXACT_ORIGIN_VALIDATION (form) | Exact comparison, but with trailing slash / `:443` — the locator fires on the sink pattern regardless of the guard |
+| 173, 174 | PARTIAL_VALIDATION | `startsWith` / `indexOf === 0` prefix check invisible to the locator |
+| 192 (×2) | EXACT + REGEX (two listeners) | One hit per listener; the locator cannot split them |
+| 180, 190 | NO_ORIGIN_ACCESS_OBSERVED | **Genuinely unguarded — agree.** 180 checks `event.data.origin`, not `event.origin`; 190 has no check at all |
+
+One locator miss worth recording: **160's unguarded second listener
+is NOT flagged.** Its listeners are named functions (`h1`, `h2`)
+registered by identifier, so the rule's `pattern-inside:
+$WIN.addEventListener("message", function ($EVT) {...})` never
+matches. Same class as the v3 miss on 02 (indirect variable) — the
+locator only sees inline-function registrations with a direct
+`innerHTML = event.data` sink. Our analyser splits 160 into EXACT +
+NO_ORIGIN; Semgrep sees neither listener.
+
+### CodeQL 2.27.6 — 48 findings, all `js/missing-origin-check` (v4: 30)
+
+```bash
+./codeql/codeql database create db-fixtures-v5 --language=javascript --source-root=fixtures
+./codeql/codeql database analyze db-fixtures-v5 \
+  codeql-repo/javascript/ql/src/Security/CWE-201/PostMessageStar.ql \
+  codeql-repo/javascript/ql/src/Security/CWE-020/MissingOriginCheck.ql \
+  --format=csv --output=cross-check-results-v5.csv
+# 48 findings; 0 js/cross-window-information-leak (same scope note as v3/v4)
+```
+
+**Agree (5, unchanged):** 02, 16, 37, 68, 42 — genuinely unguarded.
+Plus 2 more files where the flag is correct for one of two listeners:
+160 (second listener unguarded; first is EXACT) and 190 (unguarded +
+wildcard sender). 180 (`event.data.origin` checked, not `event.origin`)
+is also correctly flagged — our analyser agrees it is
+NO_ORIGIN_ACCESS_OBSERVED.
+
+**Disagree (18 new, all the same pattern):** CodeQL's model only counts
+a direct exact comparison of `event.origin` as an origin check:
+
+| New in v5 | Our analyser | Why CodeQL flags it |
+| --- | --- | --- |
+| 161, 162, 163, 164, 165, 175, 176, 179 | REGEX_VALIDATION | Regex test / `RegExp` constructor / `.match` / regex from a Map — not an exact comparison. 162/163 are anchored regexes; CodeQL still does not recognise them. |
+| 144, 171, 172 | HOSTNAME_ONLY_VALIDATION | `new URL(origin).hostname`, `endsWith`, `includes` on origin — hostname/substring, not a full-origin check |
+| 173, 174 | PARTIAL_VALIDATION | `startsWith` / `indexOf(...) === 0` prefix checks — v5 now classifies the `indexOf` case as PARTIAL (it was a recorded gap in v4, fixture 76) |
+| 178 | ALLOWLIST_VALIDATION | `new Set([...]).has(event.origin)` — CodeQL still misses Set allowlists; **we resolve it** (v4 fix, same class as 57/91/92) |
+| 192 | EXACT + REGEX (two listeners) | One listener is exact, the other regex — CodeQL flags the file once; we split the two listeners |
+
+**Not flagged by either tool:** 14, 120, 195 — Function-constructor /
+unresolved callbacks. Both tools correctly abstain: the handler body is
+not statically visible. Our analyser records the registration with state
+UNKNOWN (195 corrected in v5: the listener *is* registered, 1 listener,
+UNKNOWN — the v4-era manifest expectation of 0 was wrong).
+
+**PostMessageStar: 0 findings** (unchanged). Our analyser reports 6
+WILDCARD senders across 6 files (17, 68, 71, 190, 191, 193 — 193 has
+one wildcard sender of three). Same scope note as v3/v4: the query
+needs recognised sensitive data flowing into the call; the fixtures
+send literals / plain objects.
+
+**CodeQL false positive on 74 persists** (URL-wrapped exact check).
+
+### v5 summary
+
+| Check | External tool | Our analyser | Agreement |
+| --- | --- | --- | --- |
+| Wildcard `postMessage` | Semgrep: 6/6 flagged | 6 WILDCARD senders across 6 files (17, 68, 71, 190, 191, 193) | Full |
+| Wildcard `postMessage` | CodeQL PostMessageStar: 0 (needs sensitive-data flow) | 6 WILDCARD senders across 6 files (17, 68, 71, 190, 191, 193) | Scope difference, not a contradiction |
+| Unguarded `innerHTML` sink | Semgrep locator: 45 flagged | 180, 190 genuinely unguarded + 160's second listener (unflagged) | Agree on 180/190; the other 43 hits are guarded listeners the locator cannot distinguish, and 160's unguarded listener is a locator miss (named-function registration) |
+| Missing origin check | CodeQL: 48 flagged | 5 genuinely unguarded (+ 160/180/190 partials) | Agree on the unguarded set; 18 new flags are validations CodeQL's exact-comparison model does not recognise — including 1 our v5 analyser now resolves that v4 missed (174, `indexOf` prefix → PARTIAL) |
+
+Net: the v5 disagreements are all the same exact-comparison-only
+pattern as v3/v4, extended to the new regex/allowlist trap fixtures.
+No CodeQL finding contradicts our analyser on a genuinely unguarded
+listener. The one genuine escape is shared by neither external tool's
+verdict but by Semgrep's locator shape: 160's unguarded second
+listener (named-function registration) is invisible to the innerHTML
+locator, and invisible to CodeQL as a separate listener (it flags the
+file once, for the unguarded half — which is correct). Only our
+analyser splits the two listeners and names both states.
+
+---
+
 ## v4 re-run (2026-12-07)
 
 Fixtures: 120 (127 `.js` files scanned by Semgrep, incl. the 114

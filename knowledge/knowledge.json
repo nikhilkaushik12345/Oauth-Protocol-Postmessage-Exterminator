@@ -127,7 +127,7 @@
     {
       "id": "K-012",
       "category": "validation-pattern",
-      "pattern": "HOSTNAME_ONLY validation still links to operations (guarded=true) but is not full-origin validation — linking and strength are separate facts",
+      "pattern": "HOSTNAME_ONLY validation still links to operations (guarded=true) but is not full-origin validation \u2014 linking and strength are separate facts",
       "evidenceIds": [
         "fixture:06-hostname-only.js",
         "listener:a149feaa075a:d47d1153a636"
@@ -140,7 +140,7 @@
     {
       "id": "K-013",
       "category": "validation-pattern",
-      "pattern": "Set.has / Map.has membership is an allowlist check (ALLOWLIST_VALIDATION) — previously missed by our analyser and CodeQL; resolved in v4",
+      "pattern": "Set.has / Map.has membership is an allowlist check (ALLOWLIST_VALIDATION) \u2014 previously missed by our analyser and CodeQL; resolved in v4",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -180,7 +180,7 @@
     {
       "id": "K-017",
       "category": "limitation",
-      "pattern": "Text embeddings (all-MiniLM-L6-v2) do not separate validation classes: leave-one-out 3-NN 0.333 on 12 snippets vs 1.000 for AST features — surface text, not validation semantics",
+      "pattern": "Text embeddings (all-MiniLM-L6-v2) do not separate validation classes: leave-one-out 3-NN 0.333 on 12 snippets vs 1.000 for AST features \u2014 surface text, not validation semantics",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -195,6 +195,86 @@
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "benchmark: fixtures 95, 96, 97, 98, 99",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-019",
+      "category": "framework-pattern",
+      "pattern": "Two-argument message-bus wrappers subscribe(type, fn) / on(type, fn) resolve only when the call site passes the literal \"message\"; a parameter-typed first argument is accepted inside the wrapper body and checked at the call site",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 132, 134",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-020",
+      "category": "framework-pattern",
+      "pattern": "React useCallback / memo / forwardRef wrappers: the first argument IS the handler; unwrap the CallExpression to register the inner function under the variable name",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixture 122",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-021",
+      "category": "registration-pattern",
+      "pattern": "Aliased addEventListener (const on = window.addEventListener) and destructured { addEventListener } from window resolve to listeners; self/globalThis registration is the same path",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 136, 137, 138, 139",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-022",
+      "category": "origin-pattern",
+      "pattern": "e.origin.indexOf(prefix) === 0 is a PARTIAL prefix check, not EXACT; exact-string comparisons with a trailing slash or :443 are EXACT in form but never pass in reality \u2014 recorded as EXACT with the limitation documented, not silently reclassified",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 169, 170, 174",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-023",
+      "category": "dataflow-pattern",
+      "pattern": "JSON.parse / JSON.stringify / URLSearchParams / new URL hops are tracked as named hop kinds (json-parse, json-stringify, url-params, url-parse); a six-hop chain reaches its sink",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 141, 143, 152, 198, 199, 200",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-024",
+      "category": "callback-pattern",
+      "pattern": "OAuth callback edge cases: code from the URL hash, new URL().searchParams, PKCE code_verifier mismatch (pkceCheck path), error=access_denied cancellation, null-opener guard; state+nonce both checked before success",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 145, 146, 147, 148, 151, 159",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-025",
+      "category": "sourcemap-pattern",
+      "pattern": "Inline base64 data-URI source maps decode and resolve to originals; a malformed data URI is INVALID_MAP, never a fabricated location; a map may resolve a position while its source file is absent from disk \u2014 the absence is reported, not papered over",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 183, 184; tests/v5.test.js",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-026",
+      "category": "neural-ranking",
+      "pattern": "Raw lexical naive-Bayes (features from source text only, no deterministic output) improves with more fixtures: held-out 0.565 -> 0.767 (23/30), CV 0.650 -> 0.657 on 200 fixtures; still HYPOTHESIS_ONLY \u2014 it tracks surface text, not validation semantics",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "npm run rank:raw on 200 fixtures",
       "createdAt": "2026-12-07"
     }
   ]

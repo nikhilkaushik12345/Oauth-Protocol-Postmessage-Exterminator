@@ -24,6 +24,16 @@ function collectFunctions(ast) {
         (n.init.type === 'FunctionExpression' || n.init.type === 'ArrowFunctionExpression')) {
         fns.set(n.id.name, { node: n.init, kind: 'variable-function', path: p });
       }
+      // v5: React-style wrappers — const h = useCallback(fn, deps) /
+      // memo(fn) / forwardRef(fn). The first argument IS the handler, so
+      // register it under the variable name; the wrapper itself is inert.
+      if (n.id && n.id.type === 'Identifier' && n.init && n.init.type === 'CallExpression' &&
+          n.init.callee && n.init.callee.type === 'Identifier' &&
+          /^(useCallback|useMemo|memo|forwardRef|useEvent)$/.test(n.init.callee.name) &&
+          n.init.arguments && n.init.arguments[0] &&
+          (n.init.arguments[0].type === 'FunctionExpression' || n.init.arguments[0].type === 'ArrowFunctionExpression')) {
+        fns.set(n.id.name, { node: n.init.arguments[0], kind: 'wrapped-function', path: p, wrappedBy: n.init.callee.name });
+      }
     },
     ClassMethod(p) {
       const cls = p.findParent((x) => x.isClassDeclaration() || x.isClassExpression());
@@ -168,13 +178,17 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
   // Helper registrations: functions that call addEventListener('message', <param>)
   // Recorded so wrapper cases can be linked; resolved at call sites in v1 as PARTIALLY_RESOLVED.
   const wrappers = new Map(); // helper fn name -> param name
-  const findWrapperCalls = (fnBody) => {
+  // v5: a wrapper also counts when its first argument is a *parameter*
+  // of the enclosing function (subscribe(type, fn) { addEventListener(type, fn) })
+  // — the call site supplies 'message', and the call-site branch checks it.
+  const findWrapperCalls = (fnBody, paramNames = []) => {
     const found = [];
     const walk = (node) => {
       if (!node || typeof node.type !== 'string') return;
       if (node.type === 'CallExpression' && node.callee && node.callee.type === 'MemberExpression' &&
           (node.callee.property.name === 'addEventListener' || node.callee.property.value === 'addEventListener') &&
-          isMessageString(node.arguments[0]) && node.arguments[1] && node.arguments[1].type === 'Identifier') {
+          (isMessageString(node.arguments[0]) || (node.arguments[0] && node.arguments[0].type === 'Identifier' && paramNames.includes(node.arguments[0].name))) &&
+          node.arguments[1] && node.arguments[1].type === 'Identifier') {
         found.push(node.arguments[1].name);
       }
       for (const k of Object.keys(node)) {
@@ -191,12 +205,12 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
     FunctionDeclaration(p) {
       const name = p.node.id && p.node.id.name;
       if (!name) return;
-      for (const param of findWrapperCalls(p.node.body)) wrappers.set(name, param);
+      for (const param of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(name, param);
     },
     VariableDeclarator(p) {
       const n = p.node;
       if (n.id && n.id.type === 'Identifier' && n.init && (n.init.type === 'FunctionExpression' || n.init.type === 'ArrowFunctionExpression')) {
-        for (const param of findWrapperCalls(n.init.body)) wrappers.set(n.id.name, param);
+        for (const param of findWrapperCalls(n.init.body, (n.init.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(n.id.name, param);
       }
     },
     // v4: framework / service wrappers — class methods and object methods
@@ -206,12 +220,12 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
     ClassMethod(p) {
       const mName = p.node.key && (p.node.key.name || p.node.key.value);
       if (!mName) return;
-      for (const param of findWrapperCalls(p.node.body)) wrappers.set(mName, param);
+      for (const param of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, param);
     },
     ObjectMethod(p) {
       const mName = p.node.key && (p.node.key.name || p.node.key.value);
       if (!mName) return;
-      for (const param of findWrapperCalls(p.node.body)) wrappers.set(mName, param);
+      for (const param of findWrapperCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, param);
     },
   });
   // Cross-file wrappers supplied by the module graph (Phase 2).
@@ -222,12 +236,29 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
   }
   // Aliased postMessage: const pm = window.parent.postMessage; pm(data, origin)
   const pmAliases = new Map(); // alias name -> object expression string
+  // v5: aliased addEventListener — const on = window.addEventListener;
+  // const { addEventListener } = window; const { addEventListener: onMsg } = self;
+  const aelAliases = new Map(); // alias name -> object expression string
   traverse(ast, {
     VariableDeclarator(p) {
       const n = p.node;
       if (n.id && n.id.type === 'Identifier' && n.init && n.init.type === 'MemberExpression') {
         const prop = n.init.property && (n.init.property.name || n.init.property.value);
         if (prop === 'postMessage') pmAliases.set(n.id.name, exprStr(n.init.object));
+        if (prop === 'addEventListener') aelAliases.set(n.id.name, exprStr(n.init.object));
+      }
+      if (n.id && n.id.type === 'ObjectPattern' && n.init) {
+        const objStr = exprStr(n.init);
+        for (const pr of n.id.properties || []) {
+          if (pr.type !== 'ObjectProperty') continue;
+          const key = pr.key && (pr.key.name || pr.key.value);
+          if (key === 'addEventListener' && pr.value && pr.value.type === 'Identifier') {
+            aelAliases.set(pr.value.name, objStr);
+          }
+          if (key === 'postMessage' && pr.value && pr.value.type === 'Identifier') {
+            pmAliases.set(pr.value.name, objStr);
+          }
+        }
       }
     },
   });
@@ -243,9 +274,14 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       if (callee && callee.type === 'MemberExpression' && callee.property &&
           wrappers.has(callee.property.name || callee.property.value)) {
         const methodName = callee.property.name || callee.property.value;
-        const cbArg = methodName === 'on' ? node.arguments[1] : node.arguments[0];
+        // v5: two-argument wrappers — bus.subscribe('message', fn),
+        // emitter.on('message', fn), sdk.addListener('message', fn) — the
+        // callback is arguments[1] when arguments[0] is the 'message' string.
+        const firstIsMessage = node.arguments[0] && node.arguments[0].type === 'StringLiteral' && node.arguments[0].value === 'message';
+        const cbArg = firstIsMessage && node.arguments[1] ? node.arguments[1]
+          : methodName === 'on' ? node.arguments[1] : node.arguments[0];
         // For emitter.on('message', fn) the first arg must be the string 'message'.
-        if (methodName !== 'on' || (node.arguments[0] && node.arguments[0].type === 'StringLiteral' && node.arguments[0].value === 'message')) {
+        if (methodName !== 'on' && methodName !== 'subscribe' && methodName !== 'addListener' || firstIsMessage || node.arguments[0] && node.arguments[0].type !== 'StringLiteral') {
           if (cbArg) {
             const resolved = resolveCallback(cbArg, fns, content);
             const cb = analyseCallback(resolved.fnNode, content);
@@ -276,6 +312,47 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
             context: registrationContext(path), _callbackNode: resolved.fnNode, _callbackBody: cb.bodyNode,
           });
         }
+        return;
+      }
+      // --- v5: aliased addEventListener: on('message', fn) where
+      // on = window.addEventListener (or destructured from window/self).
+      if (callee && callee.type === 'Identifier' && aelAliases.has(callee.name)) {
+        if (isMessageString(node.arguments[0])) {
+          const cbNode = node.arguments[1];
+          if (cbNode) {
+            const resolved = resolveCallback(cbNode, fns, content);
+            const cb = analyseCallback(resolved.fnNode, content);
+            const structural = `listener:alias:${callee.name}:${resolved.name}:${node.loc ? node.loc.start.line : 0}`;
+            const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(resolved.name), structuralPath: structural });
+            listeners.push({
+              id, kind: 'listener', registration: { object: aelAliases.get(callee.name), via: `alias:${callee.name}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
+              callback: { name: resolved.name, kind: resolved.kind, resolution: resolved.resolution, fnKind: resolved.fnKind || null, location: resolved.fnNode ? locOf(resolved.fnNode) : locOf(cbNode) },
+              eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+              context: registrationContext(path), _callbackNode: resolved.fnNode, _callbackBody: cb.bodyNode,
+            });
+          }
+        }
+        return;
+      }
+      // --- v5: postMessage via .call/.apply — polyfill pattern:
+      // window.parent.postMessage.call(window.parent, data, origin)
+      if (callee && callee.type === 'MemberExpression' && callee.object && callee.object.type === 'MemberExpression' &&
+          (callee.property.name === 'call' || callee.property.value === 'call') &&
+          (callee.object.property.name === 'postMessage' || callee.object.property.value === 'postMessage')) {
+        const dataNode = node.arguments[1];
+        const originNode = node.arguments[2];
+        const targetOrigin = classifyTargetOrigin(originNode);
+        const target = classifyTargetWindow(callee.object.object, content);
+        const structural = `sender:call:${node.loc ? node.loc.start.line : 0}`;
+        const id = stableId({ scriptHash: hash, kind: 'sender', name: slug('postMessage.call'), structuralPath: structural });
+        senders.push({
+          id, kind: 'sender',
+          targetWindow: { expression: exprStr(callee.object.object), classification: target },
+          data: { expression: dataNode ? exprStr(dataNode) : '', location: dataNode ? locOf(dataNode) : null, snippet: dataNode ? snippetOf(content, dataNode, 200) : '' },
+          targetOrigin: { expression: originNode ? exprStr(originNode) : '', classification: targetOrigin.classification, value: targetOrigin.value || null },
+          location: locOf(node), snippet: snippetOf(content, node, 250),
+          _dataNode: dataNode, _originNode: originNode,
+        });
         return;
       }
       // --- aliased postMessage: pm(data, origin) where pm = window.parent.postMessage ---

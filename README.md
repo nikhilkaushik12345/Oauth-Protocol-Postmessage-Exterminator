@@ -1,12 +1,12 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v4.0.0** — synthetic fixtures + localhost runtime only. No live Gmail login,
+**v5.0.0** — synthetic fixtures + localhost runtime only. No live Gmail login,
 no real OAuth consent, no real codes/tokens/cookies, no unauthorized
 live-site testing. Secrets are redacted by default (keys / types / hashes only).
 
-Verified 2026-12-07: `npm test` 80/80, benchmark 120/120 fixtures,
+Verified 2026-12-07: `npm test` 95/95, benchmark 200/200 fixtures,
 listener/sender precision/recall 1.000, origin accuracy 1.000,
-resolution 0.979. See `PHASE_REPORT.md` for the v4 section.
+resolution 0.982. See `PHASE_REPORT.md` for the v5 section.
 
 ## What this is
 Deterministic, evidence-first analysis of OAuth-related browser communication:
@@ -34,13 +34,19 @@ versioned knowledge store, promotion gate).
   EXACT / ALLOWLIST / URL_COMPONENT / HOSTNAME_ONLY / REGEX / INDIRECT /
   PARTIAL / ORIGIN_ACCESSED_NO_VALIDATION / NO_ORIGIN_ACCESS / UNKNOWN,
   with guard linkage or UNKNOWN where unresolved.
+- Not a claim about real-world code. Every 1.000 score is on synthetic
+  labelled fixtures only. The raw lexical ranker (`npm run rank:raw`)
+  is independent of the deterministic analyser but only scores 0.767
+  held-out on 200 fixtures — it tracks surface text, not validation
+  semantics, and stays HYPOTHESIS_ONLY.
 
 ## Run it
 ```bash
 npm install
-npm test            # 80 tests (incl. 7 Playwright runtime tests)
-npm run benchmark   # 120 synthetic fixtures
+npm test            # 95 tests (incl. 10 Playwright runtime tests)
+npm run benchmark   # 200 synthetic fixtures
 npm run rank        # ranking-layer held-out evaluation + 5-fold CV
+npm run rank:raw    # raw lexical classifier (no deterministic features)
 npm run gap         # benchmark + gap report
 npm run report      # writes report.html
 npm run perf        # cold/warm timings, cache hit rate
@@ -86,6 +92,77 @@ node src/index.js devtools   # DevTools MCP availability status
 
 ### Running the new tests
 `node --test tests/verify.test.js tests/orchestrator.test.js tests/research.test.js` — 17 tests, all passing. All three files are in `package.json`'s `test` script.
+
+## v5.0.0 — fixtures 120 → 200, framework + source-map depth (2026-12-07)
+
+Fixtures 120 → 200 (80 new: 121–200), plus 4 new source-map projects
+(181–184) and runtime pages rt7–rt9. What changed in the analyser:
+
+- **Two-arg wrappers** (`src/discovery.js`): `bus.subscribe('message', fn)`
+  / `emitter.addListener('message', fn)` — the wrapper's first argument
+  may be a parameter of the enclosing function; the call site is checked
+  for the literal `'message'`. `subscribe('click', …)` correctly yields
+  0 listeners. This was a v5 bug found by probe, fixed, and covered by
+  test (fixture 132).
+- **React wrappers** (`src/discovery.js`): `const h = useCallback(fn, …)`
+  / `memo` / `forwardRef` — the first argument is the handler; unwrap
+  and register it under the variable name (fixture 122).
+- **Aliased registration** (`src/discovery.js`): `const on =
+  window.addEventListener`, destructured `{ addEventListener }` from
+  window, `self` / `globalThis` registration, `postMessage.call(...)`
+  senders (fixtures 135–139).
+- **Allowlist predicates** (`src/origin.js`): `ALLOWED.some(o => o ===
+  event.origin)` / `.find` → ALLOWLIST_VALIDATION (fixtures 166–167).
+  `e.origin.indexOf(prefix) === 0` → PARTIAL_VALIDATION (fixture 174;
+  closes the v4 gap recorded on fixture 76).
+- **Dataflow hop kinds** (`src/dataflow.js`): `json-parse`,
+  `json-stringify`, `url-params`, `url-parse` for assignments from
+  `JSON.parse` / `JSON.stringify` / `new URLSearchParams` / `new URL`
+  of a data value (fixtures 141–143, 198–200; six-hop chain reaches its
+  sink, fixture 152).
+- **Callback paths** (`src/callback.js`): `new URL(location.href)
+  .searchParams` as a params source, `.get()` on a `.searchParams`
+  member expression, and a new `pkceCheck` path (code_verifier / PKCE
+  branch + `code` param). Edge cases covered: code from the URL hash
+  (145), `error=access_denied` cancellation (148), null-opener guard
+  (151), state + nonce both checked (159).
+- **Inline source maps** (`src/sourcemap.js`): `data:application/json;base64,…`
+  and `data:application/json;charset=utf-8,…` URIs decode
+  before parsing; a malformed data URI is INVALID_MAP, never a
+  fabricated location (fixture 184, tests in `tests/v5.test.js`).
+- **Raw lexical ranker** (`src/rank/rawFeatures.js`,
+  `src/rank/rawEvaluate.js`, `npm run rank:raw`): naive-Bayes over raw
+  lexical counts from source text only — no deterministic analyser
+  output, so it is non-circular. On 200 fixtures: held-out 0.767
+  (23/30), 5-fold CV mean 0.657 (was 0.565 / 0.650 on 120 fixtures).
+  Still HYPOTHESIS_ONLY — measurably better, still surface text.
+  The deterministic-derived ranker: held-out 0.970 (32/33), CV 0.952.
+- **Runtime** (`src/runtime/pages/`): rt7 framework-style page
+  (useEffect + useCallback wrapper), rt8 bundled source-map page
+  (minified bundle + `.map` resolving to `src/rt8-original.js`), rt9
+  OAuth callback error page (popup posts `error=access_denied` to
+  opener). All redacted — no `SYNTHETIC_CODE` in recorded events.
+- **Cross-checks** (`docs/cross-check.md`, v5 re-run): Semgrep 1.188.0
+  (reinstalled after a VM restart wiped the 1.187.0 module; pip pulled
+  1.188.0) — 51 findings (was 18): wildcard rule 6/6, innerHTML
+  locator 45 hits, of which 180/190 are genuinely unguarded and the
+  rest are guarded listeners the syntactic locator cannot distinguish;
+  160's unguarded second listener is a locator miss (named-function
+  registration). CodeQL 2.27.6 — 48 findings (was 30), all
+  `js/missing-origin-check`, 0 PostMessageStar. 18 new flags are
+  validations CodeQL's exact-comparison model does not recognise
+  (regex 161–165/175/176/179, hostname-only 144/171/172, partial
+  173/174, Set allowlist 178, two-listener split 192).
+- **Knowledge**: K-019–K-026 added (26 items total).
+- **Perf**: cold 630.5 ms for 190 single files (mean 3.3 ms, max
+  72.2 ms, 01-exact-origin.js), warm 13.7 ms, cache 190/190.
+  Benchmark wall ~1.04 s. Baseline promoted to 200 fixtures; the
+  120-fixture baseline is preserved at `benchmark/baseline.prev.json`.
+- **Bug fixed in the suite itself**: `tests/project.test.js`
+  ("callback page exposes success/error/state paths") asserted the
+  pre-v5 paths object without the `pkceCheck` field added earlier in
+  v5; updated to the current shape. `npm test` now lists
+  `tests/v5.test.js` explicitly (it was silently omitted before).
 
 ## v4.0.0 — deeper iteration (2026-12-07)
 

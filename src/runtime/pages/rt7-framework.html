@@ -1,0 +1,20 @@
+<!doctype html><html><body>
+<button id="send">Send</button>
+<script>
+// Framework-style page (React/Vue-like): a tiny effect system registers
+// the listener through a wrapper, and the handler is wrapped like
+// useCallback. Synthetic localhost page only.
+function useEffect(fn, deps) { fn(); }
+function useCallback(fn, deps) { return fn; }
+const handleAuth = useCallback((event) => {
+  if (event.origin !== window.location.origin) return;
+  window.__received = event.data;
+}, []);
+useEffect(() => {
+  window.addEventListener('message', handleAuth);
+  return () => window.removeEventListener('message', handleAuth);
+}, []);
+document.getElementById('send').addEventListener('click', () => {
+  window.postMessage({ type: 'ping', code: 'SYNTHETIC_CODE' }, window.location.origin);
+});
+</script></body></html>

@@ -105,7 +105,20 @@ function traceDataflow({ ast, listener, content, moduleContext = null, maxDepth 
       if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init && isDataExpr(n.init, vars)) {
         if (!vars.has(n.id.name)) {
           vars.add(n.id.name);
-          hops.push({ depth, kind: 'assignment', var: n.id.name, from: exprStr(n.init).slice(0, 120), via, location: locOf(n), resolution: 'CONFIRMED' });
+          // v5: name the transformation — JSON.parse / JSON.stringify /
+          // URLSearchParams / URL parsing of a data value is a distinct
+          // hop kind, so the chain shows what happened to the data.
+          let hopKind = 'assignment';
+          if (n.init.type === 'CallExpression' && n.init.callee && n.init.callee.type === 'MemberExpression') {
+            const cal = `${n.init.callee.object && n.init.callee.object.name || ''}.${n.init.callee.property && (n.init.callee.property.name || n.init.callee.property.value) || ''}`;
+            if (cal === 'JSON.parse') hopKind = 'json-parse';
+            else if (cal === 'JSON.stringify') hopKind = 'json-stringify';
+          }
+          if (n.init.type === 'NewExpression' && n.init.callee) {
+            if (n.init.callee.name === 'URLSearchParams') hopKind = 'url-params';
+            else if (n.init.callee.name === 'URL') hopKind = 'url-parse';
+          }
+          hops.push({ depth, kind: hopKind, var: n.id.name, from: exprStr(n.init).slice(0, 120), via, location: locOf(n), resolution: 'CONFIRMED' });
         }
       }
       // v4: destructuring from a data value — const {token} = event.data,

@@ -1,0 +1,10 @@
+<!doctype html><html><body>
+<script>
+// OAuth callback error page: reads error from the query, posts to opener.
+// Synthetic localhost page only — no real OAuth, no real codes.
+const params = new URLSearchParams(window.location.search);
+const error = params.get('error');
+if (error) {
+  window.opener.postMessage({ type: 'error', error }, window.location.origin);
+}
+</script></body></html>

@@ -792,3 +792,165 @@ result, 5-hop/object dataflow.
   measured 0.333 — the bar is set by that experiment).
 - Create the GitHub repo (name needed from the owner) and push per
   `docs/release.md`; then the CI gate runs on every change.
+
+---
+
+## v5.0.0 — fixtures 120 → 200 (2026-12-07, one continuous run)
+
+### What was built
+- **Fixtures 120 → 200** (80 new, 121–200): 121–140 framework
+  abstractions (React hooks/context/useCallback, Vue composition/
+  onMounted, Angular injectable/ngOnInit, Svelte onMount/store,
+  Next.js `'use client'`, Nuxt onMounted, SDK two-arg subscribe,
+  polyfill `.call`, aliased/destructured `addEventListener`,
+  MessageChannel ports); 141–160 dataflow / JSON / URL / callback edge
+  cases (JSON.parse/stringify chains, URLSearchParams + URL parsing,
+  state/nonce/code_verifier flows, PKCE mismatch, state mismatch,
+  `error=access_denied`, expired code, popup blocked, opener null,
+  6-hop chains, closure/array/object/await/then/catch chains);
+  161–180 regex + allowlist traps (unanchored, dot-star,
+  case-insensitive `i`, unicode `iu`, Map-stored regex, template-built
+  regex, `.some`/`.find` allowlist, trailing slash, port confusion,
+  subdomain confusion, `indexOf === 0`); 181–184 source-map projects;
+  185–200 misc + false-positive traps (dynamic/template senders,
+  onmessage/document/setTimeout registration, wildcard combinations,
+  eval / Function-constructor UNKNOWN, callback error-only / no-params).
+- **Source-map projects 181–184**: React bundle + original (MAPPED to
+  `src/App.js`), Vue bundle + original (allowlist, MAPPED to
+  `src/main.js`), missing-sources bundle (position maps to
+  `src/missing.js`, which does not exist on disk — absence reported,
+  never papered over), inline base64 data-URI map (decodes, MAPPED to
+  `src/original.js`). Each project's listener/sender counts equal
+  bundle + original files, as fixture 114 does.
+- **Runtime pages rt7–rt9**: rt7 framework-style (useEffect +
+  useCallback wrapper), rt8 bundled source-map page (minified bundle +
+  `.map` resolving to `src/rt8-original.js`), rt9 OAuth callback error
+  page (popup posts `error=access_denied` to opener). All recorded
+  events redacted — no `SYNTHETIC_CODE` in any event.
+
+### Analyser changes (all in `src/`)
+- `discovery.js`: two-arg wrappers accept a parameter-typed first
+  argument (`subscribe(type, fn)`), checked at the call site;
+  `useCallback`/`memo`/`forwardRef`/`useEvent` CallExpression
+  unwrapping in `collectFunctions`; aliased + destructured
+  `addEventListener`; `postMessage.call(...)` sender.
+- `origin.js`: `.some`/`.find`/`.every` allowlist predicates (predicate
+  must compare its parameter against the origin); `e.origin.indexOf(x)
+  === 0` → PARTIAL_VALIDATION.
+- `callback.js`: `new URL(location.href).searchParams` params source,
+  `.get()` on a `.searchParams` member, `pkceCheck` path.
+- `dataflow.js`: hop kinds `json-parse`, `json-stringify`,
+  `url-params`, `url-parse`.
+- `sourcemap.js`: inline data-URI maps decoded (`base64` and
+  `charset=utf-8`); malformed data URI → INVALID_MAP.
+- `rank/rawFeatures.js` + `src/rank/rawEvaluate.js` (new) +
+  `rank:raw` script: non-circular naive-Bayes over raw lexical counts
+  from source text only. Also fixed in `rawEvaluate.js`: sender-only
+  fixtures were labelled `undefined` (originStates[0] of a
+  listener-less fixture) — now skipped and counted as skipped.
+- `tests/project.test.js`: the "callback page exposes success/error/
+  state paths" test asserted the pre-v5 paths object without the
+  `pkceCheck` field added earlier in v5 — updated to the current shape.
+- `package.json`: version 5.0.0; `npm test` now lists
+  `tests/v5.test.js` (15 tests) explicitly.
+
+### Two bugs found by probe and fixed (not by report)
+1. Two-arg `subscribe('message', fn)` gave 0 listeners:
+   `findWrapperCalls` only accepted the literal `'message'` as the
+   first argument. Fixed by passing the enclosing function's parameter
+   names in and accepting a parameter-typed first argument; the call
+   site still has to pass `'message'` (`subscribe('click', …)` → 0).
+2. Raw rank index polluted by sender-only fixtures: `perClass` showed
+   `undefined: 5/5`. Fixed by skipping listener-less fixtures in
+   `buildRawIndex`.
+
+### One manifest correction
+- Fixture 195 (`new Function` handler): the listener *is* registered —
+  `window.addEventListener('message', fn)` is real code — only the
+  handler body is unresolvable. Corrected from listeners 0 to 1 with
+  state UNKNOWN. The v4-era expectation of 0 was wrong; the
+  registration is real, the resolution is honest.
+
+### Neural — re-evaluated on the bigger held-out set
+- Deterministic-derived ranker (`npm run rank`): held-out 0.970
+  (32/33), 5-fold CV mean 0.952, deterministic 1.000 —
+  HYPOTHESIS_ONLY (features derive from deterministic output).
+- Raw lexical ranker (`npm run rank:raw`): held-out **0.767 (23/30)**,
+  5-fold CV mean **0.657** (was 0.565 / 0.650 on 120 fixtures).
+  Non-circular and measurably better with more fixtures, but still
+  HYPOTHESIS_ONLY: it tracks surface text, not validation semantics
+  (per-class: EXACT 22/22, REGEX 1/2, HOSTNAME_ONLY 0/2,
+  NO_ORIGIN 0/2, ALLOWLIST 0/2). Knowledge K-026 records this.
+
+### Cross-checks (docs/cross-check.md, v5 section appended; v3/v4 preserved)
+- CodeQL 2.27.6: new database `db-fixtures-v5` on the 200-fixture set,
+  same two stock queries → **48 findings** (was 30), all
+  `js/missing-origin-check`, 0 PostMessageStar. Agree on the same 5
+  genuinely unguarded (02, 16, 37, 68, 42) plus correct flags on
+  160/180/190 partials. 18 new flags are validations CodeQL's
+  exact-comparison model does not recognise (regex 161–165/175/176/
+  179, hostname-only 144/171/172, partial 173/174, Set allowlist 178,
+  two-listener split 192). CodeQL false positive on 74 persists.
+  14/120/195 correctly unflagged by both tools (unresolvable handlers).
+- Semgrep 1.188.0: **51 findings** (was 18) on 210 files — wildcard
+  rule 6/6 (17, 68, 71, 190, 191, 193, full agreement), innerHTML
+  locator 45 hits (15 pre-v5 identical to v4; 30 new, of which 180/190
+  are genuinely unguarded and the rest are guarded listeners the
+  syntactic locator cannot distinguish). One locator miss: 160's
+  unguarded second listener is invisible to the rule (named-function
+  registration). Version note: the 1.187.0 module was lost to a VM
+  restart; the reinstall pulled 1.188.0 and needs
+  `PYTHONPATH=$HOME/.local/lib/python3.12/site-packages`.
+
+### Performance + report + baseline
+- `npm run perf`: cold 630.5 ms for 190 single files (mean 3.3 ms,
+  max 72.2 ms, 01-exact-origin.js), warm 13.7 ms, cache 190/190.
+  Benchmark wall ~1.04 s.
+- `npm run report`: `report.html` regenerated with 200-fixture numbers.
+- Baseline promoted to 200 fixtures (`scripts/promote.js`,
+  NO_REGRESSION); the 120-fixture baseline preserved at
+  `benchmark/baseline.prev.json`.
+
+### Knowledge
+K-019–K-026 added (26 total): two-arg wrappers, useCallback unwrapping,
+aliased registration, indexOf-PARTIAL + trailing-slash/port EXACT-form
+limitation, JSON/URL hop kinds, callback edge cases (hash params,
+PKCE, access_denied, opener null, state+nonce), inline source maps,
+raw-lexical ranking improvement.
+
+### Final verification (re-run for real, in order, 2026-12-07)
+- `npm test`: **95/95 pass, 0 fail** (14 test files, incl. 10
+  Playwright runtime tests: rt1–rt9 + correlation)
+- `npm run benchmark`: **200/200 fixtures, listener precision/recall
+  1.000 (tp=165), sender 1.000 (tp=122), origin accuracy 1.000,
+  resolution 0.982, NO_REGRESSION**
+- `npm run rank`: classifier held-out 0.970 (32/33), 5-fold CV mean
+  0.952, deterministic 1.000 — HYPOTHESIS_ONLY
+- `npm run rank:raw`: held-out 0.767 (23/30), 5-fold CV mean 0.657 —
+  HYPOTHESIS_ONLY
+- `npm run gap`: 200/200 passed, 3 unresolved questions — fixtures 14,
+  120, 195 (all UNKNOWN by design: unresolved callback /
+  Function-constructor handlers, correct abstentions)
+- `npm run report` + `npm run perf`: green; `report.html` written.
+
+### Known limitations (v5)
+- 1.000 is on 200 synthetic fixtures only, not arbitrary real code.
+  Trailing-slash / `:443` exact comparisons are classified EXACT in
+  form although they never pass in reality — documented in the fixture
+  notes and knowledge K-022, not silently reclassified.
+- No GitHub remote (repo name still pending from the owner), no
+  live-site testing, no live Gmail/OAuth.
+- DevTools MCP: stdio only in 1.15.0; root needs
+  `--chromeArg=--no-sandbox`; drives its own Chromium, not the user's
+  logged-in Chrome.
+
+### Remaining work
+- Framework abstractions beyond v5 wrappers (React Router / Next.js
+  server-action patterns, SDK-specific buses), real-world source maps
+  with chained maps across >2 files, dynamic `import()` beyond
+  static/template-prefix.
+- Neural: only if a measured gain appears on a held-out set where the
+  features are NOT derived from the deterministic output; the raw
+  lexical ranker is the current non-circular baseline (0.767).
+- Create the GitHub repo (name needed from the owner) and push per
+  `docs/release.md`; then the CI gate runs on every change.

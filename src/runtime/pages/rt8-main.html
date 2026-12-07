@@ -1,0 +1,8 @@
+<!doctype html><html><body>
+<button id="send">Send</button>
+<script src="./rt8-bundle.js"></script>
+<script>
+document.getElementById('send').addEventListener('click', () => {
+  window.postMessage({ type: 'ping', code: 'SYNTHETIC_CODE' }, window.location.origin);
+});
+</script></body></html>

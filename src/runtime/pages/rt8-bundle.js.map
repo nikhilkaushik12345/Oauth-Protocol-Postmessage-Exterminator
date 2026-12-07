@@ -1,0 +1,1 @@
+{"file":"rt8-bundle.js","mappings":"AAAA","names":[],"sources":["src/rt8-original.js"],"sourcesContent":["// rt8-original.js (original source)\nwindow.addEventListener('message', function (event) {\n  if (event.origin !== window.location.origin) return;\n  window.__received = event.data;\n});\n"],"version":3}

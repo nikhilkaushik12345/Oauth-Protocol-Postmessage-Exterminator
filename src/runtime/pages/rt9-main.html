@@ -1,0 +1,11 @@
+<!doctype html><html><body>
+<button id="open">Open callback</button>
+<script>
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  window.__received = event.data;
+});
+document.getElementById('open').addEventListener('click', () => {
+  window.open('/rt9-popup.html?error=access_denied', '_blank', 'width=400,height=400');
+});
+</script></body></html>

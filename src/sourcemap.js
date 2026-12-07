@@ -17,7 +17,20 @@ try {
 
 function parseMap(raw) {
   if (typeof raw === 'string') {
-    try { return JSON.parse(raw); } catch (e) { return { __error: `invalid JSON: ${e.message}` }; }
+    let text = raw;
+    // v5: inline source maps — //# sourceMappingURL=data:application/json;base64,...
+    // or data:application/json;charset=utf-8,... — decode before parsing;
+    // a malformed data URI is INVALID_MAP, never a fabricated location.
+    if (text.startsWith('data:application/json')) {
+      const comma = text.indexOf(',');
+      if (comma === -1) return { __error: 'inline source map has no data payload' };
+      const header = text.slice(0, comma);
+      const payload = text.slice(comma + 1);
+      try {
+        text = header.includes(';base64') ? Buffer.from(payload, 'base64').toString('utf8') : decodeURIComponent(payload);
+      } catch (e) { return { __error: `inline source map undecodable: ${e.message}` }; }
+    }
+    try { return JSON.parse(text); } catch (e) { return { __error: `invalid JSON: ${e.message}` }; }
   }
   if (raw && typeof raw === 'object') return raw;
   return { __error: 'map is not an object' };

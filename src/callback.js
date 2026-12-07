@@ -18,6 +18,13 @@ function analyseCallbackPage({ ast, content }) {
       if (n.init && n.init.type === 'NewExpression' && n.init.callee && n.init.callee.name === 'URLSearchParams') {
         if (n.id && n.id.type === 'Identifier') searchParamsVar = n.id.name;
       }
+      // v5: const params = new URL(location.href).searchParams;
+      // const params = new URLSearchParams(location.hash.slice(1));
+      // Both are searchParams objects; .get() reads are callback params.
+      if (n.init && n.init.type === 'MemberExpression' &&
+          (n.init.property.name === 'searchParams' || n.init.property.value === 'searchParams')) {
+        if (n.id && n.id.type === 'Identifier') searchParamsVar = n.id.name;
+      }
     },
     CallExpression(p) {
       const n = p.node;
@@ -25,8 +32,10 @@ function analyseCallbackPage({ ast, content }) {
       if (cal && cal.type === 'MemberExpression' && cal.property && cal.property.name === 'get') {
         const obj = cal.object;
         const objName = obj && obj.type === 'Identifier' ? obj.name : null;
+        const objIsSearchParams = obj && obj.type === 'MemberExpression' &&
+          (obj.property.name === 'searchParams' || obj.property.value === 'searchParams');
         const arg = n.arguments[0];
-        if (objName === searchParamsVar && arg && arg.type === 'StringLiteral') {
+        if ((objName === searchParamsVar || objIsSearchParams) && arg && arg.type === 'StringLiteral') {
           params.set(arg.value, { location: locOf(n), snippet: snippetOf(content, n, 150) });
         }
       }
@@ -116,6 +125,10 @@ function analyseCallbackPage({ ast, content }) {
       error: branches.some((b) => b.kind === 'error') || senders.some((s) => s.kind === 'error' || /['"]error['"]/.test(s.data || '')),
       cancellation: branches.some((b) => b.kind === 'cancellation'),
       stateCheck: branches.some((b) => b.kind === 'state-check') || params.has('state'),
+      // v5: PKCE check — a code_verifier comparison / PKCE branch on a
+      // callback page that read a code. Additive; existing path checks
+      // only assert the paths they list.
+      pkceCheck: (branches.some((b) => /pkce|code_verifier/i.test(b.condition)) || /code_verifier/i.test(content)) && params.has('code'),
     },
   };
 }

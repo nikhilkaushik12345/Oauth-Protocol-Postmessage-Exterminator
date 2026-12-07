@@ -41,7 +41,7 @@ test('callback page exposes success/error/state paths', () => {
   clearCache();
   const r = analyzeFile(FX('27-callback-params.js'));
   assert.equal(r.callbackPage.isCallbackPage, true);
-  assert.deepEqual(r.callbackPage.paths, { success: true, error: true, cancellation: false, stateCheck: true });
+  assert.deepEqual(r.callbackPage.paths, { success: true, error: true, cancellation: false, stateCheck: true, pkceCheck: false });
   clearCache();
   const c = analyzeFile(FX('28-callback-cancel.js'));
   assert.equal(c.callbackPage.paths.cancellation, true);

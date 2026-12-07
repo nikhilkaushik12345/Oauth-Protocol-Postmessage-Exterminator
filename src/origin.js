@@ -175,11 +175,34 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
         // Fixture 57 was a recorded gap (both our analyser and CodeQL missed
         // it); .has on an allowlist collection is an allowlist check.
         addValidation({ kind: 'ALLOWLIST_VALIDATION', expression: exprStr(n), operator: 'has', checkedValue: calStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
+      } else if (/\.(some|find|every)$/.test(calStr) && args[0] && (args[0].type === 'ArrowFunctionExpression' || args[0].type === 'FunctionExpression')) {
+        // v5: ALLOWED.some(o => o === event.origin) / .find / .every —
+        // an allowlist membership test written as a predicate. The
+        // predicate must compare its parameter against the origin.
+        const pred = args[0];
+        const paramName = pred.params && pred.params[0] && pred.params[0].type === 'Identifier' ? pred.params[0].name : null;
+        let predComparesOrigin = false;
+        if (paramName) {
+          walk(pred.body || pred, (x) => {
+            if (predComparesOrigin) return;
+            if (x.type === 'BinaryExpression' && ['===', '==', '!==', '!='].includes(x.operator)) {
+              const sides = [x.left, x.right];
+              if (sides.some((s) => s && s.type === 'Identifier' && s.name === paramName) && sides.some((s) => isOrigin(s))) predComparesOrigin = true;
+            }
+            if (x.type === 'CallExpression' && x.callee && x.callee.type === 'MemberExpression' && isOrigin(x.arguments && x.arguments[0])) predComparesOrigin = true;
+          });
+        }
+        if (predComparesOrigin) {
+          addValidation({ kind: 'ALLOWLIST_VALIDATION', expression: exprStr(n), operator: calStr.split('.').pop(), checkedValue: calStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
+        }
       } else if (/\.indexOf$/.test(calStr) && argIsOrigin) {
         addValidation({ kind: 'ALLOWLIST_VALIDATION', expression: exprStr(n), operator: 'indexOf', checkedValue: calStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
-      } else if (calIsOriginMethod && /startsWith|endsWith|includes/.test(calStr)) {
+      } else if (calIsOriginMethod && /startsWith|endsWith|includes|indexOf/.test(calStr)) {
         const method = cal.property.name;
-        addValidation({ kind: method === 'startsWith' ? 'PARTIAL_VALIDATION' : 'HOSTNAME_ONLY_VALIDATION', expression: exprStr(n), operator: method, checkedValue: exprStr(args[0] || {}), location: locOf(n), snippet: snippetOf(content, n, 250) });
+        // v5: e.origin.indexOf('https://...') === 0 is a prefix check —
+        // PARTIAL, not a full-origin check. startsWith is PARTIAL too;
+        // endsWith/includes on the origin are hostname/substring checks.
+        addValidation({ kind: (method === 'startsWith' || method === 'indexOf') ? 'PARTIAL_VALIDATION' : 'HOSTNAME_ONLY_VALIDATION', expression: exprStr(n), operator: method, checkedValue: exprStr(args[0] || {}), location: locOf(n), snippet: snippetOf(content, n, 250) });
       } else if (/\.test$/.test(calStr)) {
         // regex.test(origin) or /re/.test(origin) or namedRegex.test(origin)
         const input = args[0];
