@@ -51,7 +51,22 @@ function analyseCallbackPage({ ast, content }) {
       }
     },
   });
-  // Branch classification by condition text: error / access_denied / code / state.
+  // v9: framework routes to the same params — React Router loaders /
+  // actions (request.url searchParams), useSearchParams(), useLoaderData(),
+  // Next.js server actions (formData.get), route handlers and
+  // searchParams-props pages. These params are callback params exactly
+  // like URLSearchParams.get() reads, so they join the same map (and
+  // through it the taint callback-param sources). A framework route this
+  // module does not recognise is simply absent, never guessed.
+  let framework = null;
+  try {
+    const { analyseFramework, toPublicFramework } = require('./framework');
+    const fw = analyseFramework({ ast, content });
+    framework = toPublicFramework(fw);
+    for (const p of fw.params || []) {
+      if (!params.has(p.name)) params.set(p.name, { location: p.location, snippet: p.snippet, via: p.via });
+    }
+  } catch { framework = null; }
   // v4: a nonce-mismatch check is an error path, and a branch that sends an
   // error payload is an error path even when its condition names no error
   // parameter (e.g. a state-mismatch branch sending type:'error').
@@ -128,6 +143,7 @@ function analyseCallbackPage({ ast, content }) {
     params: [...params.entries()].map(([name, info]) => ({ name, ...info })),
     branches,
     senders,
+    framework,
     paths: {
       success: branches.some((b) => b.kind === 'success') || senders.some((s) => s.kind === 'success'),
       // v4: an error path exists if a branch is classified error OR any

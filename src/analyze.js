@@ -152,6 +152,9 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
     store.addEvidence({ category: 'AST_STRUCTURE', entityIds: [s.id], location: s.location, method: 'STATIC_AST', classification: 'STATIC', resolution: 'EXACTLY_RESOLVED', detail: `postMessage to ${s.targetWindow.classification} targetOrigin=${s.targetOrigin.classification}` });
   }
   result.callbackPage = callbackPage;
+  // v9: framework abstractions (React Router / Next.js / bus / lifecycle)
+  // as a top-level view; the same data also lives on callbackPage.framework.
+  result.framework = callbackPage ? callbackPage.framework : null;
   // v6 — taint tracking (additive; never affects listener/sender counts
   // or benchmark scoring). Needs the unclean listener objects (with
   // _callbackNode), so it runs before they are stripped above — the
