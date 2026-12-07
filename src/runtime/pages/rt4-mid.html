@@ -1,0 +1,10 @@
+<!doctype html><html><body>
+<iframe id="inner" src="/rt4-inner.html" style="width:100px;height:100px"></iframe>
+<script>
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  if (event.data && event.data.type === 'deep') {
+    window.parent.postMessage({ type: 'deep-forwarded', code: event.data.code }, event.origin);
+  }
+});
+</script></body></html>

@@ -1,8 +1,12 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-Phase 2 — synthetic fixtures + localhost runtime only. No live Gmail login,
+**v4.0.0** — synthetic fixtures + localhost runtime only. No live Gmail login,
 no real OAuth consent, no real codes/tokens/cookies, no unauthorized
 live-site testing. Secrets are redacted by default (keys / types / hashes only).
+
+Verified 2026-12-07: `npm test` 80/80, benchmark 120/120 fixtures,
+listener/sender precision/recall 1.000, origin accuracy 1.000,
+resolution 0.979. See `PHASE_REPORT.md` for the v4 section.
 
 ## What this is
 Deterministic, evidence-first analysis of OAuth-related browser communication:
@@ -16,13 +20,16 @@ and a continuous-improvement harness (mutation generator, gap report,
 versioned knowledge store, promotion gate).
 
 ## What it is not
-- Not a Chrome DevTools MCP integration: no DevTools MCP server exists in
-  this environment (see `docs/devtools-mcp-spike.md` for the checks).
-  The runtime provider is Playwright + CDP (verified: protocol 1.3,
-  Chrome/156.0.8078.4).
+- Not a Chrome DevTools MCP *claim*: the server is installed and used for
+  real — `chrome-devtools-mcp` 1.15.0, stdio transport, 33 tools, verified
+  against localhost pages (see "Phase 5" below and
+  `docs/devtools-mcp-spike.md`). Playwright + CDP remains the fallback
+  provider and is recorded per run.
 - Not an LLM decider. The ranking layer (`src/rank/`) is a small
-  fixture-trained scorer (held-out accuracy 0.875 vs deterministic 1.000)
-  and is kept HYPOTHESIS_ONLY — deterministic AST analysis is the authority.
+  fixture-trained scorer (v4: held-out accuracy 1.000, tying deterministic
+  1.000; 5-fold CV mean 0.937) and is kept HYPOTHESIS_ONLY — its features
+  are deterministic AST facts, so a tie proves the mapping is learnable,
+  not independent evidence. Deterministic AST analysis is the authority.
 - Not a safe/unsafe verdict engine. Origin states are reported as
   EXACT / ALLOWLIST / URL_COMPONENT / HOSTNAME_ONLY / REGEX / INDIRECT /
   PARTIAL / ORIGIN_ACCESSED_NO_VALIDATION / NO_ORIGIN_ACCESS / UNKNOWN,
@@ -31,10 +38,12 @@ versioned knowledge store, promotion gate).
 ## Run it
 ```bash
 npm install
-npm test            # 31 tests (incl. 4 Playwright runtime tests, ~13s)
-npm run benchmark   # 42 synthetic fixtures
-npm run rank        # ranking-layer held-out evaluation
+npm test            # 80 tests (incl. 7 Playwright runtime tests)
+npm run benchmark   # 120 synthetic fixtures
+npm run rank        # ranking-layer held-out evaluation + 5-fold CV
 npm run gap         # benchmark + gap report
+npm run report      # writes report.html
+npm run perf        # cold/warm timings, cache hit rate
 node src/index.js analyze fixtures/01-exact-origin.js
 node src/index.js analyze <file.js> --json
 node src/index.js project fixtures/24-sender-receiver-pair
@@ -46,19 +55,23 @@ node src/index.js devtools   # DevTools MCP availability status
 - `src/discovery.js` — listener + sender discovery (incl. wrappers, aliases, bracket notation)
 - `src/origin.js` — origin / regex analysis, validation-to-operation linking, dataflow
 - `src/modules.js`, `src/project.js` — import/export graph, cross-file helpers, correlation
-- `src/callback.js` — OAuth callback-page reconstruction
+- `src/callback.js` — OAuth callback-page reconstruction (v4: nonce-mismatch / error-payload paths)
+- `src/dynamicImport.js` — `import()` resolution: static / template-prefix / UNKNOWN
+- `src/dataflow.js` — multi-hop dataflow, now depth 5, through objects, arrays, destructuring, closures
+- `src/discovery.js` — listener + sender discovery, incl. framework wrappers (React/Vue/Angular, message-bus, event-emitter, SDK helpers)
 - `src/sourcemap.js` — source-map validation + resolution (never fabricated)
 - `src/evidence.js`, `src/ids.js`, `src/redact.js` — evidence model, stable IDs, redaction
 - `src/analyze.js` — orchestrator + content-hash cache (context-aware in v2)
-- `src/runtime/` — Playwright recorder, localhost server, test pages, DevTools MCP adapter
-- `src/rank/` — AST-feature embeddings/similarity + fixture-trained classifier (hypothesis-only)
+- `src/runtime/` — Playwright recorder, localhost server, test pages (rt1–rt6), DevTools MCP adapter
+- `src/rank/` — AST-feature embeddings/similarity + fixture-trained classifier (hypothesis-only; 28 features in v4)
 - `src/harness/` — mutation generator, gap report, generated fixtures
-- `src/knowledge/` — versioned knowledge / feedback store (`knowledge/knowledge.json`)
-- `fixtures/` — 42 synthetic fixtures + `manifest.json` (ground truth)
+- `src/knowledge/` — versioned knowledge / feedback store (`knowledge/knowledge.json`, K-001–K-018)
+- `fixtures/` — 120 synthetic fixtures + `manifest.json` (ground truth)
 - `benchmark/run.js` — benchmark runner, promotion rule (no regression vs baseline)
-- `tests/` — discovery, project, sourcemap, rank, harness, runtime tests
+- `tests/` — discovery, project, sourcemap, rank, harness, runtime, v4 tests
 - `docs/devtools-mcp-spike.md` — DevTools MCP availability spike
-- `PHASE_REPORT.md` — Phase 0+1 and Phase 2 reports with real commands and results
+- `docs/cross-check.md` — Semgrep + CodeQL cross-checks (v3 and v4 re-runs)
+- `PHASE_REPORT.md` — Phase 0+1 through v4 reports with real commands and results
 
 ## Phase 6–8 (2026-12-07)
 
@@ -72,10 +85,49 @@ node src/index.js devtools   # DevTools MCP availability status
 `generateQuestions(analysis)` derives questions only from real unresolved evidence (UNKNOWN states, PARTIALLY_RESOLVED helper hops, unguarded operations, non-static senders, source-mapping failures in evidence, runtime/static disagreement). Fully-resolved analyses yield zero questions — fixture 01 produces none. Knowledge base extended to K-007–K-012 from real fixture behaviours (two-listener independence, wrapper resolution, dynamic-regex construction, helper-call dataflow, dangling sourceMappingURL, hostname-only linking vs strength). `proposeFeedback(itemId, decision)` in the knowledge store creates an auditable proposal record (`PROPOSED`, `applied: false`); it never mutates the item and never changes detection logic — applying a proposal is a separate explicit human decision.
 
 ### Running the new tests
-`node --test tests/verify.test.js tests/orchestrator.test.js tests/research.test.js` — 17 tests, all passing. Note: `package.json`'s `test` script does not yet list the three new files (not edited in this phase); run them explicitly or add them to the script.
+`node --test tests/verify.test.js tests/orchestrator.test.js tests/research.test.js` — 17 tests, all passing. All three files are in `package.json`'s `test` script.
 
-### Known limitation (pre-existing, not from this phase)
-`tests/harness.test.js` — "gap report runs on the real benchmark" — fails: it hard-codes 42 fixtures, but the benchmark now runs 82 (42 manifest + generated mutation fixtures present in `src/harness/generated/`). The benchmark itself passes 82/82; the test's expectation is stale. Untouched here because `benchmark/run.js`, `fixtures/manifest.json` and the harness test were out of scope.
+## v4.0.0 — deeper iteration (2026-12-07)
+
+Fixtures 82 → 120 (38 new: 83–120), plus the chained source-map project
+(114). What changed in the analyser:
+
+- **Set/Map allowlist + switch-case origin validation** (`src/origin.js`,
+  `src/modules.js`): `ALLOWED.has(event.origin)` → ALLOWLIST_VALIDATION;
+  `switch (event.origin)` with full-URL cases → EXACT_ORIGIN_VALIDATION.
+  This closes the v3 shared gap (fixture 57, missed by our analyser and
+  CodeQL); fixture 46's manifest state was corrected from
+  ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED to EXACT on that evidence.
+- **Framework abstractions** (`src/discovery.js`): class/object-method
+  wrappers, `bus.subscribe` / `emitter.on('message', fn)` call-sites,
+  message-bus publish senders — callback/sender resolved where statically
+  resolvable, PARTIALLY_RESOLVED / UNKNOWN recorded where not.
+- **Dynamic `import()`** (`src/dynamicImport.js`, new): static string →
+  STATIC_RESOLVED; template literal with known prefix →
+  PARTIALLY_RESOLVED; bare identifier → UNKNOWN, never guessed.
+- **Deeper dataflow** (`src/dataflow.js`): max depth 3 → 5; through object
+  properties, array destructuring, destructured `event.data`, closures.
+- **Callback paths** (`src/callback.js`): a nonce-mismatch check and any
+  branch sending an error payload now count as an error path.
+- **Runtime** (`src/runtime/pages/`): rt4 nested-iframe chain, rt5
+  popup → opener → ack chain, rt6 dynamic-import module page.
+- **Ranking** (`src/rank/`): 6 new features (Set.has, switch, framework
+  wrapper, dynamic import, deep dataflow, object flow — 28 total);
+  classifier 1.1.0; evaluation now adds 5-fold CV (mean 0.937) to the
+  single split. A larger local model was tried and **not** adopted: text
+  embeddings (`@xenova/transformers`, all-MiniLM-L6-v2) scored 0.333
+  leave-one-out 3-NN on 12 snippets vs 1.000 for AST features — they
+  track surface text, not validation semantics. Documented in
+  `PHASE_REPORT.md` (v4 section) and knowledge K-017; no model dependency
+  was added to the project.
+- **Cross-checks** (`docs/cross-check.md`, v4 re-run): Semgrep 18 findings
+  (was 6), CodeQL 30 findings (was 20), all `js/missing-origin-check`,
+  0 PostMessageStar. CodeQL still misses Set.has / Map.has / switch
+  (46, 57, 91, 92, 93, 94) — our analyser now resolves all six.
+- **Knowledge**: K-013–K-018 added (18 items total).
+- **Perf**: cold ~356 ms for 114 single files, warm 2.2 ms, cache
+  114/114. Baseline promoted to 120 fixtures; the 82-fixture baseline is
+  preserved at `benchmark/baseline.prev.json`.
 
 ## Phase 5 — Runtime integration: chrome-devtools-mcp, actually used (2026-12-07)
 
@@ -90,7 +142,7 @@ node src/index.js devtools   # DevTools MCP availability status
 - `--http --port 9223` is **not supported** by 1.15.0 (`Unknown arguments: --http,--port`); stdio is the only transport. Response formats are parsed from the real server: `list_pages` returns text (`## Pages\n1: about:blank\n2: <url> [selected]`), `evaluate_script` wraps values in a ```json fenced block, `list_network_requests` returns a `reqid=` text table.
 
 ### Tests
-`node --test tests/mcp.test.js` — 4 tests, all passing (launch + tools/list, `observe()` evaluates `1+1` and lists redacted network requests on rt1-parent, adapter reports INSTALLED/1.15.0, `observe()` rejects non-localhost URLs). Note: `package.json`'s `test` script does not yet list `tests/mcp.test.js` (not edited in this phase); run it explicitly or add it to the script. Final full-suite re-runs in this phase (after parallel work fixed the stale-42 harness failure count-agnostic): `npm test` → 56 tests, 56 pass, 0 fail; `node --test tests/*.test.js` → 64 tests, 64 pass, 0 fail.
+`node --test tests/mcp.test.js` — 4 tests, all passing (launch + tools/list, `observe()` evaluates `1+1` and lists redacted network requests on rt1-parent, adapter reports INSTALLED/1.15.0, `observe()` rejects non-localhost URLs). `tests/mcp.test.js` is in `package.json`'s `test` script. v4 final: `npm test` → 80 tests, 80 pass, 0 fail.
 
 ## Phase 9 — HTML report
 

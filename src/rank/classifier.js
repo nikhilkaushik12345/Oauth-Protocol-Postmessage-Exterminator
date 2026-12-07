@@ -3,10 +3,10 @@
 // Model: per-class feature counts with Laplace smoothing (naive-Bayes-style
 // log-scores). It ranks ambiguous origin-validation cases; it never
 // overrides the deterministic analyser. Training data = fixtures only.
-// Model name/version: fixture-nb-1.0.0.
+// Model name/version: fixture-nb-1.1.0 (v4: 6 new features — Set.has, switch-case, framework wrapper, dynamic import, deep/object dataflow).
 const { FEATURE_NAMES, toVector } = require('./features');
 
-const MODEL = { name: 'fixture-nb', version: '1.0.0', trainedOn: 'fixtures/manifest.json (labelled synthetic fixtures only)', features: FEATURE_NAMES };
+const MODEL = { name: 'fixture-nb', version: '1.1.0', trainedOn: 'fixtures/manifest.json (labelled synthetic fixtures only)', features: FEATURE_NAMES };
 
 function train(entries) {
   // entries: [{ features, state }]

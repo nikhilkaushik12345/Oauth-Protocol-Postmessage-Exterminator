@@ -199,6 +199,20 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
         for (const param of findWrapperCalls(n.init.body)) wrappers.set(n.id.name, param);
       }
     },
+    // v4: framework / service wrappers — class methods and object methods
+    // whose body registers a message listener with a parameter, e.g.
+    // class MessageService { onMessage(h) { addEventListener('message', h) } }
+    // const bus = { on(type, fn) { addEventListener('message', fn) } }
+    ClassMethod(p) {
+      const mName = p.node.key && (p.node.key.name || p.node.key.value);
+      if (!mName) return;
+      for (const param of findWrapperCalls(p.node.body)) wrappers.set(mName, param);
+    },
+    ObjectMethod(p) {
+      const mName = p.node.key && (p.node.key.name || p.node.key.value);
+      if (!mName) return;
+      for (const param of findWrapperCalls(p.node.body)) wrappers.set(mName, param);
+    },
   });
   // Cross-file wrappers supplied by the module graph (Phase 2).
   if (moduleContext && moduleContext.registrationWrappers) {
@@ -222,6 +236,31 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
     CallExpression(path) {
       const node = path.node;
       const callee = node.callee;
+      // --- v4: member wrapper call-site: svc.onMessage(handler) / bus.on('message', handler) ---
+      // The wrapper method was recorded above only if its body really calls
+      // addEventListener('message', <param>), so this cannot fire on an
+      // unrelated method that happens to share a name.
+      if (callee && callee.type === 'MemberExpression' && callee.property &&
+          wrappers.has(callee.property.name || callee.property.value)) {
+        const methodName = callee.property.name || callee.property.value;
+        const cbArg = methodName === 'on' ? node.arguments[1] : node.arguments[0];
+        // For emitter.on('message', fn) the first arg must be the string 'message'.
+        if (methodName !== 'on' || (node.arguments[0] && node.arguments[0].type === 'StringLiteral' && node.arguments[0].value === 'message')) {
+          if (cbArg) {
+            const resolved = resolveCallback(cbArg, fns, content);
+            const cb = analyseCallback(resolved.fnNode, content);
+            const structural = `listener:wrapper:${methodName}:${resolved.name}:${node.loc ? node.loc.start.line : 0}`;
+            const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(resolved.name), structuralPath: structural });
+            listeners.push({
+              id, kind: 'listener', registration: { object: exprStr(callee.object), via: `wrapper:${methodName}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
+              callback: { name: resolved.name, kind: resolved.kind, resolution: resolved.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED', fnKind: resolved.fnKind || null, location: resolved.fnNode ? locOf(resolved.fnNode) : locOf(cbArg) },
+              eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+              context: registrationContext(path), _callbackNode: resolved.fnNode, _callbackBody: cb.bodyNode,
+            });
+            return;
+          }
+        }
+      }
       // --- wrapper call-site: registerMessageHandler(handler) ---
       if (callee && callee.type === 'Identifier' && wrappers.has(callee.name)) {
         const cbNode = node.arguments[0];
@@ -261,6 +300,24 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       if (!callee || callee.type !== 'MemberExpression') return;
       const prop = callee.property && (callee.property.name || callee.property.value);
       const objStr = callee.object ? exprStr(callee.object) : '';
+      // --- v4: message-bus publish sender: bus.publish(data, origin) / bus.sendMessage(data, origin) ---
+      // Only for bus/message/emitter objects; a generic .publish() elsewhere is not claimed.
+      if (['publish', 'sendMessage', 'post'].includes(prop) && /bus|message|emitter/i.test(objStr) && node.arguments.length >= 1) {
+        const dataNode = node.arguments[0];
+        const originNode = node.arguments[1];
+        const targetOrigin = classifyTargetOrigin(originNode);
+        const structural = `sender:bus:${prop}:${node.loc ? node.loc.start.line : 0}`;
+        const id = stableId({ scriptHash: hash, kind: 'sender', name: slug(objStr), structuralPath: structural });
+        senders.push({
+          id, kind: 'sender',
+          targetWindow: { expression: objStr, classification: 'message-bus' },
+          data: { expression: dataNode ? exprStr(dataNode) : '', location: dataNode ? locOf(dataNode) : null, snippet: dataNode ? snippetOf(content, dataNode, 200) : '' },
+          targetOrigin: { expression: originNode ? exprStr(originNode) : '', classification: targetOrigin.classification, value: targetOrigin.value || null },
+          location: locOf(node), snippet: snippetOf(content, node, 250),
+          _dataNode: dataNode, _originNode: originNode,
+        });
+        return;
+      }
       // --- listener registration ---
       if (prop === 'addEventListener' && isMessageString(node.arguments[0])) {
         const cbNode = node.arguments[1];

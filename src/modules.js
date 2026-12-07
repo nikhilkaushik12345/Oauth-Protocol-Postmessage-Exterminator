@@ -73,6 +73,9 @@ function helperValidationKind(fnNode) {
       if (cal.property && cal.property.name === 'includes' && node.arguments.some((a) => a && a.type === 'Identifier' && a.name === param)) {
         kind = 'ALLOWLIST_VALIDATION';
       }
+      if (cal.property && cal.property.name === 'has' && node.arguments.some((a) => a && a.type === 'Identifier' && a.name === param)) {
+        kind = 'ALLOWLIST_VALIDATION'; // v4: Set.has / Map.has allowlist
+      }
       if (cal.property && cal.property.name === 'test' && node.arguments.some((a) => a && a.type === 'Identifier' && a.name === param)) {
         kind = 'REGEX_VALIDATION';
       }

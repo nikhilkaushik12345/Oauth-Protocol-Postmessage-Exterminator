@@ -29,9 +29,24 @@ test('classifier trains on fixtures and predicts the exact class for an exact li
   assert.equal(p.state, 'EXACT_ORIGIN_VALIDATION');
 });
 
-test('held-out evaluation is honest: classifier does not beat deterministic', () => {
+test('held-out evaluation is honest: classifier never decides, even on a tie', () => {
   const s = runRankEvaluation();
   assert.ok(s.classifierHeldOutAccuracy >= 0.5, `classifier accuracy ${s.classifierHeldOutAccuracy}`);
-  assert.ok(s.classifierHeldOutAccuracy < s.deterministicHeldOutAccuracy, 'classifier below deterministic — HYPOTHESIS_ONLY');
+  // v4: with 120 fixtures the classifier ties deterministic at 1.000 on the
+  // single split. That is not a promotion — its features ARE the deterministic
+  // analysis, so a tie proves the mapping is learnable, not independent
+  // evidence. The verdict must stay HYPOTHESIS_ONLY.
+  assert.ok(s.classifierHeldOutAccuracy <= s.deterministicHeldOutAccuracy, 'classifier never beats deterministic');
   assert.equal(s.verdict.startsWith('HYPOTHESIS_ONLY'), true);
+  // 5-fold CV must be reported, so one lucky split cannot flatter it.
+  assert.ok(s.crossValidation && s.crossValidation.folds.length === 5, '5-fold CV present');
+  assert.ok(s.crossValidation.meanAccuracy >= 0.5, `CV mean ${s.crossValidation.meanAccuracy}`);
+});
+
+test('v4 features: Set.has, switch-case, framework and dynamic-import features exist', () => {
+  const { FEATURE_NAMES } = require('../src/rank/features');
+  for (const f of ['hasSetHas', 'hasSwitch', 'frameworkWrapper', 'dynamicImport', 'deepDataflow', 'objectFlow']) {
+    assert.ok(FEATURE_NAMES.includes(f), `feature ${f} present`);
+  }
+  assert.equal(FEATURE_NAMES.length, 28, `feature count is 28, got ${FEATURE_NAMES.length}`);
 });

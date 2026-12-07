@@ -170,6 +170,11 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
       // allowlist.includes(origin) / ALLOWED.includes(e.origin)
       if (/\.includes$/.test(calStr) && argIsOrigin) {
         addValidation({ kind: 'ALLOWLIST_VALIDATION', expression: exprStr(n), operator: 'includes', checkedValue: calStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
+      } else if (/\.has$/.test(calStr) && argIsOrigin) {
+        // v4: Set.has / Map.has allowlist — ALLOWED.has(event.origin).
+        // Fixture 57 was a recorded gap (both our analyser and CodeQL missed
+        // it); .has on an allowlist collection is an allowlist check.
+        addValidation({ kind: 'ALLOWLIST_VALIDATION', expression: exprStr(n), operator: 'has', checkedValue: calStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
       } else if (/\.indexOf$/.test(calStr) && argIsOrigin) {
         addValidation({ kind: 'ALLOWLIST_VALIDATION', expression: exprStr(n), operator: 'indexOf', checkedValue: calStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
       } else if (calIsOriginMethod && /startsWith|endsWith|includes/.test(calStr)) {
@@ -205,6 +210,17 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
     if (n.type === 'NewExpression' && n.callee && n.callee.name === 'URL' && n.arguments.some((a) => isOrigin(a))) {
       // only count as validation if a property of it is compared; record as candidate
       // (binary check above will classify it if compared)
+    }
+    // --- switch on origin: switch (event.origin) { case 'https://...': ... }
+    // v4: a switch dispatch on the origin with a full-URL case is an exact
+    // validation for that case. Fixture 46 was a recorded gap (both our
+    // analyser and CodeQL missed it). Only full-URL string cases count.
+    if (n.type === 'SwitchStatement' && isOrigin(n.discriminant)) {
+      for (const c of n.cases || []) {
+        if (c.test && c.test.type === 'StringLiteral' && /^https?:\/\//.test(c.test.value)) {
+          addValidation({ kind: 'EXACT_ORIGIN_VALIDATION', expression: `switch(${exprStr(n.discriminant)}) case '${c.test.value}'`, operator: 'switch-case', checkedValue: c.test.value, location: locOf(n), snippet: snippetOf(content, n, 250) });
+        }
+      }
     }
     // .match(regex) on origin
     if (n.type === 'CallExpression' && n.callee && n.callee.type === 'MemberExpression' &&

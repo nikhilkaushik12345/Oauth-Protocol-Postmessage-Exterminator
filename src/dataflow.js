@@ -70,7 +70,7 @@ function bodySinks(fnNode, varNames) {
 // Trace event.data from a listener callback through up to maxDepth hops.
 // A hop: assignment (data -> var), call (data passed to fn), return
 // (fn returns a data-derived value), await / .then continuation.
-function traceDataflow({ ast, listener, content, moduleContext = null, maxDepth = 3 }) {
+function traceDataflow({ ast, listener, content, moduleContext = null, maxDepth = 5 }) {
   const fnNode = listener && listener._callbackNode;
   const hops = [];
   if (!fnNode || !ast) return { hops, maxDepth: 0, reachesSink: false, sinkKinds: [], resolution: 'UNKNOWN', note: 'callback unresolved' };
@@ -106,6 +106,35 @@ function traceDataflow({ ast, listener, content, moduleContext = null, maxDepth 
         if (!vars.has(n.id.name)) {
           vars.add(n.id.name);
           hops.push({ depth, kind: 'assignment', var: n.id.name, from: exprStr(n.init).slice(0, 120), via, location: locOf(n), resolution: 'CONFIRMED' });
+        }
+      }
+      // v4: destructuring from a data value — const {token} = event.data,
+      // const [first] = event.data.items — each bound local carries data.
+      if (n.type === 'VariableDeclarator' && n.init && isDataExpr(n.init, vars)) {
+        const bound = [];
+        const collectPattern = (pat) => {
+          if (!pat) return;
+          if (pat.type === 'Identifier') bound.push(pat.name);
+          else if (pat.type === 'ObjectPattern') for (const pr of pat.properties || []) collectPattern(pr.value || pr.argument);
+          else if (pat.type === 'ArrayPattern') for (const el of pat.elements || []) collectPattern(el);
+          else if (pat.type === 'RestElement') collectPattern(pat.argument);
+          else if (pat.type === 'AssignmentPattern') collectPattern(pat.left);
+        };
+        collectPattern(n.id);
+        for (const b of bound) {
+          if (!vars.has(b)) {
+            vars.add(b);
+            hops.push({ depth, kind: 'destructuring', var: b, from: exprStr(n.init).slice(0, 120), via, location: locOf(n), resolution: 'CONFIRMED' });
+          }
+        }
+      }
+      // v4: object-property carrier — out.token = event.data (or a data var);
+      // the object itself then carries data, so out.token / out reach sinks.
+      if (n.type === 'AssignmentExpression' && n.left && n.left.type === 'MemberExpression' && n.right && isDataExpr(n.right, vars)) {
+        const objName = n.left.object && n.left.object.type === 'Identifier' ? n.left.object.name : null;
+        if (objName && !vars.has(objName)) {
+          vars.add(objName);
+          hops.push({ depth, kind: 'object-property', var: objName, from: exprStr(n.right).slice(0, 120), via, location: locOf(n), resolution: 'CONFIRMED' });
         }
       }
       if (n.type === 'AssignmentExpression' && n.left && n.left.type === 'Identifier' && isDataExpr(n.right, vars)) {

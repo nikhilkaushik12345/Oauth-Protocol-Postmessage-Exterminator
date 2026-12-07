@@ -1,23 +1,23 @@
 {
-  "fixtures": 82,
-  "passed": 82,
+  "fixtures": 120,
+  "passed": 120,
   "failed": [],
   "listener": {
-    "tp": 65,
+    "tp": 95,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "sender": {
-    "tp": 74,
+    "tp": 89,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "originClassificationAccuracy": 1,
-  "originResolutionRate": 0.9846153846153847,
+  "originResolutionRate": 0.9789473684210527,
   "rows": [
     {
       "file": "01-exact-origin.js",
@@ -951,10 +951,10 @@
       "expectedSenders": 1,
       "gotSenders": 1,
       "expectedStates": [
-        "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "STATIC"
@@ -962,7 +962,7 @@
       "gotSenderOrigins": [
         "STATIC"
       ],
-      "notes": "switch is not a resolved validation — gap, recorded honestly",
+      "notes": "switch on event.origin with full-URL case — resolved EXACT in v4 (was a recorded gap in v3)",
       "correlations": 0
     },
     {
@@ -1193,10 +1193,10 @@
       "expectedSenders": 1,
       "gotSenders": 1,
       "expectedStates": [
-        "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+        "ALLOWLIST_VALIDATION"
       ],
       "gotStates": [
-        "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+        "ALLOWLIST_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "STATIC"
@@ -1204,7 +1204,7 @@
       "gotSenderOrigins": [
         "STATIC"
       ],
-      "notes": "Set.has not resolved — recorded gap, not guessed",
+      "notes": "Set.has allowlist — resolved ALLOWLIST in v4 (was a recorded gap missed by both our analyser and CodeQL in v3)",
       "correlations": 0
     },
     {
@@ -1708,10 +1708,712 @@
       "gotSenderOrigins": [],
       "notes": "cross-file multi-hop dataflow event.data -> step1 -> step2 -> fetch",
       "correlations": 0
+    },
+    {
+      "file": "83-react-useeffect.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "React useEffect registration, exact guard",
+      "correlations": 0
+    },
+    {
+      "file": "84-vue-service.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "service class onMessage wrapper, member call-site resolves",
+      "correlations": 0
+    },
+    {
+      "file": "85-message-bus.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "message-bus subscribe wrapper",
+      "correlations": 0
+    },
+    {
+      "file": "86-sdk-send-wrapper.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "SDK send wrapper, internal postMessage counts once",
+      "correlations": 0
+    },
+    {
+      "file": "87-dynamic-import-static.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "dynamic import, static string specifier",
+      "correlations": 0
+    },
+    {
+      "file": "88-dynamic-import-template.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "dynamic import, template literal with literal expressions",
+      "correlations": 0
+    },
+    {
+      "file": "89-dynamic-import-variable.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "dynamic import, variable specifier — UNKNOWN, never guessed",
+      "correlations": 0
+    },
+    {
+      "file": "90-dynamic-import-helper.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "INDIRECT_VALIDATION"
+      ],
+      "gotStates": [
+        "INDIRECT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "dynamic-imported helper used as origin guard",
+      "correlations": 0
+    },
+    {
+      "file": "91-set-has-allowlist.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "gotStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "Set.has allowlist, two origins",
+      "correlations": 0
+    },
+    {
+      "file": "92-map-has-allowlist.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "gotStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "Map.has allowlist",
+      "correlations": 0
+    },
+    {
+      "file": "93-switch-exact.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "switch-case exact origin validation",
+      "correlations": 0
+    },
+    {
+      "file": "94-switch-default-unguarded.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "switch-case validation present; default branch is unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "95-multi-hop-5.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "five-hop dataflow to fetch sink",
+      "correlations": 0
+    },
+    {
+      "file": "96-object-property-dataflow.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "event.data carried via object property to fetch",
+      "correlations": 0
+    },
+    {
+      "file": "97-array-destructuring.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "array destructuring from event.data to fetch",
+      "correlations": 0
+    },
+    {
+      "file": "98-closure-dataflow.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "closure-captured event.data reaching fetch",
+      "correlations": 0
+    },
+    {
+      "file": "99-destructured-token.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "destructured token from event.data to fetch",
+      "correlations": 0
+    },
+    {
+      "file": "100-nested-iframe-sender.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "nested iframe sender",
+      "correlations": 0
+    },
+    {
+      "file": "101-popup-chain-sender.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "popup-chain sender via opener.parent",
+      "correlations": 0
+    },
+    {
+      "file": "102-callback-pkce.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "notes": "callback with PKCE/state/nonce, success+error",
+      "correlations": 0
+    },
+    {
+      "file": "103-callback-nonce-mismatch.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "callback nonce mismatch error path",
+      "correlations": 0
+    },
+    {
+      "file": "104-regex-config-flags.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "REGEX_VALIDATION"
+      ],
+      "gotStates": [
+        "REGEX_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "RegExp from config string with flags",
+      "correlations": 0
+    },
+    {
+      "file": "105-regex-from-map.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "REGEX_VALIDATION"
+      ],
+      "gotStates": [
+        "REGEX_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "regex pattern from Map lookup",
+      "correlations": 0
+    },
+    {
+      "file": "106-allowlist-set-map.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "gotStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "combined Set.has + Array.includes allowlist",
+      "correlations": 0
+    },
+    {
+      "file": "107-hostname-confusion.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "HOSTNAME_ONLY_VALIDATION"
+      ],
+      "gotStates": [
+        "HOSTNAME_ONLY_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "endsWith hostname suffix — hostname-only, not exact",
+      "correlations": 0
+    },
+    {
+      "file": "108-origin-substring.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "HOSTNAME_ONLY_VALIDATION"
+      ],
+      "gotStates": [
+        "HOSTNAME_ONLY_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "origin.includes substring — hostname-style, not exact",
+      "correlations": 0
+    },
+    {
+      "file": "109-allowlist-after-sink.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "gotStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "allowlist validation exists but sink runs before it",
+      "correlations": 0
+    },
+    {
+      "file": "110-regex-subdomain-trap.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "REGEX_VALIDATION"
+      ],
+      "gotStates": [
+        "REGEX_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "unanchored regex — REGEX, never EXACT",
+      "correlations": 0
+    },
+    {
+      "file": "111-angular-service.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "Angular-style service onMessage wrapper",
+      "correlations": 0
+    },
+    {
+      "file": "112-emitter-on.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "emitter.on message wrapper",
+      "correlations": 0
+    },
+    {
+      "file": "113-dynamic-import-callback.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "dynamic import then listener registration",
+      "correlations": 0
+    },
+    {
+      "file": "115-nested-guard-5hop.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "nested guards + 5-hop dataflow",
+      "correlations": 0
+    },
+    {
+      "file": "116-callback-state-pkce.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "notes": "callback state check + success",
+      "correlations": 0
+    },
+    {
+      "file": "117-sender-config-origin.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "DYNAMIC"
+      ],
+      "gotSenderOrigins": [
+        "DYNAMIC"
+      ],
+      "notes": "sender targetOrigin from const binding — DYNAMIC",
+      "correlations": 0
+    },
+    {
+      "file": "118-listener-readd.js",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "listener removed then re-added",
+      "correlations": 0
+    },
+    {
+      "file": "119-async-import-validation.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "INDIRECT_VALIDATION"
+      ],
+      "gotStates": [
+        "INDIRECT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "awaited dynamic import of validation helper",
+      "correlations": 0
+    },
+    {
+      "file": "120-function-constructor.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "UNKNOWN"
+      ],
+      "gotStates": [
+        "UNKNOWN"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "Function-constructor callback — UNKNOWN, never guessed",
+      "correlations": 0
+    },
+    {
+      "file": "114-sourcemap-chained",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "notes": "chained source map: generated bundle + original source both analysed; mapping tested in sourcemap tests",
+      "correlations": 4
     }
   ],
   "baseline": {
-    "passed": 82,
+    "passed": 120,
     "listenerPrecision": 1,
     "originAccuracy": 1
   },

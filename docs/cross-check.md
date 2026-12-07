@@ -1,7 +1,85 @@
 # Cross-checks against external tools (Phase 10)
 
-Date: 2026-12-07. Scope: synthetic fixtures only (`fixtures/`, 87 `.js`
-files). Nothing here is a claim about real-world code.
+Date: 2026-12-07. Scope: synthetic fixtures only. Nothing here is a claim
+about real-world code.
+
+## v4 re-run (2026-12-07)
+
+Fixtures: 120 (127 `.js` files scanned by Semgrep, incl. the 114
+source-map project files). Same tools, same queries, same rules as v3.
+
+### Semgrep 1.187.0 — 18 findings (v3: 6)
+
+```bash
+export PATH="$HOME/.local/bin:$PATH" PYTHONPATH=$HOME/.local/lib/python3.12/site-packages
+semgrep --config semgrep/rules/postmessage.yml fixtures/ --json --output /tmp/semgrep-v4.json
+# Ran 2 rules on 127 files: 18 findings.
+```
+
+Wildcard rule: same 3 hits (17, 68, 71) — no new wildcard fixtures, none
+missed. InnerHTML locator rule: 15 hits. The 3 v3 hits agree as before;
+the 12 new hits are all fixtures where our analyser *does* see a
+validation that the syntactic locator cannot — regex from config/Map
+(104, 105, 110), allowlist via Set/Map (106, 92), hostname-only traps
+(107, 108), switch-case (93, 94), indirect/dynamic-import helper
+(90, 119). Two of those are still real unguarded operations in our
+model, but for a different reason than the rule implies: 109
+(validation *after* the sink — ordering, not absence) and 94 (the
+`default` branch is unguarded while the named cases are exact).
+Semgrep flags the file once; we split the guarded from the unguarded
+operation. That split is the validation-to-operation linking it lacks.
+
+### CodeQL 2.27.6 — 30 findings, all `js/missing-origin-check` (v3: 20)
+
+```bash
+./codeql/codeql database create db-fixtures-v4 --language=javascript --source-root=fixtures
+./codeql/codeql database analyze db-fixtures-v4 \
+  codeql-repo/javascript/ql/src/Security/CWE-201/PostMessageStar.ql \
+  codeql-repo/javascript/ql/src/Security/CWE-020/MissingOriginCheck.ql \
+  --format=csv --output=cross-check-results-v4.csv --additional-packs=codeql-repo
+# 30 findings; 0 js/cross-window-information-leak (same scope note as v3)
+```
+
+**Agree (5, unchanged):** 02, 16, 37, 68, 42 — genuinely unguarded.
+
+**Disagree (25):** the v3 set of 15 plus 10 new ones, all the same
+pattern — CodeQL's model only counts a direct exact comparison of
+`event.origin` as an origin check:
+
+| New in v4 | Our analyser | Why CodeQL flags it |
+| --- | --- | --- |
+| 104, 105, 110 | REGEX_VALIDATION | Regex built from config / a Map / with flags — not an exact comparison |
+| 107, 108 | HOSTNAME_ONLY_VALIDATION | `endsWith` / `includes` on origin — hostname/substring, not a full-origin check |
+| 90, 119 | INDIRECT_VALIDATION | Check lives in a dynamically imported helper / awaited import — not visible to CodeQL's model |
+| 91, 92 | ALLOWLIST_VALIDATION | `Set.has` / `Map.has` allowlist — CodeQL still misses this; **we now resolve it** (v4 fix) |
+| 93, 94 | EXACT_ORIGIN_VALIDATION | `switch (event.origin)` with exact cases — CodeQL still misses switch; **we now resolve it** (v4 fix) |
+
+**Resolved in v4, still flagged by CodeQL:** 46 (switch, now EXACT),
+57 (Set.has, now ALLOWLIST), 91, 92, 93, 94. The shared gap from v3
+(fixture 57) is now closed on our side only. CodeQL's false positive
+on 74 (URL-wrapped exact check) persists unchanged.
+
+### v4 summary
+
+| Check | External tool | Our analyser | Agreement |
+| --- | --- | --- | --- |
+| Wildcard `postMessage` | Semgrep: 3/3 flagged | 3 WILDCARD senders | Full |
+| Wildcard `postMessage` | CodeQL PostMessageStar: 0 (needs sensitive-data flow) | 3 WILDCARD senders | Scope difference, not a contradiction |
+| Unguarded `innerHTML` sink | Semgrep locator: 15 flagged | 5 NO_ORIGIN fixtures + ordered/unguarded-branch cases | Agree on the 3 direct ones; the 12 new hits are validations the syntactic rule cannot see (regex-from-config, Set/Map, switch, indirect) |
+| Missing origin check | CodeQL: 30 flagged | 5 genuinely unguarded | Agree on 5; 25 flagged are validations CodeQL's exact-comparison model does not recognise — including 6 our v4 analyser now resolves (46, 57, 91, 92, 93, 94) |
+| Guard ordering / unguarded default branch | Neither tool | 15, 109, 94 | Only our analyser models this |
+
+Net, same as v3 with one change: the v3 shared gap (fixture 57,
+`Set.has` allowlist) is now resolved by our analyser and still missed
+by CodeQL, alongside the switch-case fixtures 46/93/94. Every other
+CodeQL disagreement remains traceable to its narrower exact-comparison
+model, not an error in our analyser.
+
+---
+
+## v3 (2026-12-07)
+
+Scope: synthetic fixtures only (`fixtures/`, 87 `.js` files).
 
 ## Tool status
 

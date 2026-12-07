@@ -111,6 +111,14 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
     const { analyseCallbackPage } = require('./callback');
     callbackPage = analyseCallbackPage({ ast: parsed.ast, content });
   } catch { callbackPage = null; }
+  // v4: dynamic import() resolution (additive; never affects listener/sender counts).
+  let dynamicImports = { imports: [], resolution: 'NOT_OBSERVED' };
+  try {
+    const { analyseDynamicImports } = require('./dynamicImport');
+    dynamicImports = analyseDynamicImports({ ast: parsed.ast, content });
+  } catch { dynamicImports = { imports: [], resolution: 'UNKNOWN' }; }
+  result.dynamicImports = dynamicImports.imports;
+  result.dynamicImportResolution = dynamicImports.resolution;
   const { listeners, senders } = discover({ ast: parsed.ast, content, filePath, hash, moduleContext: ctx });
   // Strip non-serializable AST refs for output, keep them for analysis above.
   for (const l of listeners) {
@@ -121,7 +129,7 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
     let multiHop = null; let controlFlow = null;
     try {
       const { traceDataflow, analyseControlFlow } = require('./dataflow');
-      multiHop = traceDataflow({ ast: parsed.ast, listener: l, content, moduleContext: ctx });
+      multiHop = traceDataflow({ ast: parsed.ast, listener: l, content, moduleContext: ctx, maxDepth: 5 });
       controlFlow = analyseControlFlow({ fnNode: l._callbackNode, validations: origin.validations, sinks: l.sinks || [], content });
     } catch (e) { multiHop = { hops: [], resolution: 'UNKNOWN', note: `multi-hop trace failed: ${e.message}` }; controlFlow = null; }
     const clean = { ...l, _callbackNode: undefined, _callbackBody: undefined };

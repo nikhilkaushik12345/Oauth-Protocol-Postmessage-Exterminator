@@ -65,7 +65,11 @@
       "id": "K-007",
       "category": "discovery-pattern",
       "pattern": "Two listeners in one file are analysed independently; a guarded listener does not guard the other listener's sink",
-      "evidenceIds": ["fixture:42-two-listeners.js", "listener:f5b4f18f8d1e:9a7ee85d67aa", "listener:f5b4f18f8d1e:e49c0ca2aaf6"],
+      "evidenceIds": [
+        "fixture:42-two-listeners.js",
+        "listener:f5b4f18f8d1e:9a7ee85d67aa",
+        "listener:f5b4f18f8d1e:e49c0ca2aaf6"
+      ],
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "benchmark: fixture 42",
@@ -75,7 +79,10 @@
       "id": "K-008",
       "category": "discovery-pattern",
       "pattern": "A listener registered through a wrapper call-site resolves to the real callback (handleAuth), not UNKNOWN",
-      "evidenceIds": ["fixture:10-wrapper.js", "listener:819ba1de87d9:bfb696c3539f"],
+      "evidenceIds": [
+        "fixture:10-wrapper.js",
+        "listener:819ba1de87d9:bfb696c3539f"
+      ],
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "benchmark: fixture 10",
@@ -85,7 +92,9 @@
       "id": "K-009",
       "category": "validation-pattern",
       "pattern": "A RegExp built by concatenating string literals (new RegExp('^https://' + host + '$')) resolves to its full anchored pattern",
-      "evidenceIds": ["fixture:25-dynamic-regex.js"],
+      "evidenceIds": [
+        "fixture:25-dynamic-regex.js"
+      ],
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "benchmark: fixture 25",
@@ -95,7 +104,9 @@
       "id": "K-010",
       "category": "dataflow-pattern",
       "pattern": "event.data passed to a same-file helper that reaches a sink is a CONFIRMED helper-call hop, not merely possible flow",
-      "evidenceIds": ["fixture:40-dataflow-helper.js"],
+      "evidenceIds": [
+        "fixture:40-dataflow-helper.js"
+      ],
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "benchmark: fixture 40",
@@ -105,7 +116,9 @@
       "id": "K-011",
       "category": "limitation",
       "pattern": "A file with a dangling sourceMappingURL still analyses statically; source-map resolution is a separate step that must report the failure, not guess locations",
-      "evidenceIds": ["fixture:35-sourcemap-broken.js"],
+      "evidenceIds": [
+        "fixture:35-sourcemap-broken.js"
+      ],
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "benchmark: fixture 35",
@@ -115,10 +128,73 @@
       "id": "K-012",
       "category": "validation-pattern",
       "pattern": "HOSTNAME_ONLY validation still links to operations (guarded=true) but is not full-origin validation — linking and strength are separate facts",
-      "evidenceIds": ["fixture:06-hostname-only.js", "listener:a149feaa075a:d47d1153a636"],
+      "evidenceIds": [
+        "fixture:06-hostname-only.js",
+        "listener:a149feaa075a:d47d1153a636"
+      ],
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "benchmark: fixture 06",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-013",
+      "category": "validation-pattern",
+      "pattern": "Set.has / Map.has membership is an allowlist check (ALLOWLIST_VALIDATION) — previously missed by our analyser and CodeQL; resolved in v4",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 57, 91, 92",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-014",
+      "category": "validation-pattern",
+      "pattern": "switch (event.origin) with full-URL string cases is EXACT_ORIGIN_VALIDATION; a default branch that reaches a sink is unguarded",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 46, 93, 94",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-015",
+      "category": "validation-pattern",
+      "pattern": "A branch that sends an error payload (type: error) or checks a nonce mismatch is an error path even when its condition names no error parameter",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 103, 116",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-016",
+      "category": "limitation",
+      "pattern": "Dynamic import() resolves only for static strings and known-literal templates; a bare variable specifier is UNKNOWN, never guessed",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 87, 88, 89",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-017",
+      "category": "limitation",
+      "pattern": "Text embeddings (all-MiniLM-L6-v2) do not separate validation classes: leave-one-out 3-NN 0.333 on 12 snippets vs 1.000 for AST features — surface text, not validation semantics",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "experiment: /tmp/nn-test knn.mjs 2026-12-07",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-018",
+      "category": "dataflow-pattern",
+      "pattern": "Multi-hop dataflow reaches sinks through object properties, array destructuring and closures; depth 5 is now traced (was 3)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "benchmark: fixtures 95, 96, 97, 98, 99",
       "createdAt": "2026-12-07"
     }
   ]

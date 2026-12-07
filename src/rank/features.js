@@ -10,9 +10,12 @@ const FEATURE_NAMES = [
   'sinkPresent', 'guardedSink', 'unguardedSink',
   'conditional', 'asyncCtx', 'wrapper', 'bound', 'classMethod',
   'minified', 'dataflowHelper', 'callbackParams',
+  // v4 features: Set/Map allowlist, switch-case validation, framework
+  // wrappers, dynamic imports, deep (5-hop) dataflow, object/destructuring flow.
+  'hasSetHas', 'hasSwitch', 'frameworkWrapper', 'dynamicImport', 'deepDataflow', 'objectFlow',
 ];
 
-function featuresForListener({ listener, originAnalysis, dataflow, isMinified = false, callbackPage = null }) {
+function featuresForListener({ listener, originAnalysis, dataflow, isMinified = false, callbackPage = null, dynamicImports = [] }) {
   const reads = new Set((listener.reads || []).map((r) => r.prop));
   const vals = new Set((originAnalysis.validations || []).map((v) => v.kind));
   const ops = originAnalysis.operations || [];
@@ -39,6 +42,14 @@ function featuresForListener({ listener, originAnalysis, dataflow, isMinified = 
   f.minified = isMinified ? 1 : 0;
   f.dataflowHelper = (dataflow && dataflow.chain || []).some((c) => c.kind === 'helper-call') ? 1 : 0;
   f.callbackParams = callbackPage && callbackPage.isCallbackPage ? 1 : 0;
+  // v4 features.
+  f.hasSetHas = vals.size && (originAnalysis.validations || []).some((v) => v.operator === 'has') ? 1 : 0;
+  f.hasSwitch = (originAnalysis.validations || []).some((v) => v.operator === 'switch-case') ? 1 : 0;
+  f.frameworkWrapper = listener.registration && typeof listener.registration.via === 'string' && listener.registration.via.startsWith('wrapper:') ? 1 : 0;
+  f.dynamicImport = (dynamicImports || []).length > 0 ? 1 : 0;
+  const mh = (dataflow && dataflow.multiHop) || null;
+  f.deepDataflow = mh && mh.maxDepth >= 4 ? 1 : 0;
+  f.objectFlow = mh && (mh.hops || []).some((h) => h.kind === 'object-property' || h.kind === 'destructuring') ? 1 : 0;
   return f;
 }
 

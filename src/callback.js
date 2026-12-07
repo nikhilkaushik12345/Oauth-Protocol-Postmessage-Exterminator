@@ -33,21 +33,29 @@ function analyseCallbackPage({ ast, content }) {
     },
   });
   // Branch classification by condition text: error / access_denied / code / state.
-  const classifyBranch = (condStr) => {
+  // v4: a nonce-mismatch check is an error path, and a branch that sends an
+  // error payload is an error path even when its condition names no error
+  // parameter (e.g. a state-mismatch branch sending type:'error').
+  const classifyBranch = (condStr, branchNode) => {
     if (!condStr) return 'unknown';
     if (/error/.test(condStr)) {
       if (/access_denied|cancel/.test(condStr)) return 'cancellation';
       return 'error';
     }
+    if (/nonce/.test(condStr) && /!==|!=/.test(condStr)) return 'error';
     if (/code/.test(condStr)) return 'success';
     if (/state/.test(condStr)) return 'state-check';
+    if (branchNode) {
+      const txt = exprStr(branchNode);
+      if (/'error'|"error"/.test(txt) && /postMessage/.test(txt)) return 'error';
+    }
     return 'unknown';
   };
   traverse(ast, {
     IfStatement(p) {
       const n = p.node;
       const condStr = exprStr(n.test);
-      const kind = classifyBranch(condStr);
+      const kind = classifyBranch(condStr, n.consequent);
       if (kind === 'unknown' && !params.size) return;
       // senders inside this if (either branch)
       const collectSenders = (node, branchLabel) => {
@@ -103,7 +111,9 @@ function analyseCallbackPage({ ast, content }) {
     senders,
     paths: {
       success: branches.some((b) => b.kind === 'success') || senders.some((s) => s.kind === 'success'),
-      error: branches.some((b) => b.kind === 'error'),
+      // v4: an error path exists if a branch is classified error OR any
+      // sender carries an error payload (e.g. state-mismatch error sender).
+      error: branches.some((b) => b.kind === 'error') || senders.some((s) => s.kind === 'error' || /['"]error['"]/.test(s.data || '')),
       cancellation: branches.some((b) => b.kind === 'cancellation'),
       stateCheck: branches.some((b) => b.kind === 'state-check') || params.has('state'),
     },

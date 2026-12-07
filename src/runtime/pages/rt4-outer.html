@@ -1,0 +1,8 @@
+<!doctype html><html><body>
+<iframe id="mid" src="/rt4-mid.html" style="width:100px;height:100px"></iframe>
+<script>
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  window.__received = event.data;
+});
+</script></body></html>

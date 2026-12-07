@@ -45,6 +45,13 @@ function runBenchmark({ writeResults = true } = {}) {
       const gotPaths = cb ? cb.paths : {};
       extraOk = extraOk && fx.expectedCallbackPaths.every((p) => gotPaths[p] === true);
     }
+    if (fx.expectedDynamicImports) {
+      // v4: dynamic import() resolutions, in source order.
+      const gotDyn = (r.dynamicImports || []).map((d) => d.resolution);
+      const dynOk = JSON.stringify(gotDyn) === JSON.stringify(fx.expectedDynamicImports);
+      if (!dynOk) console.log(`  DYN ${fx.file}: dynamic imports ${JSON.stringify(gotDyn)} expected ${JSON.stringify(fx.expectedDynamicImports)}`);
+      extraOk = extraOk && dynOk;
+    }
     const pass = gotL === fx.listeners && gotS === fx.senders && stateOk && senderOk && extraOk;
     rows.push({ file: fx.file || fx.project, pass, expectedListeners: fx.listeners, gotListeners: gotL, expectedSenders: fx.senders, gotSenders: gotS, expectedStates: fx.originStates, gotStates, expectedSenderOrigins: fx.senderTargetOrigins, gotSenderOrigins: gotOrigins, notes: fx.notes, correlations: (r.correlations || []).length });
   }

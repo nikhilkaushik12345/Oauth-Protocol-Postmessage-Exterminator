@@ -25,7 +25,7 @@ function buildFixtureIndex() {
         fixture: fx.file || fx.project,
         listenerId: l.id,
         state: oa.state,
-        features: featuresForListener({ listener: l, originAnalysis: oa, dataflow: df, isMinified: r.isMinified, callbackPage: r.callbackPage || ((r.callbackPages || [])[0] || null) }),
+        features: featuresForListener({ listener: l, originAnalysis: oa, dataflow: df, isMinified: r.isMinified, callbackPage: r.callbackPage || ((r.callbackPages || [])[0] || null), dynamicImports: r.dynamicImports || [] }),
       });
     });
   }

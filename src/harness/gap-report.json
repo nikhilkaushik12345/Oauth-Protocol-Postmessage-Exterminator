@@ -1,51 +1,41 @@
 {
-  "generatedAt": "2026-12-07T06:52:00.800Z",
+  "generatedAt": "2026-12-07T07:30:26.273Z",
   "analysisVersion": "2.0.0",
   "benchmark": {
-    "fixtures": 82,
-    "passed": 82,
+    "fixtures": 120,
+    "passed": 120,
     "failed": [],
     "listener": {
-      "tp": 65,
+      "tp": 95,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "sender": {
-      "tp": 74,
+      "tp": 89,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "originClassificationAccuracy": 1,
-    "originResolutionRate": 0.9846153846153847,
+    "originResolutionRate": 0.9789473684210527,
     "promotion": "NO_REGRESSION"
   },
   "perStateAccuracy": [
-    {
-      "state": "UNKNOWN",
-      "accuracy": 1,
-      "total": 1
-    },
-    {
-      "state": "HOSTNAME_ONLY_VALIDATION",
-      "accuracy": 1,
-      "total": 2
-    },
     {
       "state": "PARTIAL_VALIDATION",
       "accuracy": 1,
       "total": 2
     },
     {
-      "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED",
+      "state": "UNKNOWN",
       "accuracy": 1,
       "total": 2
     },
     {
-      "state": "INDIRECT_VALIDATION",
+      "state": "HOSTNAME_ONLY_VALIDATION",
       "accuracy": 1,
       "total": 4
     },
@@ -55,28 +45,38 @@
       "total": 5
     },
     {
+      "state": "INDIRECT_VALIDATION",
+      "accuracy": 1,
+      "total": 6
+    },
+    {
       "state": "ALLOWLIST_VALIDATION",
       "accuracy": 1,
-      "total": 5
+      "total": 10
     },
     {
       "state": "REGEX_VALIDATION",
       "accuracy": 1,
-      "total": 8
+      "total": 11
     },
     {
       "state": "EXACT_ORIGIN_VALIDATION",
       "accuracy": 1,
-      "total": 36
+      "total": 55
     }
   ],
   "unresolvedQuestions": [
     {
       "file": "14-unresolved-callback.js",
       "reason": "origin state UNKNOWN — callback or validation unresolved"
+    },
+    {
+      "file": "120-function-constructor.js",
+      "reason": "origin state UNKNOWN — callback or validation unresolved"
     }
   ],
   "recommendedNextSteps": [
-    "Investigate 14-unresolved-callback.js: origin state UNKNOWN — callback or validation unresolved"
+    "Investigate 14-unresolved-callback.js: origin state UNKNOWN — callback or validation unresolved",
+    "Investigate 120-function-constructor.js: origin state UNKNOWN — callback or validation unresolved"
   ]
 }

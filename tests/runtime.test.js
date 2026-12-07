@@ -56,6 +56,50 @@ test('rt3 wildcard sender: send + self-invoke recorded, targetOrigin *', { timeo
   assert.ok(r.events.some((e) => e.kind === 'invoke'), 'self-invocation recorded');
 });
 
+test('rt4 nested iframe chain: inner send + mid forward + outer invoke recorded', { timeout: 60000 }, async () => {
+  const r = await recordPage({
+    url: `${srv.baseUrl}/rt4-outer.html`,
+    actions: async (page) => { await page.waitForTimeout(1500); },
+  });
+  const sends = r.events.filter((e) => e.kind === 'send');
+  const invokes = r.events.filter((e) => e.kind === 'invoke');
+  assert.ok(sends.length >= 2, `nested chain sends >=2, got ${sends.length}`);
+  assert.ok(invokes.length >= 2, `nested chain invokes >=2, got ${invokes.length}`);
+  assert.ok(sends.some((s) => s.data.keys && s.data.keys.includes('code')), 'deep send carries code key');
+  assert.ok(!JSON.stringify(r.events).includes('SYNTHETIC_CODE'), 'no raw token values in events');
+  assert.ok(r.frames.length >= 2, `nested frames observed, frames=${r.frames.length}`);
+});
+
+test('rt5 popup -> opener -> popup ack chain recorded', { timeout: 60000 }, async () => {
+  const r = await recordPage({
+    url: `${srv.baseUrl}/rt5-main.html`,
+    actions: async (page) => {
+      await page.click('#open');
+      await page.waitForTimeout(1800);
+    },
+  });
+  assert.ok(r.popups.length >= 1, `popup recorded, popups=${r.popups.length}`);
+  const sends = r.events.filter((e) => e.kind === 'send');
+  assert.ok(sends.some((s) => s.data.keys && s.data.keys.includes('code')), 'popup callback send recorded');
+  assert.ok(sends.some((s) => s.data.keys && s.data.keys.includes('type')), 'ack send recorded');
+  assert.ok(r.events.some((e) => e.kind === 'invoke'), 'opener invocation recorded');
+  assert.ok(!JSON.stringify(r.events).includes('SYNTHETIC_CODE'), 'no raw token values in events');
+});
+
+test('rt6 dynamic-import page: module import + listener invoke recorded', { timeout: 60000 }, async () => {
+  const r = await recordPage({
+    url: `${srv.baseUrl}/rt6-main.html`,
+    actions: async (page) => {
+      await page.waitForTimeout(800);
+      await page.click('#send');
+      await page.waitForTimeout(600);
+    },
+  });
+  const invokes = r.events.filter((e) => e.kind === 'invoke');
+  assert.ok(invokes.length >= 1, `dynamic-import listener invocation recorded, invokes=${invokes.length}`);
+  assert.ok(r.events.some((e) => e.kind === 'send'), 'self send recorded');
+});
+
 test('runtime/static correlation: rt3 wildcard send correlates with static sender', { timeout: 60000 }, async () => {
   const script = fs.readFileSync(path.join(__dirname, '..', 'src/runtime/pages/rt3-wildcard.html'), 'utf8');
   const inline = script.match(/<script>([\s\S]*?)<\/script>/)[1];

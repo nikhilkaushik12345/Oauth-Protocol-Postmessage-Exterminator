@@ -1,0 +1,13 @@
+<!doctype html><html><body>
+<button id="open">Open popup</button>
+<script>
+let popupRef = null;
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  window.__received = event.data;
+  if (popupRef && !popupRef.closed) popupRef.postMessage({ type: 'ack' }, event.origin);
+});
+document.getElementById('open').addEventListener('click', () => {
+  popupRef = window.open('/rt5-popup.html', '_blank', 'width=400,height=400');
+});
+</script></body></html>
