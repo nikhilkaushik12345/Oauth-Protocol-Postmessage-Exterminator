@@ -7,7 +7,7 @@ Gmail login, no real OAuth consent, no real codes/tokens/cookies, no
 unauthorized live-site testing. Secrets are redacted by default (keys / types /
 hashes only). Non-localhost URLs are refused unless explicitly allowlisted.
 
-Verified 2026-12-08: `npm test` 134/134, benchmark 200/200 fixtures,
+Verified 2026-12-08: `npm test` 133/133, benchmark 200/200 fixtures,
 listener/sender precision/recall 1.000, origin accuracy 1.000,
 resolution 0.982. See `PHASE_REPORT.md` for the v6 section.
 
@@ -164,7 +164,7 @@ versioned knowledge store, promotion gate).
 ## Run it
 ```bash
 npm install
-npm test            # 134 tests (incl. runtime demo-flow tests on both providers)
+npm test            # 133 tests (incl. runtime demo-flow tests on both providers)
 npm run benchmark   # 200 synthetic fixtures
 npm run rank        # ranking-layer held-out evaluation + 5-fold CV
 npm run rank:raw    # raw lexical classifier (no deterministic features)

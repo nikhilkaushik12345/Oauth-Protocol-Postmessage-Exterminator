@@ -127,7 +127,7 @@
     {
       "id": "K-012",
       "category": "validation-pattern",
-      "pattern": "HOSTNAME_ONLY validation still links to operations (guarded=true) but is not full-origin validation \u2014 linking and strength are separate facts",
+      "pattern": "HOSTNAME_ONLY validation still links to operations (guarded=true) but is not full-origin validation — linking and strength are separate facts",
       "evidenceIds": [
         "fixture:06-hostname-only.js",
         "listener:a149feaa075a:d47d1153a636"
@@ -140,7 +140,7 @@
     {
       "id": "K-013",
       "category": "validation-pattern",
-      "pattern": "Set.has / Map.has membership is an allowlist check (ALLOWLIST_VALIDATION) \u2014 previously missed by our analyser and CodeQL; resolved in v4",
+      "pattern": "Set.has / Map.has membership is an allowlist check (ALLOWLIST_VALIDATION) — previously missed by our analyser and CodeQL; resolved in v4",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -180,7 +180,7 @@
     {
       "id": "K-017",
       "category": "limitation",
-      "pattern": "Text embeddings (all-MiniLM-L6-v2) do not separate validation classes: leave-one-out 3-NN 0.333 on 12 snippets vs 1.000 for AST features \u2014 surface text, not validation semantics",
+      "pattern": "Text embeddings (all-MiniLM-L6-v2) do not separate validation classes: leave-one-out 3-NN 0.333 on 12 snippets vs 1.000 for AST features — surface text, not validation semantics",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -230,7 +230,7 @@
     {
       "id": "K-022",
       "category": "origin-pattern",
-      "pattern": "e.origin.indexOf(prefix) === 0 is a PARTIAL prefix check, not EXACT; exact-string comparisons with a trailing slash or :443 are EXACT in form but never pass in reality \u2014 recorded as EXACT with the limitation documented, not silently reclassified",
+      "pattern": "e.origin.indexOf(prefix) === 0 is a PARTIAL prefix check, not EXACT; exact-string comparisons with a trailing slash or :443 are EXACT in form but never pass in reality — recorded as EXACT with the limitation documented, not silently reclassified",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -260,7 +260,7 @@
     {
       "id": "K-025",
       "category": "sourcemap-pattern",
-      "pattern": "Inline base64 data-URI source maps decode and resolve to originals; a malformed data URI is INVALID_MAP, never a fabricated location; a map may resolve a position while its source file is absent from disk \u2014 the absence is reported, not papered over",
+      "pattern": "Inline base64 data-URI source maps decode and resolve to originals; a malformed data URI is INVALID_MAP, never a fabricated location; a map may resolve a position while its source file is absent from disk — the absence is reported, not papered over",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
@@ -270,12 +270,642 @@
     {
       "id": "K-026",
       "category": "neural-ranking",
-      "pattern": "Raw lexical naive-Bayes (features from source text only, no deterministic output) improves with more fixtures: held-out 0.565 -> 0.767 (23/30), CV 0.650 -> 0.657 on 200 fixtures; still HYPOTHESIS_ONLY \u2014 it tracks surface text, not validation semantics",
+      "pattern": "Raw lexical naive-Bayes (features from source text only, no deterministic output) improves with more fixtures: held-out 0.565 -> 0.767 (23/30), CV 0.650 -> 0.657 on 200 fixtures; still HYPOTHESIS_ONLY — it tracks surface text, not validation semantics",
       "evidenceIds": [],
       "status": "CONFIRMED",
       "version": 1,
       "reviewer": "npm run rank:raw on 200 fixtures",
       "createdAt": "2026-12-07"
+    },
+    {
+      "id": "K-100",
+      "category": "sender-pattern",
+      "pattern": "RFC 9700 §4.17.1.1: postMessage(authorization response, '*') leaks code/token to any window — wildcard sender is a finding regardless of receiver checks",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md A1; RFC 9700 §4.17.1.1",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-101",
+      "category": "sender-pattern",
+      "pattern": "RFC 9700 §4.17.1.2: receiver origin taken from attacker-controlled input (e.g. redirect_uri parameter) instead of the pre-registered origin — analogous to §4.1 open-redirector leak",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md A1; RFC 9700 §4.17.1.2",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-102",
+      "category": "validation-pattern",
+      "pattern": "RFC 9700 §4.17.1.3 + §4.17.2: a client receiving code/token via postMessage MUST exact-match event.origin against the AS origin; injected token responses are mitigated only partly by sender-constrained tokens — the origin check is still required",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md A1; RFC 9700 §4.17.2",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-103",
+      "category": "origin-pattern",
+      "pattern": "WHATWG web messaging: targetOrigin '/' (default) delivers only same-origin; '*' delivers to any origin; event.origin is browser-set and trustworthy, event.data.* is attacker-controlled data — never a guard",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md A2; WHATWG HTML §9.3",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-104",
+      "category": "sso-pattern",
+      "pattern": "OAuth web_message response mode: simple mode posts to window.opener, relay mode posts to a registered web_message_uri page which forwards to the main window — audit BOTH hops; an unguarded relay is a confused deputy",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md A3/A4; draft-sakimura-oauth-wmrm-00",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-105",
+      "category": "taint-model",
+      "pattern": "DEXTERJS: character-precise taint — track taint per character through string ops; encoders are taint transformers not removers (URL-encoding does not sanitise an HTML sink); 820 zero-day DOM-XSS on Alexa top 1000",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md B1; FSE 2015",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-106",
+      "category": "taint-model",
+      "pattern": "Jalangi: shadow values — treat the MessageEvent object as a shadow carrier; a guard on event.origin kills event.data taint only on the guarded branch",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md B2; FSE 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-107",
+      "category": "taint-model",
+      "pattern": "Ichnaea: event-listener arguments are first-class indirect taint sources — e.data is tainted at handler entry; the only question is whether a guard kills it before the sink",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md B3; IEEE TSE 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-108",
+      "category": "taint-model",
+      "pattern": "Lekies/Stock/Johns: byte-level taint with 14 sources (location.*, window.name, referrer, postMessage data, storage, cookies) and per-byte source+encoding labels; 6,167 unique DOM-XSS over 480 domains",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md B4; CCS 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-109",
+      "category": "sso-pattern",
+      "pattern": "DISTINCT/Jannett thesis: dual-window SSO receivers must check event.origin AND event.source AND state/nonce together — checking only one leaves the others attackable; audit RP glue code, not just the provider SDK",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md B5/B6; CCS 2022",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-110",
+      "category": "sender-pattern",
+      "pattern": "DangerNeighbor / AsiaCCS 2016: malicious-receiver eavesdropping — a wildcard send is a finding even if all known receivers are guarded, because the receiver set is not enumerable; a listener that ANSWERS with data is a sender too",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md B7/B8",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-111",
+      "category": "tooling-pattern",
+      "pattern": "CodeQL: js/missing-origin-check recognises only exact ===/!== origin comparisons as barriers — Set/Map.has, switch(origin), .some/.find predicates are missed (false negatives) and fixture 74 is a false positive; cross-checks are recall probes, not ground truth",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md D1; docs/cross-check.md v3-v5",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-112",
+      "category": "tooling-pattern",
+      "pattern": "Semgrep: pattern-not exemptions for regex .test(origin) are blind spots — an unanchored regex passes the rule; grade the regex (anchored/exact/partial) instead of exempting it",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md D2; docs/cross-check.md v3-v5",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-113",
+      "category": "tooling-pattern",
+      "pattern": "DOM Invader / FancyTracker / Posta / PMHook: canary-string runtime tracing + message log/edit/resend/auto-mutate + replay — a recorded message that still triggers a sink on replay from a foreign origin is a confirmed injection",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md D3/D5",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-114",
+      "category": "tooling-pattern",
+      "pattern": "FrogPost: report guards verbatim (do not reduce to safe/unsafe); hunt zombie handlers — listeners registered by code no longer reachable from the current DOM are still a live surface while the window lives",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md D4; BH Arsenal EU 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-115",
+      "category": "sso-pattern",
+      "pattern": "Google Identity Services: redirect_uri 'postmessage' marks a postMessage-based OAuth flow — treat the GIS callback handler as a message-listener-equivalent sink; a code re-broadcast onward from the callback is a second hop GIS does not cover",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md E1",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-116",
+      "category": "sso-pattern",
+      "pattern": "Facebook xd_arbiter: proxy-iframe relays are a distinct topology — trace the token through the relay; document.domain relaxation widens the origin that can read the channel; any *-arbiter/*-proxy/*-relay iframe deserves the same treatment",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md E2",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-117",
+      "category": "sso-pattern",
+      "pattern": "Sign in with Apple JS: usePopup:true delivers code+id_token via postMessage to the opener; framework variants (flutter_web_auth posting window.location.href to window.location.origin) are still postMessage senders — record them, do not skip same-origin targetOrigin expressions",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md E3",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-118",
+      "category": "validation-pattern",
+      "pattern": "OWASP WSTG-CLNT-11: origin.indexOf/includes/endsWith and unanchored regex are PARTIAL, never EXACT; a listener checking event.data.type but not event.origin is guarded on shape only — still injectable",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md A5",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-119",
+      "category": "formal-model",
+      "pattern": "Fett/Küsters/Schmitz formal web model: sender targetOrigin AND receiver origin check are BOTH required and must be tracked separately — never merge into one 'origin handling' score; fragment-delivered and postMessage-delivered tokens are the same threat class",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md C1/C2/C4",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-120",
+      "category": "taint-model",
+      "pattern": "Mladenov second-order OIDC: taint must survive storage — a token written to localStorage/sessionStorage/window.name and read back later is still tainted; dataflow must cross storage boundaries",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "whitepapers-2.md C3",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-027",
+      "category": "architecture",
+      "pattern": "Universal engine first, research checklist second, fixtures third: the engine (scan + tracer + taint + lifecycle + graph) works on ANY app; Dirty Dance / Facebook / Slack / Reddit / Semrush / Zoom are a DERIVED checklist mapped onto engine capabilities (DD-01..DD-14, 13 full + 1 partial); the 200 fixtures are regression tests only, never the engine",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-028",
+      "category": "taint",
+      "pattern": "Taint stitching rule: a leak is CONFIRMED only when the static AST path and the dynamic canary observation agree on the same source/sink/landing page/mutation. Static-only = candidate gadget; dynamic-only = unexplained leak. Unobserved links are UNKNOWN, never invented",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-029",
+      "category": "taint",
+      "pattern": "Dirty Dance chain (Rosen, Detectify 2022-07-06): break the dance so a live code/token stays in the URL on an error/start/login page (invalid/attacker state, response_type switch code->code,id_token forcing fragment, response_mode switch, redirect_uri case-shift / extra path / extra query-fragment / extra registered start-page URIs), then leak location.href via 3 gadget families: (1) weak/no-origin postMessage listener echoing the URL, (2) XSS on sandbox/third-party domain via window.name or source-only check + loadJs, (3) third-party storage/analytics/chat storing the URL (localStorage last-url + sync, chat api-token + server current_page, SVG XSS bypass). Demo: dirty/leak vs dirty/safe error pages, 4 static + 4 runtime leaks (CDP) vs 0/0",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-030",
+      "category": "taint",
+      "pattern": "PKCE does NOT stop dirty dancing (attacker supplies own challenge/verifier when crafting the victim link) and state does NOT stop it (attacker supplies own state). Attacker-suppliable binding values are not a defence because the attacker IS the initiator",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-031",
+      "category": "checklist",
+      "pattern": "DD-11 (redirect_uri bypass families) is honestly partial coverage: server-side redirect_uri validation is out of reach for client-side JS analysis; the engine detects the consequence (credential left in the landing URL + gadgets firing) and the dance-break matrix proves the landing-page half (4/4 mutations covered, CDP)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-032",
+      "category": "runtime",
+      "pattern": "Instrumenting window.postMessage with a JS wrapper changes MessageEvent.source: the wrapper becomes the incumbent realm, so the receiver sees source === the target window itself instead of the calling window (verified by direct probes with and without .bind). Delivery is unaffected; only page code replying via event.source.postMessage replies to itself under instrumentation. Demo pages reply via window.opener instead",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-033",
+      "category": "runtime",
+      "pattern": "window.name is an OWN accessor property of the window instance in Chromium, not on Window.prototype (getOwnPropertyDescriptor(Window.prototype, \"name\") returns null). Patching it on the prototype is a silent no-op; patch the descriptor on the window instance itself",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-034",
+      "category": "runtime",
+      "pattern": "DevTools MCP 1.15.0 list_pages drops replaceState-d pages unless the parenthesised canonical URL is parsed: a page whose URL changed after navigation is listed as \"truncated-display (canonical-url)\"; the old regex required the line to end with the URL, so the safe dirty-dance popup was invisible (popups=0) while the leak popup was listed",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-035",
+      "category": "runtime",
+      "pattern": "Popup init scripts run at about:blank, so a taint registry seeded from location.href at patch time sees no params; load-time gadgets then find no registry values. Fix: cache the last URL and re-parse whenever location.href changed, called from every taint evaluation (lazy sync)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-036",
+      "category": "redaction",
+      "pattern": "Redaction must cover the URL fragment as well as the query: redactUrl keeps param names and drops values in both, and keeps bare anchors (#section). A recorder/instrumentation script must never contain a literal token value even in a comment — the recorder own patched eval flagged its own injection as a [code] sink because the source contained the literal",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-037",
+      "category": "neural-ranking",
+      "pattern": "Taint ranker (hypothesis-only, never a decider): 27 labelled entries (25 fixtures + 2 demo flows), 5-fold CV mean 0.747, held-out 0.667 (4/6); review queue ranks the ambiguous dynamic leak first (P(leak)=0.998). Fixture 04 mis-ranks as leak — honest small-data limitation",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-038",
+      "category": "graph",
+      "pattern": "Event-breaker graph: strings resolve to EXACTLY_RESOLVED / PARTIALLY_RESOLVED / UNKNOWN, never guessed; a sink textually after a guard is NOT guarded unless the guard dominates it in the CFG (fixture 15); listener attribution is by AST range, never by callback name (anonymous handlers collide); upstream/receiver matching requires origin AND target window to agree, with non-matches recorded as reasons, not edges",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "v6 verification 2026-12-08 (npm test 133/133, benchmark 200/200, live demo flows CDP+MCP)",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-121",
+      "category": "validation-pattern",
+      "pattern": "RFC 10017 (BCP 212, Aug 2026): when postMessage is used between different origins, BOTH the initiating origin and the receiving origin MUST be verified — report which side is unverified, never merge them",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-1.md §1; RFC 10017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-122",
+      "category": "sso-pattern",
+      "pattern": "RFC 10017 architecture ranking: Backend-for-Frontend > token-mediating backend > browser-based OAuth client (weakest, not recommended for sensitive apps); tokens in browser storage + a '*' postMessage sender is the worst combination the BCP describes",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-1.md §1; RFC 10017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-123",
+      "category": "sso-pattern",
+      "pattern": "OAuth 2.1 (draft-15, Mar 2026): PKCE mandatory for ALL clients; Implicit and ROPC grants removed; no bearer tokens in query strings; refresh tokens one-time-use or sender-constrained; exact redirect-URI matching",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-1.md §2; draft-ietf-oauth-v2-1-15",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-124",
+      "category": "sso-pattern",
+      "pattern": "GNAP (RFC 9635, Oct 2024): key-bound tokens by default, structured access objects instead of scope, one JSON grant request; OAuth 2.0 assumptions (redirect matching, bearer leakage) do not transfer — classify the protocol family first",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-1.md §3; RFC 9635",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-125",
+      "category": "sso-pattern",
+      "pattern": "FAPI 2.0 Security Profile (Final, Feb 2025): PAR + PKCE S256 only + DPoP/mTLS sender-constrained tokens + private_key_jwt/mTLS client auth; JARM signed responses live in the separate Message Signing profile",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-1.md §4",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-126",
+      "category": "sso-pattern",
+      "pattern": "PAR (RFC 9126): authorization parameters travel over an authenticated back channel; the browser carries only a short-lived single-use request_uri — parameters-off-browser structurally removes Referer/history/gadget leakage of parameters",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-1.md §5; RFC 9126",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-127",
+      "category": "sso-pattern",
+      "pattern": "FedCM replaces the SSO transport (cookies + iframes + postMessage) with a browser-mediated dialog returning a JWT ID token; audit shifts to server-side JWT validation AND to the popup fallback — a FedCM flow with an unguarded popup fallback is only as safe as the fallback",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-1.md §6; FedCM / GIS migration Aug 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-128",
+      "category": "dataflow-pattern",
+      "pattern": "Framework escape hatches are first-class sinks: React dangerouslySetInnerHTML, Vue v-html, Angular bypassSecurityTrust*, Svelte {@html} — a postMessage payload reaching any of them is a DOM-XSS path even with no literal innerHTML in the code",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-2.md §1",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-129",
+      "category": "limitation",
+      "pattern": "Trusted Types: under require-trusted-types-for 'script' sinks refuse plain strings; a pass-through default policy disables the protection; record the header as a mitigating control, never as proof a listener is safe",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-2.md §2; W3C Trusted Types",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-130",
+      "category": "taint-model",
+      "pattern": "mXSS (Heiderich CCS 2013): serialize-parse roundtrip is not identity — a sanitizer-approved string can heal into executable markup on reparse; DOMPurify.sanitize() + innerHTML is a mitigation with a known residual, never a proof of safety",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-2.md §3; CVE-2020-26870",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-131",
+      "category": "dataflow-pattern",
+      "pattern": "DOM clobbering: id/name attributes on injected markup become globals shadowing window.* lookups (window.config returns an <a> element); treat named global reads as clobberable and id/name-preserving innerHTML as a clobbering path",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-2.md §4",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-132",
+      "category": "dataflow-pattern",
+      "pattern": "Client-side prototype pollution: __proto__/constructor/prototype keys in a recursive merge write to Object.prototype; pollution without a gadget is not enough — impact needs a gadget reading the polluted property into a sink",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-2.md §4; CWE-1321",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-133",
+      "category": "sso-pattern",
+      "pattern": "Browser headers are environmental controls to record with code findings: COOP same-origin severs window.opener, Referrer-Policy strict-origin-when-cross-origin neutralises Referer leakage, frame-ancestors neutralises framable gadgets — grade the combination, not the code alone",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-2.md §5",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-134",
+      "category": "tooling-pattern",
+      "pattern": "SAST taxonomy: lint is single-file AST at edit time, SAST is interprocedural with severity + CWE + data-flow path in CI; this platform is SAST-tier — judge it against CodeQL/Semgrep, not ESLint",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-2.md §6",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-135",
+      "category": "limitation",
+      "pattern": "AST parsing is a correctness decision: Babel, Acorn and the TS compiler expose different trees for equivalent constructs; every parse failure must be recorded as an instrumentation gap, never a silent skip",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "broad-harvest-2.md §6",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-136",
+      "category": "postmessage-listener",
+      "pattern": "Alibaba 2026: weak origin checks (startsWith/includes/indexOf/unescaped-dot regex) plus a location sink give javascript:-URI ATO; apex cookie scope .alibaba.com multiplies impact; 7 critical one-click ATOs",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "FULL read: zypher.sh Alibaba writeup",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-137",
+      "category": "postmessage-listener",
+      "pattern": "Source-only check (event.source === trustedIframeWindow, no event.origin) is not an origin check; wildcard sender of tokens to a framable page broadcasts the token (MSRC Bing Travel / Kusto, CVE-2024-49038)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "FULL read: MSRC postmessaged-and-compromised",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-138",
+      "category": "postmessage-reply",
+      "pattern": "An exact inbound origin check does not excuse a wildcard reply: a listener that replies with credentials via postMessage(..., \"*\") leaks regardless (Spaceraccoon Puzzle A)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "FULL read: spaceraccoon.dev DOM XSS puzzles",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-139",
+      "category": "postmessage-race",
+      "pattern": "TOCTOU on postMessage destination: re-reading the destination after validation, or trusting a payload-supplied origin instead of event.origin, voids the check; check-and-send must be atomic and synchronous (52-HRTZ race writeup)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "FULL read: 52-HRTZ GitHub writeup",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-140",
+      "category": "postmessage-gadget",
+      "pattern": "An origin-trusted gadget that forwards attacker-controlled parameters is a relay; error pages that still load sensitive SDKs are dance pages (Sammouda fbevents -> Instagram ATO, $32,500)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "FULL read: ysamm.com fbevents ATO",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-141",
+      "category": "postmessage-sink",
+      "pattern": "Exact origin validation does not sanitise the payload: message data used unencoded in innerHTML still XSSes (Jetpack Likes H1 #2371019, 100k+ sites)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "FULL read: HackerOne #2371019",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-142",
+      "category": "postmessage-sender",
+      "pattern": "Legacy/retired relay pages posting full localStorage to window.opener with \"*\" turn ATO into RCE (Synack feeder175.html, Remote Diagnostics RCE as root)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "FULL read: Synack postMessage ATO to RCE",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-143",
+      "category": "gis-oauth",
+      "pattern": "GIS silent re-login from XSS: re-initialise GIS with a malicious callback + auto_select:true, hook window.open to inject prompt=none&authuser=0 into the Google popup URL; device-fingerprint cookies (non-HttpOnly) are auth material; fragmented match-then-replace controls compose into a bypass (Voorivex GIS Dirty Dance)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "FULL read: blog.voorivex.team GIS SDK writeup",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-144",
+      "category": "referer-leak",
+      "pattern": "Token-bearing URLs leak via the Referer header to every third-party subresource on the callback page (RFC 9700 S4.2); fragments survive 302 open redirects; tokens in URLs also persist in history and server logs; fix is code+PKCE, form_post, Referrer-Policy: no-referrer, no third-party scripts on dance pages (Rockstar H1 #787160)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "SNIPPET: vibe-eval / tyrusrc / dev.to implicit-flow articles",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-145",
+      "category": "redirect-uri",
+      "pattern": "redirect_uri string matching (not URL parsing) is defeated by userinfo @ confusion (https://app.example.com@attacker.com); the browser parses the postMessage targetOrigin correctly, so the server string check and the browser parse disagree in the attacker favour",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "SNIPPET: naaaash @-symbol ATO writeup",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-146",
+      "category": "saml-sso",
+      "pattern": "SSO validation is conditional-execution-shaped and every conditional is a bypass: SAML signature verified only if a <Signature> element is present (signature stripping, zero-click rail telematics), callback that never calls process_response() (gpustack GHSA-62m9-f875-rqw6), parser-differential signature wrapping (ruby-saml CVE-2025-25291/25292), JWT alg confusion (Hono CVE-2026-22817), post-OAuth profile step renaming identity without an IdP check (miniOrange CVE-2026-12761)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "SNIPPET: hunt-oauth / ultrared.ai / wpvanguard / osv.dev",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-147",
+      "category": "mcp-oauth",
+      "pattern": "MCP OAuth discovery: RFC 9728 protected-resource metadata + RFC 8414 AS metadata + PKCE; DCR (RFC 7591) deprecated 2026-07-28 in favour of CIMD; missing RFC 8707 resource indicator makes tokens replayable across APIs sharing an issuer; open DCR register endpoints enable abuse/SSRF via client metadata URLs; MCP CVEs 2025-4143/4144/6514/49596 are classic OAuth bugs in a new wrapper",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "SNIPPET: WorkOS / Scalar / Botoi MCP OAuth guides",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-148",
+      "category": "pkce-downgrade",
+      "pattern": "PKCE supported-but-not-required is a downgrade: a leaked authorisation code is redeemable without a verifier; same shape as MCP CVE-2025-4144; servers must require PKCE for all code clients (RFC 9700)",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "SNIPPET: vibe-eval PKCE downgrade + MCP CVE summaries",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-149",
+      "category": "postmessage-null-origin",
+      "pattern": "Null-origin sandboxed popups (allow-popups without allow-popups-to-escape-sandbox) and trusted-origin relays / parameter-pollution bridges are first-class postMessage bypass families, not edge cases",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "SNIPPET: xalgorix postMessage skill",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-150",
+      "category": "oauth-methodology",
+      "pattern": "Every OAuth bug reduces to (1) steal the credential in transit (redirect, Referer, postMessage broadcast) or (2) trick a stage into trusting a value it should not (unenforced state, unverified email, token minted for another app); methodology: baseline grant, fuzz redirect_uri ladder, flip response_type/response_mode to relocate the credential, grep relay pages for postMessage(x,\"*\")",
+      "evidenceIds": [],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "SNIPPET: Gill-Singh-A OAuth field guide",
+      "createdAt": "2026-12-08"
     }
   ]
 }
