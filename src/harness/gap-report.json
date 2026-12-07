@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-07T23:08:40.708Z",
+  "generatedAt": "2026-12-07T23:23:09.775Z",
   "analysisVersion": "2.0.0",
   "benchmark": {
-    "fixtures": 200,
-    "passed": 200,
+    "fixtures": 300,
+    "passed": 300,
     "failed": [],
     "listener": {
-      "tp": 165,
+      "tp": 249,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "sender": {
-      "tp": 122,
+      "tp": 162,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "originClassificationAccuracy": 1,
-    "originResolutionRate": 0.9818181818181818,
+    "originResolutionRate": 0.9879518072289156,
     "promotion": "NO_REGRESSION"
   },
   "perStateAccuracy": [
@@ -37,32 +37,32 @@
     {
       "state": "INDIRECT_VALIDATION",
       "accuracy": 1,
-      "total": 6
+      "total": 7
     },
     {
       "state": "HOSTNAME_ONLY_VALIDATION",
       "accuracy": 1,
-      "total": 7
+      "total": 9
     },
     {
       "state": "NO_ORIGIN_ACCESS_OBSERVED",
       "accuracy": 1,
-      "total": 8
+      "total": 15
     },
     {
       "state": "ALLOWLIST_VALIDATION",
       "accuracy": 1,
-      "total": 19
+      "total": 21
     },
     {
       "state": "REGEX_VALIDATION",
       "accuracy": 1,
-      "total": 20
+      "total": 21
     },
     {
       "state": "EXACT_ORIGIN_VALIDATION",
       "accuracy": 1,
-      "total": 98
+      "total": 169
     }
   ],
   "unresolvedQuestions": [

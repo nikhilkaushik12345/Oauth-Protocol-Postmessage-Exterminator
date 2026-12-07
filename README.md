@@ -1,17 +1,74 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v7.0.0** — the Dirty Dance procedures, derived as a checklist, now cite
-evidence: a 432-combination mutation matrix (static model + live-browser
-subset), a canary tracer that follows one unique credential through every
-sink, and research records for the seven writeups actually read. Synthetic
-fixtures + localhost runtime only. No live Gmail login, no real OAuth
-consent, no real codes/tokens/cookies, no unauthorized live-site testing.
-Secrets are redacted by default (keys / types / hashes only). Non-localhost
-URLs are refused unless explicitly allowlisted.
+**v8.0.0** — fixtures 200 → 300, chained source-map resolution
+(map → map → original, with broken chains named, never silently
+stopped), and deeper dynamic `import()` (const-template and
+concatenation prefixes resolved, imported modules' listeners/senders
+attributed through labelled import edges, bare variables still
+UNKNOWN). Synthetic fixtures + localhost runtime only. No live Gmail
+login, no real OAuth consent, no real codes/tokens/cookies, no
+unauthorized live-site testing. Secrets are redacted by default (keys
+/ types / hashes only). Non-localhost URLs are refused unless
+explicitly allowlisted.
 
-Verified 2026-12-08: `npm test` 146/146, benchmark 200/200 fixtures,
+Verified 2026-12-08: `npm test` 172/172, benchmark 300/300 fixtures,
 listener/sender precision/recall 1.000, origin accuracy 1.000,
-resolution 0.982. See `PHASE_REPORT.md` for the v7 section.
+resolution 0.988. See `PHASE_REPORT.md` for the v8 section.
+
+## v8.0.0 — fixtures 200 → 300, chained source maps, deeper dynamic import()
+
+- **Fixtures 200 → 300** (`fixtures/201-300`, `fixtures/manifest.json`
+  v8.0.0): 201–206 chained source-map projects (full chain, missing
+  intermediate map, unmapped link, inline base64 chain, invalid map,
+  missing original source); 207–240 deeper dynamic `import()` (known
+  template/concat prefixes, async / `.then` / `.catch` / class-method /
+  IIFE / loop contexts, imported-module project attribution,
+  bare-variable UNKNOWN); 241–260 resolvable neighbours of the
+  UNKNOWN-by-design fixtures 14/120/195; 261–300 leak channels
+  (localStorage / sessionStorage / window.name / token-in-URL / pixel),
+  OAuth bypass families (open-redirect forward, hostname suffix,
+  regex alternation, `includes` trap, exact receiver + wildcard
+  sender), framework/SDK wrappers (Solid, Lit, Ember-style, `once`,
+  three-arg subscribe), and dataflow variants (7-hop, JSON+params,
+  array `.map`, optional chaining, nullish coalescing).
+- **Chained source maps** (`src/sourcemap.js`): `resolveChainedLocation`
+  resolves through an ordered list of maps and reports the full chain;
+  a missing link is `BROKEN_CHAIN` naming the link index and the source
+  that pointed at it; an unmapped link is `UNMAPPED`; an invalid link
+  is `INVALID_MAP` — never a fabricated original. `resolveChainFromDir`
+  follows each source file's own `sourceMappingURL` (including inline
+  base64 maps at every link); a source file with no map ends the chain
+  `MAPPED`, a missing map file is `BROKEN_CHAIN`, a resolved source
+  that is not on disk stays `MAPPED` with the missing source flagged.
+- **Deeper dynamic `import()`** (`src/dynamicImport.js`): string
+  consts are collected to a fixpoint, so `const MOD = 'auth'` +
+  `` `./handlers/${MOD}.js` `` and chained `'+'` consts resolve
+  `STATIC_RESOLVED`; a template or `'+'` concat with a genuinely
+  dynamic part is `PARTIALLY_RESOLVED` with the known literal prefix
+  recorded; a bare variable, a function parameter, or a config-object
+  member stays `UNKNOWN`, never forced. `src/project.js`
+  `buildImportEdges` makes import edges first-class: a `STATIC`
+  import attributes the target module's listeners/senders to the
+  importing file, a `PARTIALLY_RESOLVED` import attributes only on a
+  unique prefix match (and says so), an `UNKNOWN` import attributes
+  nothing. The v6 graph (`src/graph/index.js`) adds a `module` node
+  per dynamic-import call site and a labelled `DYNAMIC_IMPORTS` edge
+  carrying the resolution.
+- **Discovery extension** (`src/discovery.js` `collectFunctions`):
+  identifier aliases followed to a fixpoint, array-literal elements
+  under `name[index]`, array destructuring, object-property assignment
+  and reassignment (latest function value wins) — which is what makes
+  neighbours 244/256/257/258 resolvable. One v4 test expectation was
+  updated for the strictly stronger const-template resolution (see
+  PHASE_REPORT v8 section); no test was weakened.
+- Verified: `npm test` **172/172** (was 147; +25 v8 tests), benchmark
+  **300/300 NO_REGRESSION** (listener P/R 1.000, tp=249; sender P/R
+  1.000, tp=162; origin accuracy 1.000; resolution 0.988), `npm run
+  rank` held-out 0.980 (49/50), 5-fold CV 0.972, deterministic 1.000,
+  HYPOTHESIS_ONLY; `rank:raw` held-out 0.786 (33/42) on 209 entries;
+  `rank:taint` CV 0.747, held-out 0.667 (4/6); gap 3 unresolved
+  (14/120/195, by design); perf cold 1082.5 ms for 281 single files
+  (mean 3.85 ms), warm 19.3 ms, cache 281/281.
 
 ## v7.0.0 — Dirty Dance as evidence: 432-combo matrix, canary tracer, research records
 
@@ -179,8 +236,8 @@ dance-break matrix proves the landing-page half. The dance-break matrix
 mutations and observes whether the credential stays in the landing URL with
 gadgets firing: **4/4 covered** (CDP).
 
-**3. Fixtures as regression only.** The 200 fixtures stay green (benchmark
-200/200, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
+**3. Fixtures as regression only.** The 300 fixtures stay green (benchmark
+300/300, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
 v2) are hand-labelled leak kinds; the static engine matches 25/25. The
 taint ranker (`npm run rank:taint`) is hypothesis-only: 27 labelled entries,
 5-fold CV mean 0.747, held-out 0.667 (4/6) — it ranks ambiguous paths for
@@ -259,8 +316,8 @@ versioned knowledge store, promotion gate).
 ## Run it
 ```bash
 npm install
-npm test            # 146 tests (incl. runtime demo-flow tests on both providers)
-npm run benchmark   # 200 synthetic fixtures
+npm test            # 172 tests (incl. runtime demo-flow tests on both providers)
+npm run benchmark   # 300 synthetic fixtures
 npm run rank        # ranking-layer held-out evaluation + 5-fold CV
 npm run rank:raw    # raw lexical classifier (no deterministic features)
 npm run rank:taint  # taint ranker (hypothesis-only) — CV + held-out + review queue
