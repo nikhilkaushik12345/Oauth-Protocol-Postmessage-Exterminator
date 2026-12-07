@@ -17,7 +17,7 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
   // A module context (cross-file helpers/config) changes the result, so it
   // is part of the cache key — never serve a single-file result for a
   // project analysis or vice versa.
-  const ctxKey = moduleContext ? require('./redact').shortHash(JSON.stringify([...(moduleContext.helpers || new Map()).keys(), ...(moduleContext.configValues || new Map()).keys()])) : 'single';
+  const ctxKey = moduleContext ? require('./redact').shortHash(JSON.stringify([...(moduleContext.helpers || new Map()).keys(), ...(moduleContext.configValues || new Map()).keys(), ...((moduleContext.busForwards || []).map((b) => `${b.bus}:${b.channel}:${b.file}`))])) : 'single';
   const cacheKey = `${hash}:${ANALYSIS_VERSION}:${ctxKey}`;
   if (cache.has(cacheKey)) {
     const hit = cache.get(cacheKey);
@@ -119,10 +119,24 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
   } catch { dynamicImports = { imports: [], resolution: 'UNKNOWN' }; }
   result.dynamicImports = dynamicImports.imports;
   result.dynamicImportResolution = dynamicImports.resolution;
-  const { listeners, senders } = discover({ ast: parsed.ast, content, filePath, hash, moduleContext: ctx });
+  const { listeners, senders, busForwards } = discover({ ast: parsed.ast, content, filePath, hash, moduleContext: ctx });
+  result.busForwards = busForwards || [];
+  // v9: bus subscribers inherit the emitter's validation (see origin.js),
+  // so emitter origins must be known before subscriber origins are
+  // computed. Non-bus listeners first, then fill _busHop.outerState.
+  const precomputedOrigins = new Map();
+  for (const l of listeners) {
+    if (l._busHop) continue;
+    precomputedOrigins.set(l.id, analyseOrigin({ listener: l, content, moduleContext: ctx }));
+  }
+  for (const l of listeners) {
+    if (!l._busHop) continue;
+    const outer = precomputedOrigins.get(l._busHop.outerListenerId);
+    if (outer) l._busHop.outerState = outer.state;
+  }
   // Strip non-serializable AST refs for output, keep them for analysis above.
   for (const l of listeners) {
-    const origin = analyseOrigin({ listener: l, content, moduleContext: ctx });
+    const origin = precomputedOrigins.get(l.id) || analyseOrigin({ listener: l, content, moduleContext: ctx });
     const dataflow = analyseDataflow({ listener: l, content, moduleContext: ctx });
     // Phase 3: multi-hop dataflow + control-flow guard analysis (additive;
     // origin state and benchmark scoring are unchanged by these fields).
@@ -134,6 +148,13 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
     } catch (e) { multiHop = { hops: [], resolution: 'UNKNOWN', note: `multi-hop trace failed: ${e.message}` }; controlFlow = null; }
     const clean = { ...l, _callbackNode: undefined, _callbackBody: undefined };
     delete clean._callbackNode; delete clean._callbackBody; delete clean._wrapperInternal; delete clean._wrapperParam;
+    // v9: the bus hop is a public, serializable fact on the listener;
+    // the internal _busHop (with outerState) is not.
+    if (clean._busHop) {
+      clean.busHop = { bus: clean._busHop.bus, channel: clean._busHop.channel, forwarded: clean._busHop.forwarded, outerListenerId: clean._busHop.outerListenerId || null };
+      if (clean._busHop.outerFile) clean.busHop.outerFile = clean._busHop.outerFile;
+      delete clean._busHop;
+    }
     result.listeners.push(clean);
     result.originAnalyses.push({ listenerId: l.id, ...origin });
     result.dataflows.push({ listenerId: l.id, ...dataflow, multiHop, controlFlow });

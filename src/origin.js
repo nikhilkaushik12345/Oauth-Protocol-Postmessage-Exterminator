@@ -52,6 +52,20 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
   const reads = listener.reads || [];
   const hasOriginRead = reads.some((r) => r.prop === 'origin');
   if (!hasOriginRead) {
+    // v9: a bus-forward subscriber reads no origin itself — it inherits
+    // the emitter's validation (see the same rule at the end of this
+    // function). Without a validating emitter it stays unobserved.
+    if (listener._busHop && listener._busHop.outerState &&
+        listener._busHop.outerState !== 'NO_ORIGIN_ACCESS_OBSERVED' && listener._busHop.outerState !== 'UNKNOWN' &&
+        listener._busHop.outerState !== 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED') {
+      return {
+        state: listener._busHop.outerState, validations: [], regexes: [],
+        operations: (listener.sinks || []).map((s) => ({ ...s, guardedBy: listener._busHop.outerState, guardKind: 'bus-emitter-validation', validationLinked: true })),
+        reason: `origin validated by bus emitter (${listener._busHop.bus}:${listener._busHop.channel}) before the forward; subscriber reads no origin itself`,
+        resolution: 'EXACTLY_RESOLVED',
+        busHop: { bus: listener._busHop.bus, channel: listener._busHop.channel, forwarded: listener._busHop.forwarded, outerState: listener._busHop.outerState },
+      };
+    }
     return { state: 'NO_ORIGIN_ACCESS_OBSERVED', validations: [], regexes: [], operations: (listener.sinks || []).map((s) => ({ ...s, guardedBy: null, guardKind: null, validationLinked: false })), reason: 'listener never reads event.origin', resolution: 'EXACTLY_RESOLVED' };
   }
   // Origin variable names: event param + destructured origin local + aliases assigned from origin
@@ -304,6 +318,24 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
     for (const p of priority) { if (validations.some((v) => v.kind === p)) { state = p; break; } }
   }
   const unguardedOps = operations.filter((o) => !o.validationLinked);
+  // v9: bus-forward subscribers. A subscriber that reads no origin itself
+  // inherits the emitter's validation: the emitter is the gate, and the
+  // subscriber only ever sees events the emitter already validated. The
+  // subscriber's own origin read (if any) is analysed above and wins —
+  // a subscriber that reads origin without validating is flagged on its
+  // own. A subscriber whose emitter did NOT validate stays
+  // NO_ORIGIN_ACCESS_OBSERVED: the bus launders nothing.
+  if (state === 'NO_ORIGIN_ACCESS_OBSERVED' && listener._busHop && listener._busHop.outerState &&
+      listener._busHop.outerState !== 'NO_ORIGIN_ACCESS_OBSERVED' && listener._busHop.outerState !== 'UNKNOWN' &&
+      listener._busHop.outerState !== 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED') {
+    return {
+      state: listener._busHop.outerState, validations, regexes, operations,
+      reason: `origin validated by bus emitter (${listener._busHop.bus}:${listener._busHop.channel}) before the forward; subscriber reads no origin itself`,
+      resolution: 'EXACTLY_RESOLVED',
+      unguardedOperationCount: unguardedOps.length,
+      busHop: { bus: listener._busHop.bus, channel: listener._busHop.channel, forwarded: listener._busHop.forwarded, outerState: listener._busHop.outerState },
+    };
+  }
   return {
     state, validations, regexes, operations,
     reason: validations.length ? `${validations.length} validation expression(s) found; ${operations.length} operation(s), ${unguardedOps.length} unguarded` : 'origin read but no validation expression found in callback',

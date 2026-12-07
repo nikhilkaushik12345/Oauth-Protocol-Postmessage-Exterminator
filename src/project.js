@@ -165,6 +165,9 @@ function analyzeProject(dir) {
     configValues: graph.configValues,
     registrationWrappers: graph.registrationWrappers,
     dataHelpers,
+    // v9: static cross-file bus forwards (bus+channel+file); verified
+    // against the emitting file's analysed listeners below.
+    busForwards: graph.busForwards,
   };
   const store = new EvidenceStore({ analysisVersion: ANALYSIS_VERSION, sourceRef: dir });
   const listeners = [];
@@ -174,9 +177,11 @@ function analyzeProject(dir) {
   const callbackPages = [];
   const perFile = [];
   const perFileImports = new Map();
+  const fileResults = []; // { file, busForwards } for cross-file bus verification
   for (const fp of graph.files) {
     const content = fs.readFileSync(fp, 'utf8');
     const r = analyzeSource({ content, filePath: path.relative(dir, fp), moduleContext });
+    fileResults.push({ file: path.relative(dir, fp), busForwards: r.busForwards || [] });
     // analyzeSource already ran discovery without cross-file context for
     // wrappers/helpers unless passed through — it accepts moduleContext now.
     perFileImports.set(fp, r.dynamicImports || []);
@@ -195,6 +200,58 @@ function analyzeProject(dir) {
     }
   }
   const { correlations, unresolvedCorrelations } = correlateProject({ senders, listeners, originAnalyses, configValues: graph.configValues, store });
+  // v9: cross-file bus-forward verification. A bus listener whose hop has
+  // no outerListenerId was attributed from the static cross-file table; it
+  // is kept only when some OTHER file's analysed listeners contain a
+  // verified forward on the same bus+channel. The verified forward also
+  // supplies the forwarded classification and the emitter's origin state:
+  // a subscriber that reads no origin itself inherits it (same rule as
+  // the same-file case in origin.js). An unverified attribution is
+  // dropped, never kept on a static guess.
+  const busAttributionRejected = [];
+  {
+    const verifiedByKey = new Map(); // `${bus}:${channel}` -> verified forward
+    for (const fr of fileResults) {
+      for (const bf of fr.busForwards || []) {
+        verifiedByKey.set(`${bf.bus}:${bf.channel}`, { ...bf, file: fr.file });
+      }
+    }
+    const originById = new Map(originAnalyses.map((o) => [o.listenerId, o]));
+    const droppedIds = new Set();
+    for (const l of listeners) {
+      if (!l.busHop || l.busHop.outerListenerId) continue;
+      const verified = verifiedByKey.get(`${l.busHop.bus}:${l.busHop.channel}`);
+      if (!verified || verified.file === l.file) {
+        droppedIds.add(l.id);
+        busAttributionRejected.push({
+          listenerId: l.id, file: l.file, bus: l.busHop.bus, channel: l.busHop.channel,
+          reason: 'no verified bus forward on this bus+channel in another file — the static forward was not inside a real message listener',
+        });
+        continue;
+      }
+      l.busHop.outerListenerId = verified.outerListenerId;
+      l.busHop.forwarded = verified.forwarded;
+      l.busHop.outerFile = verified.file;
+      const outerOrigin = originById.get(verified.outerListenerId);
+      const subOrigin = originById.get(l.id);
+      if (outerOrigin && subOrigin && subOrigin.state === 'NO_ORIGIN_ACCESS_OBSERVED' &&
+          outerOrigin.state !== 'NO_ORIGIN_ACCESS_OBSERVED' && outerOrigin.state !== 'UNKNOWN' &&
+          outerOrigin.state !== 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED') {
+        subOrigin.state = outerOrigin.state;
+        subOrigin.reason = `origin validated by bus emitter (${verified.bus}:${verified.channel}) in ${verified.file} before the forward; subscriber reads no origin itself`;
+        subOrigin.busHop = { bus: verified.bus, channel: verified.channel, forwarded: verified.forwarded, outerState: outerOrigin.state };
+      }
+    }
+    if (droppedIds.size) {
+      for (const pf of perFile) {
+        const n = listeners.filter((l) => l.file === pf.file && droppedIds.has(l.id)).length;
+        pf.listeners -= n;
+      }
+      listeners.splice(0, listeners.length, ...listeners.filter((l) => !droppedIds.has(l.id)));
+      originAnalyses.splice(0, originAnalyses.length, ...originAnalyses.filter((o) => !droppedIds.has(o.listenerId)));
+      dataflows.splice(0, dataflows.length, ...dataflows.filter((d) => !droppedIds.has(d.listenerId)));
+    }
+  }
   // v8: dynamic import() edges — imported modules' listeners/senders
   // attributed to the importing file, edge labelled with its resolution.
   const importEdges = buildImportEdges({ dir, graph, perFileImports, listeners, senders });
@@ -211,6 +268,7 @@ function analyzeProject(dir) {
     correlations,
     unresolvedCorrelations,
     importEdges,
+    busAttributionRejected,
     evidence: snap.evidence, edges: snap.edges,
   };
 }

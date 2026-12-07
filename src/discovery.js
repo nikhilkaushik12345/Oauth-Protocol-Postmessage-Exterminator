@@ -4,6 +4,7 @@ const traverse = require('@babel/traverse').default;
 const generate = require('@babel/generator').default;
 const { locOf, snippetOf } = require('./parser');
 const { stableId, slug } = require('./ids');
+const { analyseFramework } = require('./framework');
 
 function exprStr(node) {
   try { return generate(node).code; } catch { return ''; }
@@ -120,6 +121,47 @@ function collectFunctions(ast) {
   }
   return fns;
 }
+// v9: Map-based handler tables — const handlers = new Map([['message', fn]])
+// and handlers.set('message', fn). Returns mapName -> key -> { node, kind },
+// where node is a function node or an Identifier node (resolved later
+// against fns). A .get() with a non-literal key, or a key with no entry,
+// stays UNKNOWN — never guessed.
+function collectMapHandlers(ast) {
+  const maps = new Map();
+  const ensure = (name) => {
+    if (!maps.has(name)) maps.set(name, new Map());
+    return maps.get(name);
+  };
+  const recordEntry = (mapName, keyNode, valueNode) => {
+    if (!mapName || !keyNode || keyNode.type !== 'StringLiteral' || !valueNode) return;
+    if (valueNode.type !== 'FunctionExpression' && valueNode.type !== 'ArrowFunctionExpression' && valueNode.type !== 'Identifier') return;
+    ensure(mapName).set(keyNode.value, { node: valueNode, kind: valueNode.type === 'Identifier' ? 'map-identifier' : 'map-function' });
+  };
+  traverse(ast, {
+    VariableDeclarator(p) {
+      const n = p.node;
+      if (!n.id || n.id.type !== 'Identifier' || !n.init) return;
+      if (n.init.type === 'NewExpression' && n.init.callee && n.init.callee.name === 'Map' &&
+          n.init.arguments[0] && n.init.arguments[0].type === 'ArrayExpression') {
+        for (const el of n.init.arguments[0].elements || []) {
+          if (el && el.type === 'ArrayExpression' && el.elements && el.elements.length >= 2) {
+            recordEntry(n.id.name, el.elements[0], el.elements[1]);
+          }
+        }
+      }
+    },
+    CallExpression(p) {
+      const n = p.node;
+      if (!n.callee || n.callee.type !== 'MemberExpression') return;
+      const prop = n.callee.property && (n.callee.property.name || n.callee.property.value);
+      if (prop !== 'set') return;
+      const obj = n.callee.object;
+      if (!obj || obj.type !== 'Identifier') return;
+      recordEntry(obj.name, n.arguments[0], n.arguments[1]);
+    },
+  });
+  return maps;
+}
 function callbackName(node) {
   if (!node) return 'anonymous';
   if (node.type === 'Identifier') return node.name;
@@ -129,16 +171,95 @@ function callbackName(node) {
   }
   return node.type;
 }
+// v9: does this function do nothing but forward its event parameter to
+// another same-file function — onMessage(e) { handleMessage(e); } or
+// (e) => handleMessage(e)? Returns the callee's function entry, or null.
+// A body with any other statement, a transformed argument, or an unknown
+// callee is NOT a single-call forward — the wrapper stands on its own.
+function forwardingTarget(fnNode, fns) {
+  if (!fnNode || !fnNode.params || !fnNode.params[0]) return null;
+  const eventParam = fnNode.params[0].type === 'Identifier' ? fnNode.params[0].name : null;
+  if (!eventParam) return null;
+  let call = null;
+  const body = fnNode.body;
+  if (!body) return null;
+  if (body.type === 'CallExpression') call = body;
+  else if (body.type === 'BlockStatement' && body.body.length === 1 &&
+      body.body[0].type === 'ExpressionStatement' && body.body[0].expression.type === 'CallExpression') {
+    call = body.body[0].expression;
+  }
+  if (!call || !call.callee || call.callee.type !== 'Identifier') return null;
+  if (!call.arguments[0] || call.arguments[0].type !== 'Identifier' || call.arguments[0].name !== eventParam) return null;
+  const hit = fns.get(call.callee.name);
+  if (!hit) return null;
+  return { calleeName: call.callee.name, calleeNode: hit.node, calleeKind: hit.kind };
+}
+// Follow a chain of single-call forwards to the function that really
+// handles the event (depth-capped, cycle-safe). Returns { fnNode, forwardedTo }
+// where forwardedTo is the final callee name, or null when the chain ends
+// at a function that is not a forwarder.
+function followForwarding(fnNode, fns, maxDepth = 5) {
+  let current = fnNode;
+  let forwardedTo = null;
+  const seen = new Set();
+  for (let i = 0; i < maxDepth; i++) {
+    const target = forwardingTarget(current, fns);
+    if (!target) break;
+    if (seen.has(target.calleeName)) break;
+    seen.add(target.calleeName);
+    current = target.calleeNode;
+    forwardedTo = target.calleeName;
+  }
+  return { fnNode: current, forwardedTo };
+}
+// v9: resolve a factory call — makeHandler() where the factory body returns
+// exactly one function (directly, or via an identifier that resolves to
+// one). Two different returns, or no function return, is UNKNOWN —
+// ambiguous is not resolved by guessing.
+function resolveFactory(factoryNode, fns, content, mapVars, depth) {
+  if (!factoryNode) return { kind: 'unknown', fnNode: null, name: 'unknown', resolution: 'UNKNOWN' };
+  const returned = [];
+  const walk = (node, isRoot) => {
+    if (!node || typeof node.type !== 'string') return;
+    // Do not collect returns from a nested function — only the
+    // factory's own returns are its result.
+    if (!isRoot && (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression')) return;
+    if (node.type === 'ReturnStatement' && node.argument) returned.push(node.argument);
+    for (const k of Object.keys(node)) {
+      if (k === 'loc' || k === 'start' || k === 'end') continue;
+      const v = node[k];
+      if (Array.isArray(v)) v.forEach((c) => walk(c, false));
+      else if (v && typeof v.type === 'string') walk(v, false);
+    }
+  };
+  walk(factoryNode.body, true);
+  const resolved = [];
+  for (const ret of returned) {
+    const r = resolveCallback(ret, fns, content, mapVars, depth + 1);
+    if (r.fnNode) resolved.push(r.fnNode);
+  }
+  const distinct = [...new Set(resolved)];
+  if (distinct.length === 1) {
+    const followed = followForwarding(distinct[0], fns);
+    return { kind: 'factory', fnNode: followed.fnNode, name: followed.forwardedTo || 'factory-result', resolution: 'EXACTLY_RESOLVED', forwardedTo: followed.forwardedTo };
+  }
+  return { kind: 'factory', fnNode: null, name: 'factory', resolution: 'UNKNOWN' };
+}
 // Resolve a callback expression to a function node where possible.
-function resolveCallback(cbNode, fns, content) {
+// v9: factory calls, ternary handler choices, Map.get handlers, and
+// single-call forwarding wrappers resolve through to the real handler.
+function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0) {
   if (!cbNode) return { kind: 'unknown', fnNode: null, name: 'unknown', resolution: 'UNKNOWN' };
+  if (depth > 5) return { kind: 'unknown', fnNode: null, name: cbNode.type || 'unknown', resolution: 'UNKNOWN' };
   if (cbNode.type === 'FunctionExpression' || cbNode.type === 'ArrowFunctionExpression') {
-    return { kind: 'inline', fnNode: cbNode, name: cbNode.id ? cbNode.id.name : 'anonymous', resolution: 'EXACTLY_RESOLVED' };
+    const followed = followForwarding(cbNode, fns);
+    return { kind: 'inline', fnNode: followed.fnNode, name: cbNode.id ? cbNode.id.name : 'anonymous', resolution: 'EXACTLY_RESOLVED', forwardedTo: followed.forwardedTo };
   }
   if (cbNode.type === 'Identifier') {
     const hit = fns.get(cbNode.name);
-    if (hit) return { kind: 'identifier', fnNode: hit.node, name: cbNode.name, resolution: 'EXACTLY_RESOLVED', fnKind: hit.kind };
-    return { kind: 'identifier', fnNode: null, name: cbNode.name, resolution: 'UNKNOWN' };
+    if (!hit) return { kind: 'identifier', fnNode: null, name: cbNode.name, resolution: 'UNKNOWN' };
+    const followed = followForwarding(hit.node, fns);
+    return { kind: 'identifier', fnNode: followed.fnNode, name: cbNode.name, resolution: 'EXACTLY_RESOLVED', fnKind: hit.kind, forwardedTo: followed.forwardedTo };
   }
   if (cbNode.type === 'MemberExpression') {
     const name = exprStr(cbNode);
@@ -147,13 +268,67 @@ function resolveCallback(cbNode, fns, content) {
     if (!hit) {
       for (const [k, v] of fns.entries()) { if (k.endsWith(`.${last}`)) { hit = v; break; } }
     }
-    if (hit) return { kind: 'member', fnNode: hit.node, name, resolution: 'EXACTLY_RESOLVED', fnKind: hit.kind };
-    return { kind: 'member', fnNode: null, name, resolution: 'PARTIALLY_RESOLVED' };
+    if (!hit) return { kind: 'member', fnNode: null, name, resolution: 'PARTIALLY_RESOLVED' };
+    const followed = followForwarding(hit.node, fns);
+    return { kind: 'member', fnNode: followed.fnNode, name, resolution: 'EXACTLY_RESOLVED', fnKind: hit.kind, forwardedTo: followed.forwardedTo };
   }
-  if (cbNode.type === 'CallExpression' && cbNode.callee && cbNode.callee.type === 'MemberExpression' &&
-      cbNode.callee.property && cbNode.callee.property.name === 'bind') {
-    const inner = resolveCallback(cbNode.callee.object, fns, content);
-    return { ...inner, kind: 'bound', resolution: inner.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED' };
+  if (cbNode.type === 'ConditionalExpression') {
+    // Ternary handler choice: cond ? guarded : unguarded. Both branches
+    // are possible handlers, so both are reported (PARTIALLY_RESOLVED —
+    // the condition is not evaluated). One unknown branch still reports
+    // the known branch, marked partial.
+    const cons = resolveCallback(cbNode.consequent, fns, content, mapVars, depth + 1);
+    const alt = resolveCallback(cbNode.alternate, fns, content, mapVars, depth + 1);
+    const both = [cons, alt].filter((r) => r.fnNode);
+    if (both.length === 2) {
+      return { kind: 'ternary', fnNode: null, name: 'ternary', resolution: 'PARTIALLY_RESOLVED', candidates: both.map((r) => ({ ...r, resolution: 'PARTIALLY_RESOLVED' })) };
+    }
+    if (both.length === 1) {
+      return { ...both[0], kind: 'ternary-partial', resolution: 'PARTIALLY_RESOLVED', ternaryPartial: true };
+    }
+    return { kind: 'ternary', fnNode: null, name: 'ternary', resolution: 'UNKNOWN' };
+  }
+  if (cbNode.type === 'CallExpression') {
+    if (cbNode.callee && cbNode.callee.type === 'MemberExpression' &&
+        cbNode.callee.property && cbNode.callee.property.name === 'bind') {
+      const inner = resolveCallback(cbNode.callee.object, fns, content, mapVars, depth + 1);
+      return { ...inner, kind: 'bound', resolution: inner.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED' };
+    }
+    // v9: Map.get('message') — handlers.get('message') resolves through
+    // the table collected by collectMapHandlers. Non-literal key: UNKNOWN.
+    if (cbNode.callee && cbNode.callee.type === 'MemberExpression' &&
+        (cbNode.callee.property.name === 'get' || cbNode.callee.property.value === 'get') &&
+        cbNode.callee.object && cbNode.callee.object.type === 'Identifier' && mapVars.has(cbNode.callee.object.name)) {
+      const keyNode = cbNode.arguments[0];
+      const entries = mapVars.get(cbNode.callee.object.name);
+      if (keyNode && keyNode.type === 'StringLiteral' && entries.has(keyNode.value)) {
+        const entry = entries.get(keyNode.value);
+        if (entry.node.type === 'FunctionExpression' || entry.node.type === 'ArrowFunctionExpression') {
+          const followed = followForwarding(entry.node, fns);
+          return { kind: 'map-get', fnNode: followed.fnNode, name: `${cbNode.callee.object.name}.get('${keyNode.value}')`, resolution: 'EXACTLY_RESOLVED', forwardedTo: followed.forwardedTo };
+        }
+        if (entry.node.type === 'Identifier') {
+          return resolveCallback(entry.node, fns, content, mapVars, depth + 1);
+        }
+      }
+      return { kind: 'map-get', fnNode: null, name: exprStr(cbNode), resolution: 'UNKNOWN' };
+    }
+    // v9: factory call — makeHandler() / factory.create().
+    if (cbNode.callee && (cbNode.callee.type === 'Identifier' || cbNode.callee.type === 'MemberExpression')) {
+      let factoryNode = null;
+      if (cbNode.callee.type === 'Identifier') {
+        const hit = fns.get(cbNode.callee.name);
+        if (hit) factoryNode = hit.node;
+      } else {
+        const name = exprStr(cbNode.callee);
+        const last = name.split('.').pop();
+        const hit = fns.get(name) || fns.get(last);
+        if (hit) factoryNode = hit.node;
+      }
+      if (factoryNode) return resolveFactory(factoryNode, fns, content, mapVars, depth);
+      return { kind: 'factory', fnNode: null, name: exprStr(cbNode.callee), resolution: 'UNKNOWN' };
+    }
+    return { kind: 'unknown', fnNode: null, name: cbNode.type, resolution: 'UNKNOWN' };
   }
   return { kind: 'unknown', fnNode: null, name: cbNode.type, resolution: 'UNKNOWN' };
 }
@@ -246,6 +421,7 @@ function analyseCallback(fnNode, content) {
 
 function discover({ ast, content, filePath, hash, moduleContext = null }) {
   const fns = collectFunctions(ast);
+  const mapVars = collectMapHandlers(ast);
   const listeners = []; const senders = [];
   // Helper registrations: functions that call addEventListener('message', <param>)
   // Recorded so wrapper cases can be linked; resolved at call sites in v1 as PARTIALLY_RESOLVED.
@@ -355,15 +531,19 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
         // For emitter.on('message', fn) the first arg must be the string 'message'.
         if (methodName !== 'on' && methodName !== 'subscribe' && methodName !== 'addListener' || firstIsMessage || node.arguments[0] && node.arguments[0].type !== 'StringLiteral') {
           if (cbArg) {
-            const resolved = resolveCallback(cbArg, fns, content);
-            const cb = analyseCallback(resolved.fnNode, content);
-            const structural = `listener:wrapper:${methodName}:${resolved.name}:${node.loc ? node.loc.start.line : 0}`;
-            const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(resolved.name), structuralPath: structural });
-            listeners.push({
-              id, kind: 'listener', registration: { object: exprStr(callee.object), via: `wrapper:${methodName}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
-              callback: { name: resolved.name, kind: resolved.kind, resolution: resolved.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED', fnKind: resolved.fnKind || null, location: resolved.fnNode ? locOf(resolved.fnNode) : locOf(cbArg) },
-              eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
-              context: registrationContext(path), _callbackNode: resolved.fnNode, _callbackBody: cb.bodyNode,
+            const resolved = resolveCallback(cbArg, fns, content, mapVars);
+            // v9: a ternary handler choice yields one listener per branch.
+            const resolutions = resolved.candidates ? resolved.candidates : [resolved];
+            resolutions.forEach((r, ri) => {
+              const cb = analyseCallback(r.fnNode, content);
+              const structural = `listener:wrapper:${methodName}:${r.name}:${node.loc ? node.loc.start.line : 0}${resolutions.length > 1 ? `:alt${ri}` : ''}`;
+              const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(r.name), structuralPath: structural });
+              listeners.push({
+                id, kind: 'listener', registration: { object: exprStr(callee.object), via: `wrapper:${methodName}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
+                callback: { name: r.name, kind: r.kind, resolution: r.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED', fnKind: r.fnKind || null, ...(r.forwardedTo ? { forwardedTo: r.forwardedTo } : {}), location: r.fnNode ? locOf(r.fnNode) : locOf(cbArg) },
+                eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+                context: registrationContext(path), lifecycle: { removedOnUnmount: false, live: true }, _callbackNode: r.fnNode, _callbackBody: cb.bodyNode,
+              });
             });
             return;
           }
@@ -373,15 +553,18 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       if (callee && callee.type === 'Identifier' && wrappers.has(callee.name)) {
         const cbNode = node.arguments[0];
         if (cbNode) {
-          const resolved = resolveCallback(cbNode, fns, content);
-          const cb = analyseCallback(resolved.fnNode, content);
-          const structural = `listener:wrapper:${callee.name}:${resolved.name}:${node.loc ? node.loc.start.line : 0}`;
-          const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(resolved.name), structuralPath: structural });
-          listeners.push({
-            id, kind: 'listener', registration: { object: 'window', via: `wrapper:${callee.name}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
-            callback: { name: resolved.name, kind: resolved.kind, resolution: resolved.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED', fnKind: resolved.fnKind || null, location: resolved.fnNode ? locOf(resolved.fnNode) : locOf(cbNode) },
-            eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
-            context: registrationContext(path), _callbackNode: resolved.fnNode, _callbackBody: cb.bodyNode,
+          const resolved = resolveCallback(cbNode, fns, content, mapVars);
+          const resolutions = resolved.candidates ? resolved.candidates : [resolved];
+          resolutions.forEach((r, ri) => {
+            const cb = analyseCallback(r.fnNode, content);
+            const structural = `listener:wrapper:${callee.name}:${r.name}:${node.loc ? node.loc.start.line : 0}${resolutions.length > 1 ? `:alt${ri}` : ''}`;
+            const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(r.name), structuralPath: structural });
+            listeners.push({
+              id, kind: 'listener', registration: { object: 'window', via: `wrapper:${callee.name}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
+              callback: { name: r.name, kind: r.kind, resolution: r.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED', fnKind: r.fnKind || null, ...(r.forwardedTo ? { forwardedTo: r.forwardedTo } : {}), location: r.fnNode ? locOf(r.fnNode) : locOf(cbNode) },
+              eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+              context: registrationContext(path), lifecycle: { removedOnUnmount: false, live: true }, _callbackNode: r.fnNode, _callbackBody: cb.bodyNode,
+            });
           });
         }
         return;
@@ -392,15 +575,18 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
         if (isMessageString(node.arguments[0])) {
           const cbNode = node.arguments[1];
           if (cbNode) {
-            const resolved = resolveCallback(cbNode, fns, content);
-            const cb = analyseCallback(resolved.fnNode, content);
-            const structural = `listener:alias:${callee.name}:${resolved.name}:${node.loc ? node.loc.start.line : 0}`;
-            const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(resolved.name), structuralPath: structural });
-            listeners.push({
-              id, kind: 'listener', registration: { object: aelAliases.get(callee.name), via: `alias:${callee.name}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
-              callback: { name: resolved.name, kind: resolved.kind, resolution: resolved.resolution, fnKind: resolved.fnKind || null, location: resolved.fnNode ? locOf(resolved.fnNode) : locOf(cbNode) },
-              eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
-              context: registrationContext(path), _callbackNode: resolved.fnNode, _callbackBody: cb.bodyNode,
+            const resolved = resolveCallback(cbNode, fns, content, mapVars);
+            const resolutions = resolved.candidates ? resolved.candidates : [resolved];
+            resolutions.forEach((r, ri) => {
+              const cb = analyseCallback(r.fnNode, content);
+              const structural = `listener:alias:${callee.name}:${r.name}:${node.loc ? node.loc.start.line : 0}${resolutions.length > 1 ? `:alt${ri}` : ''}`;
+              const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(r.name), structuralPath: structural });
+              listeners.push({
+                id, kind: 'listener', registration: { object: aelAliases.get(callee.name), via: `alias:${callee.name}`, location: locOf(node), snippet: snippetOf(content, node, 250) },
+                callback: { name: r.name, kind: r.kind, resolution: r.resolution, fnKind: r.fnKind || null, ...(r.forwardedTo ? { forwardedTo: r.forwardedTo } : {}), location: r.fnNode ? locOf(r.fnNode) : locOf(cbNode) },
+                eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+                context: registrationContext(path), lifecycle: { removedOnUnmount: false, live: true }, _callbackNode: r.fnNode, _callbackBody: cb.bodyNode,
+              });
             });
           }
         }
@@ -470,10 +656,8 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       // --- listener registration ---
       if (prop === 'addEventListener' && isMessageString(node.arguments[0])) {
         const cbNode = node.arguments[1];
-        const resolved = resolveCallback(cbNode, fns, content);
+        const resolved = resolveCallback(cbNode, fns, content, mapVars);
         const ctx = registrationContext(path);
-        const cb = analyseCallback(resolved.fnNode, content);
-        const name = resolved.name;
         // Wrapper-internal registration: the callback is a parameter of the
         // enclosing function (e.g. onMessage(handler) { addEventListener('message', handler) }).
         // It is materialised at call sites; if no call site exists it stays
@@ -486,14 +670,19 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
             wrapperInternal = params.includes(cbNode.name);
           }
         } catch { /* getFunctionParent unavailable on some paths; treat as concrete */ }
-        const structural = `listener:${objStr}:${name}:${node.loc ? node.loc.start.line : 0}`;
-        const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(name), structuralPath: structural });
-        listeners.push({
-          id, kind: 'listener', registration: { object: objStr, location: locOf(node), snippet: snippetOf(content, node, 250) },
-          callback: { name, kind: resolved.kind, resolution: resolved.resolution, fnKind: resolved.fnKind || null, location: resolved.fnNode ? locOf(resolved.fnNode) : locOf(cbNode) },
-          eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
-          context: ctx, _callbackNode: resolved.fnNode, _callbackBody: cb.bodyNode,
-          _wrapperInternal: wrapperInternal, _wrapperParam: wrapperInternal ? cbNode.name : null,
+        const resolutions = resolved.candidates ? resolved.candidates : [resolved];
+        resolutions.forEach((r, ri) => {
+          const cb = analyseCallback(r.fnNode, content);
+          const name = r.name;
+          const structural = `listener:${objStr}:${name}:${node.loc ? node.loc.start.line : 0}${resolutions.length > 1 ? `:alt${ri}` : ''}`;
+          const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(name), structuralPath: structural });
+          listeners.push({
+            id, kind: 'listener', registration: { object: objStr, location: locOf(node), snippet: snippetOf(content, node, 250) },
+            callback: { name, kind: r.kind, resolution: r.resolution, fnKind: r.fnKind || null, ...(r.forwardedTo ? { forwardedTo: r.forwardedTo } : {}), location: r.fnNode ? locOf(r.fnNode) : locOf(cbNode) },
+            eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+            context: ctx, lifecycle: { removedOnUnmount: false, live: true }, _callbackNode: r.fnNode, _callbackBody: cb.bodyNode,
+            _wrapperInternal: wrapperInternal, _wrapperParam: wrapperInternal ? cbNode.name : null,
+          });
         });
         return;
       }
@@ -520,21 +709,107 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       if (node.left && node.left.type === 'MemberExpression') {
         const prop = node.left.property && (node.left.property.name || node.left.property.value);
         if (prop === 'onmessage') {
-          const resolved = resolveCallback(node.right, fns, content);
-          const cb = analyseCallback(resolved.fnNode, content);
+          const resolved = resolveCallback(node.right, fns, content, mapVars);
           const objStr = exprStr(node.left.object);
-          const structural = `listener:onmessage:${objStr}:${node.loc ? node.loc.start.line : 0}`;
-          const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(resolved.name), structuralPath: structural });
-          listeners.push({
-            id, kind: 'listener', registration: { object: objStr, via: 'onmessage', location: locOf(node), snippet: snippetOf(content, node, 250) },
-            callback: { name: resolved.name, kind: resolved.kind, resolution: resolved.resolution, fnKind: resolved.fnKind || null, location: resolved.fnNode ? locOf(resolved.fnNode) : locOf(node.right) },
-            eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
-            context: registrationContext(path), _callbackNode: resolved.fnNode, _callbackBody: cb.bodyNode,
+          const resolutions = resolved.candidates ? resolved.candidates : [resolved];
+          resolutions.forEach((r, ri) => {
+            const cb = analyseCallback(r.fnNode, content);
+            const structural = `listener:onmessage:${objStr}:${node.loc ? node.loc.start.line : 0}${resolutions.length > 1 ? `:alt${ri}` : ''}`;
+            const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(r.name), structuralPath: structural });
+            listeners.push({
+              id, kind: 'listener', registration: { object: objStr, via: 'onmessage', location: locOf(node), snippet: snippetOf(content, node, 250) },
+              callback: { name: r.name, kind: r.kind, resolution: r.resolution, fnKind: r.fnKind || null, ...(r.forwardedTo ? { forwardedTo: r.forwardedTo } : {}), location: r.fnNode ? locOf(r.fnNode) : locOf(node.right) },
+              eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+              context: registrationContext(path), lifecycle: { removedOnUnmount: false, live: true }, _callbackNode: r.fnNode, _callbackBody: cb.bodyNode,
+            });
           });
         }
       }
     },
   });
+  // v9: SDK event-bus forwarding + framework lifecycle removal.
+  // A real message listener that re-emits the event into a bus
+  // (bus.emit('auth', event)) makes the bus's subscribers listeners of
+  // the underlying postMessage, with the hop recorded on the listener
+  // (registration.via 'bus:<bus>:<channel>', _busHop). A subscription
+  // whose channel has no matching forward is NOT attributed, and a
+  // subscription already claimed by the wrapper path (the bus method
+  // itself registers the listener) is not double-counted.
+  // A listener whose callback is removed by a matching
+  // removeEventListener('message', sameHandler) in a lifecycle cleanup
+  // (useEffect return, onUnmounted, onDestroy, componentWillUnmount)
+  // is marked lifecycle.live=false — it is not reported as live.
+  const busForwardsVerified = [];
+  try {
+    const fw = analyseFramework({ ast, content });
+    const claimedSubCalls = new Set();
+    const pushBusListener = (sub, hop) => {
+      if (claimedSubCalls.has(sub.callNode.start)) return;
+      if (listeners.some((l) => l.registration.location && sub.location &&
+          l.registration.location.start.line === sub.location.start.line &&
+          l.registration.location.start.column === sub.location.start.column)) return;
+      claimedSubCalls.add(sub.callNode.start);
+      const resolved = resolveCallback(sub.handlerNode, fns, content, mapVars);
+      const resolutions = resolved.candidates ? resolved.candidates : [resolved];
+      resolutions.forEach((r, ri) => {
+        const cb = analyseCallback(r.fnNode, content);
+        const structural = `listener:bus:${sub.bus}:${sub.channel}:${r.name}:${sub.callNode.loc ? sub.callNode.loc.start.line : 0}${resolutions.length > 1 ? `:alt${ri}` : ''}`;
+        const id = stableId({ scriptHash: hash, kind: 'listener', name: slug(r.name), structuralPath: structural });
+        listeners.push({
+          id, kind: 'listener',
+          registration: { object: sub.bus, via: `bus:${sub.bus}:${sub.channel}`, location: sub.location, snippet: sub.snippet },
+          callback: { name: r.name, kind: r.kind, resolution: r.resolution, fnKind: r.fnKind || null, ...(r.forwardedTo ? { forwardedTo: r.forwardedTo } : {}), location: r.fnNode ? locOf(r.fnNode) : locOf(sub.handlerNode) },
+          eventParam: cb.eventParam, reads: cb.reads, sinks: cb.sinks, destructured: cb.destructured,
+          context: { conditional: false, async: false, inSetTimeout: false },
+          lifecycle: { removedOnUnmount: false, live: true },
+          _busHop: hop, _callbackNode: r.fnNode, _callbackBody: cb.bodyNode,
+        });
+      });
+    };
+    for (const fwd of fw.busForwards) {
+      if (!fwd.callNode) continue;
+      const outer = listeners.find((l) => l._callbackNode && fwd.callNode.start >= l._callbackNode.start && fwd.callNode.end <= l._callbackNode.end);
+      if (!outer) continue;
+      const forwarded = fwd.argExpr === outer.eventParam ? 'event'
+        : fwd.argExpr === `${outer.eventParam}.data` ? 'event.data' : 'data';
+      busForwardsVerified.push({ bus: fwd.bus, channel: fwd.channel, forwarded, outerListenerId: outer.id, outerFile: filePath });
+      for (const sub of fw.busSubscriptions) {
+        if (sub.bus !== fwd.bus || sub.channel !== fwd.channel) continue;
+        pushBusListener(sub, { bus: sub.bus, channel: sub.channel, forwarded, outerListenerId: outer.id });
+      }
+    }
+    // Cross-file forwards (moduleContext.busForwards: static bus+channel+file
+    // from modules.js). The subscriber is attributed with outerListenerId
+    // null; project.js verifies the forward against the emitting file's
+    // analysed listeners and drops the attribution if it was not a real
+    // message listener after all.
+    if (moduleContext && moduleContext.busForwards) {
+      for (const sub of fw.busSubscriptions) {
+        const xf = moduleContext.busForwards.find((b) => b.bus === sub.bus && b.channel === sub.channel && b.file !== filePath);
+        if (!xf) continue;
+        pushBusListener(sub, { bus: sub.bus, channel: sub.channel, forwarded: 'unknown', outerListenerId: null, outerFile: xf.file });
+      }
+    }
+    // Lifecycle removals: a removeEventListener('message', handler) whose
+    // handler resolves to the same function node as a listener's callback
+    // (or names the same member handler) marks that listener not-live.
+    for (const rem of fw.lifecycleRemovals) {
+      let targetNode = null;
+      if (rem.handlerNode.type === 'Identifier') {
+        const hit = fns.get(rem.handlerNode.name);
+        if (hit) targetNode = hit.node;
+      }
+      for (const l of listeners) {
+        let match = false;
+        if (targetNode && l._callbackNode === targetNode) match = true;
+        else if (!targetNode && rem.handlerNode.type === 'MemberExpression' && l.callback.name === rem.handlerExpr) match = true;
+        else if (!targetNode && rem.handlerNode.type === 'Identifier' && l.callback.name === rem.handlerNode.name && l.callback.resolution !== 'UNKNOWN') match = true;
+        if (match) {
+          l.lifecycle = { removedOnUnmount: true, removalContext: rem.context, live: false, removalLocation: rem.location };
+        }
+      }
+    }
+  } catch { /* framework analysis is additive; never break discovery */ }
   // Post-pass: a wrapper call-site listener replaces the wrapper-internal
   // UNKNOWN placeholder for the same wrapper (fixture 32). If no call site
   // exists, the placeholder stays (fixture 10 — UNKNOWN is correct).
@@ -546,7 +821,7 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
     }
     return true;
   });
-  return { listeners: finalListeners, senders, wrappers: [...wrappers.entries()].map(([name, param]) => ({ name, param })) };
+  return { listeners: finalListeners, senders, wrappers: [...wrappers.entries()].map(([name, param]) => ({ name, param })), busForwards: busForwardsVerified };
 }
 function classifyTargetOrigin(node) {
   if (!node) return { classification: 'UNKNOWN', value: null };
@@ -571,4 +846,4 @@ function classifyTargetWindow(objNode, content) {
   if (/^[A-Za-z_$][\w$]*$/.test(s)) return 'variable-popup-or-window';
   return 'unknown';
 }
-module.exports = { discover, collectFunctions, resolveCallback, analyseCallback, exprStr, classifyTargetOrigin, classifyTargetWindow };
+module.exports = { discover, collectFunctions, collectMapHandlers, resolveCallback, analyseCallback, exprStr, classifyTargetOrigin, classifyTargetWindow };

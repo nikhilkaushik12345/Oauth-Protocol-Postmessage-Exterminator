@@ -13,6 +13,16 @@ const fs = require('fs');
 const path = require('path');
 const { parseSource } = require('./parser');
 const traverse = require('@babel/traverse').default;
+const generate = require('@babel/generator').default;
+
+function exprStr(node) {
+  try { return generate(node).code; } catch { return ''; }
+}
+// Bus emit methods whose first argument is a string channel — the static
+// cross-file forward table (v9). Whether the emit sits inside a real
+// message listener is verified later, in project.js, against the emitting
+// file's analysed listeners; this table alone never attributes anything.
+const BUS_EMIT_METHODS = new Set(['emit', 'publish', 'dispatch', 'trigger', 'broadcast']);
 
 function listJsFiles(dir) {
   const out = [];
@@ -99,6 +109,7 @@ function buildModuleGraph(dir) {
   const helpers = new Map(); // name -> { fnNode, file, content, kind }
   const configValues = new Map(); // name -> { value, file, kind }
   const registrationWrappers = new Map(); // name -> param name
+  const busForwards = []; // { bus, channel, file } — static, verified in project.js
 
   for (const fp of files) {
     const content = fs.readFileSync(fp, 'utf8');
@@ -186,6 +197,19 @@ function buildModuleGraph(dir) {
         }
       },
     });
+    // v9: static bus forwards — bus.emit('channel', ...) calls.
+    traverse(p.ast, {
+      CallExpression(pathNode) {
+        const n = pathNode.node;
+        if (!n.callee || n.callee.type !== 'MemberExpression') return;
+        const prop = n.callee.property && (n.callee.property.name || n.callee.property.value);
+        if (!BUS_EMIT_METHODS.has(prop)) return;
+        const chan = n.arguments[0];
+        if (chan && chan.type === 'StringLiteral' && n.arguments[1]) {
+          busForwards.push({ bus: exprStr(n.callee.object), channel: chan.value, file: path.relative(dir, fp) });
+        }
+      },
+    });
   }
   // Resolve re-exports / imported config values into configValues for cross-file lookup.
   for (const [fp, imps] of importsByFile.entries()) {
@@ -201,7 +225,7 @@ function buildModuleGraph(dir) {
       }
     }
   }
-  return { dir, files, parsed, exportsByFile, importsByFile, helpers, configValues, registrationWrappers };
+  return { dir, files, parsed, exportsByFile, importsByFile, helpers, configValues, registrationWrappers, busForwards };
 }
 
 module.exports = { buildModuleGraph, listJsFiles, helperValidationKind, literalValue };
