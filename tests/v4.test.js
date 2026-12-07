@@ -49,8 +49,19 @@ test('v4: dynamic import resolution — static yes, template yes, variable UNKNO
   const { parseSource } = require('../src/parser');
   const a = analyseDynamicImports({ ast: parseSource({ content: "import('./helper.js').then(m => m.check(event));" }).ast, content: "import('./helper.js')" });
   assert.equal(a.imports[0].resolution, 'STATIC_RESOLVED');
+  // v8 behaviour change (deliberate, analyser strictly stronger): a
+  // template expression that is a string const IS statically resolvable,
+  // so `./${name}.js` with const name = 'helper' is STATIC_RESOLVED
+  // ('./helper.js'), not merely PARTIALLY_RESOLVED. The old expectation
+  // encoded the v4 limitation (only StringLiteral expressions counted).
+  // A genuinely dynamic part still yields PARTIALLY_RESOLVED — see the
+  // v8 pin below and fixtures 207/210/220/221/224/225/238.
   const b = analyseDynamicImports({ ast: parseSource({ content: "const name = 'helper'; import(`./${name}.js`);" }).ast, content: "import(`./${name}.js`)" });
-  assert.equal(b.imports[0].resolution, 'PARTIALLY_RESOLVED');
+  assert.equal(b.imports[0].resolution, 'STATIC_RESOLVED');
+  assert.equal(b.imports[0].specifier, './helper.js');
+  const b2 = analyseDynamicImports({ ast: parseSource({ content: "async function load(name) { await import(`./handlers/${name}.js`); }" }).ast, content: "import(`./handlers/${name}.js`)" });
+  assert.equal(b2.imports[0].resolution, 'PARTIALLY_RESOLVED');
+  assert.equal(b2.imports[0].prefix, './handlers/');
   const c = analyseDynamicImports({ ast: parseSource({ content: 'import(spec).then(m => m.run());' }).ast, content: 'import(spec)' });
   assert.equal(c.imports[0].resolution, 'UNKNOWN');
   const d = fixture('87-dynamic-import-static.js');
