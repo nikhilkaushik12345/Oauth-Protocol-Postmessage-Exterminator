@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T22:57:04.806Z",
+  "generatedAt": "2026-12-07T23:08:44.068Z",
   "analysisVersion": "2.0.0",
   "fixtures": 190,
   "skippedFixtureDirs": [
@@ -16,14 +16,14 @@
     "taint"
   ],
   "cold": {
-    "totalMs": 1917.921,
-    "meanMs": 10.094,
-    "maxMs": 78.301,
+    "totalMs": 685.821,
+    "meanMs": 3.61,
+    "maxMs": 70.286,
     "slowest": "01-exact-origin.js"
   },
   "warm": {
-    "totalMs": 14.536,
-    "meanMs": 0.077,
+    "totalMs": 10.303,
+    "meanMs": 0.054,
     "cacheHits": 190,
     "cacheHitRate": 1
   },
@@ -31,13 +31,13 @@
     "exitCode": 0,
     "stdoutTail": "Listener  precision=1.000 recall=1.000 (tp=165 fp=0 fn=0)\nSender    precision=1.000 recall=1.000 (tp=122 fp=0 fn=0)\nOrigin classification accuracy=1.000  resolution rate=0.982\nPromotion: NO_REGRESSION",
     "stderr": "",
-    "wallMs": 1823.402
+    "wallMs": 1174.342
   },
   "perFixture": [
     {
       "file": "01-exact-origin.js",
-      "coldMs": 78.301,
-      "warmMs": 0.199,
+      "coldMs": 70.286,
+      "warmMs": 0.228,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -45,8 +45,8 @@
     },
     {
       "file": "02-no-origin.js",
-      "coldMs": 11.237,
-      "warmMs": 0.052,
+      "coldMs": 8.845,
+      "warmMs": 0.076,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -54,8 +54,8 @@
     },
     {
       "file": "03-allowlist.js",
-      "coldMs": 10.391,
-      "warmMs": 0.04,
+      "coldMs": 11.411,
+      "warmMs": 0.045,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -63,8 +63,8 @@
     },
     {
       "file": "04-regex-anchored.js",
-      "coldMs": 6.22,
-      "warmMs": 0.038,
+      "coldMs": 6.537,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -72,8 +72,8 @@
     },
     {
       "file": "05-regex-partial.js",
-      "coldMs": 12.298,
-      "warmMs": 0.074,
+      "coldMs": 9.242,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -81,7 +81,7 @@
     },
     {
       "file": "06-hostname-only.js",
-      "coldMs": 18.136,
+      "coldMs": 6.034,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
@@ -90,8 +90,8 @@
     },
     {
       "file": "07-indirect-helper.js",
-      "coldMs": 12.297,
-      "warmMs": 0.039,
+      "coldMs": 6.798,
+      "warmMs": 0.038,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -99,8 +99,8 @@
     },
     {
       "file": "08-partial-startswith.js",
-      "coldMs": 4.573,
-      "warmMs": 0.036,
+      "coldMs": 4.11,
+      "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -108,7 +108,7 @@
     },
     {
       "file": "09-aliased-listener.js",
-      "coldMs": 7.271,
+      "coldMs": 34.759,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
@@ -117,8 +117,8 @@
     },
     {
       "file": "10-wrapper.js",
-      "coldMs": 6.011,
-      "warmMs": 0.039,
+      "coldMs": 4.858,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -126,8 +126,8 @@
     },
     {
       "file": "100-nested-iframe-sender.js",
-      "coldMs": 4.042,
-      "warmMs": 0.047,
+      "coldMs": 3.335,
+      "warmMs": 0.049,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -135,8 +135,8 @@
     },
     {
       "file": "101-popup-chain-sender.js",
-      "coldMs": 1.495,
-      "warmMs": 0.042,
+      "coldMs": 1.652,
+      "warmMs": 0.043,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -144,8 +144,8 @@
     },
     {
       "file": "102-callback-pkce.js",
-      "coldMs": 14.077,
-      "warmMs": 0.042,
+      "coldMs": 9.885,
+      "warmMs": 0.046,
       "cacheHit": true,
       "listeners": 0,
       "senders": 2,
@@ -153,8 +153,8 @@
     },
     {
       "file": "103-callback-nonce-mismatch.js",
-      "coldMs": 27.426,
-      "warmMs": 0.064,
+      "coldMs": 5.952,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -162,7 +162,7 @@
     },
     {
       "file": "104-regex-config-flags.js",
-      "coldMs": 6.304,
+      "coldMs": 5.924,
       "warmMs": 0.044,
       "cacheHit": true,
       "listeners": 1,
@@ -171,8 +171,8 @@
     },
     {
       "file": "105-regex-from-map.js",
-      "coldMs": 5.398,
-      "warmMs": 0.075,
+      "coldMs": 4.768,
+      "warmMs": 0.082,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -180,8 +180,8 @@
     },
     {
       "file": "106-allowlist-set-map.js",
-      "coldMs": 5.604,
-      "warmMs": 0.043,
+      "coldMs": 4.797,
+      "warmMs": 0.073,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -189,8 +189,8 @@
     },
     {
       "file": "107-hostname-confusion.js",
-      "coldMs": 9.586,
-      "warmMs": 0.041,
+      "coldMs": 3.648,
+      "warmMs": 0.045,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -198,8 +198,8 @@
     },
     {
       "file": "108-origin-substring.js",
-      "coldMs": 3.945,
-      "warmMs": 0.041,
+      "coldMs": 3.078,
+      "warmMs": 0.049,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -207,8 +207,8 @@
     },
     {
       "file": "109-allowlist-after-sink.js",
-      "coldMs": 15.735,
-      "warmMs": 0.04,
+      "coldMs": 5.284,
+      "warmMs": 0.043,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -216,8 +216,8 @@
     },
     {
       "file": "11-class-method.js",
-      "coldMs": 16.845,
-      "warmMs": 0.036,
+      "coldMs": 5.886,
+      "warmMs": 0.037,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -225,8 +225,8 @@
     },
     {
       "file": "110-regex-subdomain-trap.js",
-      "coldMs": 10.482,
-      "warmMs": 0.041,
+      "coldMs": 6.282,
+      "warmMs": 0.058,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -234,7 +234,7 @@
     },
     {
       "file": "111-angular-service.js",
-      "coldMs": 53.191,
+      "coldMs": 7.091,
       "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
@@ -243,7 +243,7 @@
     },
     {
       "file": "112-emitter-on.js",
-      "coldMs": 31.501,
+      "coldMs": 5.31,
       "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
@@ -252,232 +252,7 @@
     },
     {
       "file": "113-dynamic-import-callback.js",
-      "coldMs": 46.689,
-      "warmMs": 0.041,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "115-nested-guard-5hop.js",
-      "coldMs": 33.706,
-      "warmMs": 0.063,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "116-callback-state-pkce.js",
-      "coldMs": 5.48,
-      "warmMs": 0.045,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 2,
-      "parseOk": true
-    },
-    {
-      "file": "117-sender-config-origin.js",
-      "coldMs": 1.306,
-      "warmMs": 0.041,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "118-listener-readd.js",
-      "coldMs": 2.807,
-      "warmMs": 0.052,
-      "cacheHit": true,
-      "listeners": 2,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "119-async-import-validation.js",
-      "coldMs": 5.779,
-      "warmMs": 0.048,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "12-callback-success-error.js",
-      "coldMs": 4.728,
-      "warmMs": 0.093,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 2,
-      "parseOk": true
-    },
-    {
-      "file": "120-function-constructor.js",
-      "coldMs": 1.421,
-      "warmMs": 0.046,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "121-react-useeffect-cleanup.js",
-      "coldMs": 39.427,
-      "warmMs": 0.065,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "122-react-usecallback.js",
-      "coldMs": 3.419,
-      "warmMs": 0.041,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "123-react-context-provider.js",
-      "coldMs": 4.031,
-      "warmMs": 0.042,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "124-vue-onmounted.js",
-      "coldMs": 3.015,
-      "warmMs": 0.042,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "125-vue-composition-allowlist.js",
-      "coldMs": 6.048,
-      "warmMs": 0.042,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "126-angular-injectable-constructor.js",
-      "coldMs": 9.493,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "127-angular-ngoninit-bind.js",
-      "coldMs": 15.547,
-      "warmMs": 0.041,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "128-svelte-onmount.js",
-      "coldMs": 56.365,
-      "warmMs": 0.041,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "129-svelte-store-forward.js",
-      "coldMs": 20.291,
-      "warmMs": 0.044,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "13-minified.js",
-      "coldMs": 17.576,
-      "warmMs": 0.035,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "130-nextjs-use-client.js",
-      "coldMs": 68.332,
-      "warmMs": 0.039,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "131-nuxt-onmounted-allowlist.js",
-      "coldMs": 17.284,
-      "warmMs": 0.042,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "132-sdk-subscribe-twoarg.js",
-      "coldMs": 15.355,
-      "warmMs": 0.044,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "133-sdk-onmessage-method.js",
-      "coldMs": 16.967,
-      "warmMs": 0.149,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "134-emitter-addlistener.js",
-      "coldMs": 50.188,
-      "warmMs": 0.042,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "135-polyfill-postmessage-call.js",
-      "coldMs": 6.677,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "136-aliased-ael.js",
-      "coldMs": 4.808,
-      "warmMs": 0.039,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 0,
-      "parseOk": true
-    },
-    {
-      "file": "137-destructured-ael.js",
-      "coldMs": 10.929,
+      "coldMs": 25.435,
       "warmMs": 0.043,
       "cacheHit": true,
       "listeners": 1,
@@ -485,9 +260,234 @@
       "parseOk": true
     },
     {
-      "file": "138-self-ael.js",
-      "coldMs": 7.909,
+      "file": "115-nested-guard-5hop.js",
+      "coldMs": 5.66,
+      "warmMs": 0.043,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "116-callback-state-pkce.js",
+      "coldMs": 3.355,
+      "warmMs": 0.043,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 2,
+      "parseOk": true
+    },
+    {
+      "file": "117-sender-config-origin.js",
+      "coldMs": 1.062,
+      "warmMs": 0.044,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "118-listener-readd.js",
+      "coldMs": 3.337,
+      "warmMs": 0.041,
+      "cacheHit": true,
+      "listeners": 2,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "119-async-import-validation.js",
+      "coldMs": 4.211,
+      "warmMs": 0.045,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "12-callback-success-error.js",
+      "coldMs": 3.025,
+      "warmMs": 0.077,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 2,
+      "parseOk": true
+    },
+    {
+      "file": "120-function-constructor.js",
+      "coldMs": 1.111,
+      "warmMs": 0.066,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "121-react-useeffect-cleanup.js",
+      "coldMs": 2.539,
+      "warmMs": 0.07,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "122-react-usecallback.js",
+      "coldMs": 2.16,
+      "warmMs": 0.099,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "123-react-context-provider.js",
+      "coldMs": 3.167,
+      "warmMs": 0.101,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "124-vue-onmounted.js",
+      "coldMs": 2.098,
+      "warmMs": 0.071,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "125-vue-composition-allowlist.js",
+      "coldMs": 2.942,
+      "warmMs": 0.095,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "126-angular-injectable-constructor.js",
+      "coldMs": 2.542,
+      "warmMs": 0.069,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "127-angular-ngoninit-bind.js",
+      "coldMs": 3.847,
+      "warmMs": 0.113,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "128-svelte-onmount.js",
+      "coldMs": 3.015,
+      "warmMs": 0.045,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "129-svelte-store-forward.js",
+      "coldMs": 4.073,
+      "warmMs": 0.048,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "13-minified.js",
+      "coldMs": 2.248,
+      "warmMs": 0.038,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "130-nextjs-use-client.js",
+      "coldMs": 3.152,
+      "warmMs": 0.042,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "131-nuxt-onmounted-allowlist.js",
+      "coldMs": 2.899,
       "warmMs": 0.04,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "132-sdk-subscribe-twoarg.js",
+      "coldMs": 38.011,
+      "warmMs": 0.047,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "133-sdk-onmessage-method.js",
+      "coldMs": 3.464,
+      "warmMs": 0.093,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "134-emitter-addlistener.js",
+      "coldMs": 2.936,
+      "warmMs": 0.142,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "135-polyfill-postmessage-call.js",
+      "coldMs": 1.43,
+      "warmMs": 0.086,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "136-aliased-ael.js",
+      "coldMs": 2.448,
+      "warmMs": 0.049,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "137-destructured-ael.js",
+      "coldMs": 2.524,
+      "warmMs": 0.041,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 0,
+      "parseOk": true
+    },
+    {
+      "file": "138-self-ael.js",
+      "coldMs": 2.17,
+      "warmMs": 0.062,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -495,8 +495,8 @@
     },
     {
       "file": "139-globalthis-ael.js",
-      "coldMs": 7.449,
-      "warmMs": 0.04,
+      "coldMs": 2.072,
+      "warmMs": 0.044,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -504,8 +504,8 @@
     },
     {
       "file": "14-unresolved-callback.js",
-      "coldMs": 2.707,
-      "warmMs": 0.052,
+      "coldMs": 0.905,
+      "warmMs": 0.037,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -513,7 +513,7 @@
     },
     {
       "file": "140-messagechannel-port.js",
-      "coldMs": 53.134,
+      "coldMs": 6.604,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
@@ -522,7 +522,7 @@
     },
     {
       "file": "141-json-parse-flow.js",
-      "coldMs": 16.602,
+      "coldMs": 2.493,
       "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
@@ -531,8 +531,8 @@
     },
     {
       "file": "142-json-stringify-forward.js",
-      "coldMs": 23.289,
-      "warmMs": 0.041,
+      "coldMs": 2.033,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -540,8 +540,8 @@
     },
     {
       "file": "143-urlsearchparams-data.js",
-      "coldMs": 75.663,
-      "warmMs": 0.039,
+      "coldMs": 2.609,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -549,8 +549,8 @@
     },
     {
       "file": "144-url-parse-hostname.js",
-      "coldMs": 5.812,
-      "warmMs": 0.041,
+      "coldMs": 1.82,
+      "warmMs": 0.055,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -558,8 +558,8 @@
     },
     {
       "file": "145-callback-hash-params.js",
-      "coldMs": 15.786,
-      "warmMs": 0.042,
+      "coldMs": 2.036,
+      "warmMs": 0.047,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -567,8 +567,8 @@
     },
     {
       "file": "146-callback-url-searchparams.js",
-      "coldMs": 62.842,
-      "warmMs": 4.483,
+      "coldMs": 2.278,
+      "warmMs": 0.044,
       "cacheHit": true,
       "listeners": 0,
       "senders": 2,
@@ -576,8 +576,8 @@
     },
     {
       "file": "147-callback-pkce-mismatch.js",
-      "coldMs": 11.839,
-      "warmMs": 0.134,
+      "coldMs": 2.158,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 0,
       "senders": 2,
@@ -585,8 +585,8 @@
     },
     {
       "file": "148-callback-access-denied.js",
-      "coldMs": 5.037,
-      "warmMs": 0.071,
+      "coldMs": 1.529,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -594,8 +594,8 @@
     },
     {
       "file": "149-callback-expired-code.js",
-      "coldMs": 11.896,
-      "warmMs": 0.045,
+      "coldMs": 2.058,
+      "warmMs": 0.043,
       "cacheHit": true,
       "listeners": 0,
       "senders": 2,
@@ -603,8 +603,8 @@
     },
     {
       "file": "15-false-positive-origin-after-sink.js",
-      "coldMs": 11.124,
-      "warmMs": 0.046,
+      "coldMs": 1.476,
+      "warmMs": 0.035,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -612,8 +612,8 @@
     },
     {
       "file": "150-callback-popup-blocked.js",
-      "coldMs": 58.251,
-      "warmMs": 0.079,
+      "coldMs": 1.692,
+      "warmMs": 0.095,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -621,8 +621,8 @@
     },
     {
       "file": "151-callback-opener-null.js",
-      "coldMs": 4.808,
-      "warmMs": 0.045,
+      "coldMs": 5.239,
+      "warmMs": 0.086,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -630,8 +630,8 @@
     },
     {
       "file": "152-dataflow-6hop.js",
-      "coldMs": 16.255,
-      "warmMs": 0.082,
+      "coldMs": 4.821,
+      "warmMs": 0.108,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -639,8 +639,8 @@
     },
     {
       "file": "153-dataflow-closure-chain.js",
-      "coldMs": 7.997,
-      "warmMs": 0.043,
+      "coldMs": 4.715,
+      "warmMs": 0.062,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -648,8 +648,8 @@
     },
     {
       "file": "154-dataflow-array-chain.js",
-      "coldMs": 2.46,
-      "warmMs": 0.846,
+      "coldMs": 3.111,
+      "warmMs": 0.061,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -657,8 +657,8 @@
     },
     {
       "file": "155-dataflow-object-nested.js",
-      "coldMs": 2.615,
-      "warmMs": 0.084,
+      "coldMs": 3.869,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -666,8 +666,8 @@
     },
     {
       "file": "156-dataflow-await-chain.js",
-      "coldMs": 5.007,
-      "warmMs": 0.06,
+      "coldMs": 5.544,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -675,8 +675,8 @@
     },
     {
       "file": "157-dataflow-then-chain.js",
-      "coldMs": 6.81,
-      "warmMs": 0.048,
+      "coldMs": 3.849,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -684,8 +684,8 @@
     },
     {
       "file": "158-dataflow-catch-branch.js",
-      "coldMs": 4.156,
-      "warmMs": 0.04,
+      "coldMs": 4.125,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -693,8 +693,8 @@
     },
     {
       "file": "159-callback-state-nonce-both.js",
-      "coldMs": 45.338,
-      "warmMs": 0.045,
+      "coldMs": 4.875,
+      "warmMs": 0.043,
       "cacheHit": true,
       "listeners": 0,
       "senders": 3,
@@ -702,8 +702,8 @@
     },
     {
       "file": "16-false-positive-wrong-value.js",
-      "coldMs": 2.222,
-      "warmMs": 0.065,
+      "coldMs": 2.208,
+      "warmMs": 0.035,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -711,8 +711,8 @@
     },
     {
       "file": "160-listener-remove-reregister.js",
-      "coldMs": 8.239,
-      "warmMs": 0.043,
+      "coldMs": 3.729,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 2,
       "senders": 0,
@@ -720,8 +720,8 @@
     },
     {
       "file": "161-regex-unanchored-dotstar.js",
-      "coldMs": 2.402,
-      "warmMs": 0.043,
+      "coldMs": 2.938,
+      "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -729,8 +729,8 @@
     },
     {
       "file": "162-regex-case-insensitive.js",
-      "coldMs": 1.436,
-      "warmMs": 0.041,
+      "coldMs": 5.197,
+      "warmMs": 0.141,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -738,8 +738,8 @@
     },
     {
       "file": "163-regex-unicode-flag.js",
-      "coldMs": 1.637,
-      "warmMs": 0.041,
+      "coldMs": 2.152,
+      "warmMs": 0.069,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -747,8 +747,8 @@
     },
     {
       "file": "164-regex-from-map.js",
-      "coldMs": 1.993,
-      "warmMs": 0.043,
+      "coldMs": 2.272,
+      "warmMs": 0.051,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -756,8 +756,8 @@
     },
     {
       "file": "165-regex-template-dynamic.js",
-      "coldMs": 6.628,
-      "warmMs": 0.043,
+      "coldMs": 2.397,
+      "warmMs": 0.094,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -765,8 +765,8 @@
     },
     {
       "file": "166-allowlist-some.js",
-      "coldMs": 4.437,
-      "warmMs": 0.04,
+      "coldMs": 2.201,
+      "warmMs": 0.048,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -774,7 +774,7 @@
     },
     {
       "file": "167-allowlist-find.js",
-      "coldMs": 2.008,
+      "coldMs": 2.033,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
@@ -783,8 +783,8 @@
     },
     {
       "file": "168-allowlist-indexof-negated.js",
-      "coldMs": 1.997,
-      "warmMs": 0.061,
+      "coldMs": 1.953,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -792,8 +792,8 @@
     },
     {
       "file": "169-allowlist-trailing-slash.js",
-      "coldMs": 1.303,
-      "warmMs": 0.096,
+      "coldMs": 1.355,
+      "warmMs": 0.043,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -801,8 +801,8 @@
     },
     {
       "file": "17-wildcard-sender.js",
-      "coldMs": 1.202,
-      "warmMs": 0.04,
+      "coldMs": 1.626,
+      "warmMs": 0.063,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -810,8 +810,8 @@
     },
     {
       "file": "170-allowlist-port-confusion.js",
-      "coldMs": 1.824,
-      "warmMs": 0.047,
+      "coldMs": 1.559,
+      "warmMs": 0.046,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -819,7 +819,7 @@
     },
     {
       "file": "171-subdomain-endswith.js",
-      "coldMs": 1.534,
+      "coldMs": 2.226,
       "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
@@ -828,8 +828,8 @@
     },
     {
       "file": "172-subdomain-includes.js",
-      "coldMs": 1.342,
-      "warmMs": 0.041,
+      "coldMs": 1.513,
+      "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -837,8 +837,8 @@
     },
     {
       "file": "173-origin-startswith-partial.js",
-      "coldMs": 2.115,
-      "warmMs": 0.043,
+      "coldMs": 2.499,
+      "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -846,7 +846,7 @@
     },
     {
       "file": "174-origin-indexof-zero.js",
-      "coldMs": 2.496,
+      "coldMs": 2.418,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
@@ -855,7 +855,7 @@
     },
     {
       "file": "175-regex-dotstar-subdomain.js",
-      "coldMs": 2.291,
+      "coldMs": 1.448,
       "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
@@ -865,7 +865,7 @@
     {
       "file": "176-regex-unescaped-dot.js",
       "coldMs": 1.353,
-      "warmMs": 0.125,
+      "warmMs": 0.072,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -873,8 +873,8 @@
     },
     {
       "file": "177-allowlist-config-array.js",
-      "coldMs": 1.452,
-      "warmMs": 0.05,
+      "coldMs": 1.685,
+      "warmMs": 0.069,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -882,8 +882,8 @@
     },
     {
       "file": "178-allowlist-new-set.js",
-      "coldMs": 1.53,
-      "warmMs": 0.043,
+      "coldMs": 2.209,
+      "warmMs": 0.068,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -891,8 +891,8 @@
     },
     {
       "file": "179-regex-match-method.js",
-      "coldMs": 1.369,
-      "warmMs": 0.043,
+      "coldMs": 1.42,
+      "warmMs": 0.068,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -900,8 +900,8 @@
     },
     {
       "file": "18-static-sender.js",
-      "coldMs": 0.675,
-      "warmMs": 0.035,
+      "coldMs": 0.695,
+      "warmMs": 0.089,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -909,7 +909,7 @@
     },
     {
       "file": "180-false-positive-data-origin.js",
-      "coldMs": 1.1,
+      "coldMs": 1.177,
       "warmMs": 0.074,
       "cacheHit": true,
       "listeners": 1,
@@ -918,8 +918,8 @@
     },
     {
       "file": "185-sender-config-dynamic.js",
-      "coldMs": 2.138,
-      "warmMs": 0.05,
+      "coldMs": 3.575,
+      "warmMs": 0.095,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -927,8 +927,8 @@
     },
     {
       "file": "186-sender-template-origin.js",
-      "coldMs": 2.164,
-      "warmMs": 0.041,
+      "coldMs": 2.254,
+      "warmMs": 0.1,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -936,8 +936,8 @@
     },
     {
       "file": "187-listener-onmessage-window.js",
-      "coldMs": 39.889,
-      "warmMs": 0.04,
+      "coldMs": 1.45,
+      "warmMs": 0.053,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -945,8 +945,8 @@
     },
     {
       "file": "188-listener-document.js",
-      "coldMs": 1.889,
-      "warmMs": 0.041,
+      "coldMs": 1.755,
+      "warmMs": 0.043,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -954,8 +954,8 @@
     },
     {
       "file": "189-listener-delayed-async.js",
-      "coldMs": 2.033,
-      "warmMs": 0.1,
+      "coldMs": 2.51,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -963,8 +963,8 @@
     },
     {
       "file": "19-event-source-check.js",
-      "coldMs": 2.337,
-      "warmMs": 0.04,
+      "coldMs": 1.812,
+      "warmMs": 0.035,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -972,8 +972,8 @@
     },
     {
       "file": "190-wildcard-plus-nocheck.js",
-      "coldMs": 1.673,
-      "warmMs": 0.041,
+      "coldMs": 1.623,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -981,8 +981,8 @@
     },
     {
       "file": "191-exact-plus-wildcard-sender.js",
-      "coldMs": 2.56,
-      "warmMs": 0.039,
+      "coldMs": 2.392,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -990,8 +990,8 @@
     },
     {
       "file": "192-two-listeners-two-states.js",
-      "coldMs": 2.652,
-      "warmMs": 0.045,
+      "coldMs": 2.308,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 2,
       "senders": 0,
@@ -999,8 +999,8 @@
     },
     {
       "file": "193-three-senders.js",
-      "coldMs": 1.777,
-      "warmMs": 0.041,
+      "coldMs": 1.244,
+      "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 0,
       "senders": 3,
@@ -1008,8 +1008,8 @@
     },
     {
       "file": "194-eval-listener-unknown.js",
-      "coldMs": 0.802,
-      "warmMs": 0.046,
+      "coldMs": 0.568,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 0,
       "senders": 0,
@@ -1017,8 +1017,8 @@
     },
     {
       "file": "195-function-constructor-unknown.js",
-      "coldMs": 1.243,
-      "warmMs": 0.051,
+      "coldMs": 0.713,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1026,8 +1026,8 @@
     },
     {
       "file": "196-callback-error-only.js",
-      "coldMs": 4.242,
-      "warmMs": 0.046,
+      "coldMs": 2.072,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -1035,8 +1035,8 @@
     },
     {
       "file": "197-callback-no-params.js",
-      "coldMs": 1.803,
-      "warmMs": 0.045,
+      "coldMs": 0.86,
+      "warmMs": 0.038,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -1044,8 +1044,8 @@
     },
     {
       "file": "198-dataflow-json-stringify-sink.js",
-      "coldMs": 4.039,
-      "warmMs": 0.044,
+      "coldMs": 2.163,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1053,8 +1053,8 @@
     },
     {
       "file": "199-dataflow-urlsearchparams-sink.js",
-      "coldMs": 4.721,
-      "warmMs": 0.042,
+      "coldMs": 5.38,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1062,8 +1062,8 @@
     },
     {
       "file": "20-conditional-async.js",
-      "coldMs": 4.14,
-      "warmMs": 0.05,
+      "coldMs": 2.23,
+      "warmMs": 0.034,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1071,8 +1071,8 @@
     },
     {
       "file": "200-dataflow-5hop-json.js",
-      "coldMs": 11.14,
-      "warmMs": 0.078,
+      "coldMs": 2.688,
+      "warmMs": 0.083,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1080,8 +1080,8 @@
     },
     {
       "file": "21-bound-listener.js",
-      "coldMs": 4.006,
-      "warmMs": 0.036,
+      "coldMs": 1.976,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1089,8 +1089,8 @@
     },
     {
       "file": "25-dynamic-regex.js",
-      "coldMs": 4.405,
-      "warmMs": 0.043,
+      "coldMs": 1.824,
+      "warmMs": 0.045,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1098,7 +1098,7 @@
     },
     {
       "file": "26-regex-from-config.js",
-      "coldMs": 2.215,
+      "coldMs": 1.475,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
@@ -1107,7 +1107,7 @@
     },
     {
       "file": "27-callback-params.js",
-      "coldMs": 44.034,
+      "coldMs": 2.67,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 0,
@@ -1116,7 +1116,7 @@
     },
     {
       "file": "28-callback-cancel.js",
-      "coldMs": 4.077,
+      "coldMs": 2.2,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 0,
@@ -1125,8 +1125,8 @@
     },
     {
       "file": "29-async-listener.js",
-      "coldMs": 7.9,
-      "warmMs": 0.039,
+      "coldMs": 3.306,
+      "warmMs": 0.056,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1134,8 +1134,8 @@
     },
     {
       "file": "30-promise-chain.js",
-      "coldMs": 5.03,
-      "warmMs": 0.058,
+      "coldMs": 2.46,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1143,7 +1143,7 @@
     },
     {
       "file": "31-aliased-sender.js",
-      "coldMs": 0.975,
+      "coldMs": 0.868,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 0,
@@ -1152,7 +1152,7 @@
     },
     {
       "file": "32-wrapper-callsite.js",
-      "coldMs": 2.422,
+      "coldMs": 1.774,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
@@ -1161,7 +1161,7 @@
     },
     {
       "file": "33-bracket-notation.js",
-      "coldMs": 4.854,
+      "coldMs": 1.727,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
@@ -1170,8 +1170,8 @@
     },
     {
       "file": "35-sourcemap-broken.js",
-      "coldMs": 2.891,
-      "warmMs": 0.039,
+      "coldMs": 3.696,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1179,8 +1179,8 @@
     },
     {
       "file": "36-dynamic-eval.js",
-      "coldMs": 0.849,
-      "warmMs": 0.04,
+      "coldMs": 0.558,
+      "warmMs": 0.038,
       "cacheHit": true,
       "listeners": 0,
       "senders": 0,
@@ -1188,7 +1188,7 @@
     },
     {
       "file": "37-wrong-origin-value.js",
-      "coldMs": 2.023,
+      "coldMs": 1.182,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
@@ -1197,7 +1197,7 @@
     },
     {
       "file": "38-regex-subdomain-trap.js",
-      "coldMs": 4.149,
+      "coldMs": 2.975,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
@@ -1206,8 +1206,8 @@
     },
     {
       "file": "39-allowlist-async.js",
-      "coldMs": 2.39,
-      "warmMs": 0.041,
+      "coldMs": 2.29,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1215,8 +1215,8 @@
     },
     {
       "file": "40-dataflow-helper.js",
-      "coldMs": 2.96,
-      "warmMs": 0.058,
+      "coldMs": 2.737,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1224,8 +1224,8 @@
     },
     {
       "file": "41-frame-sender.js",
-      "coldMs": 1.3,
-      "warmMs": 0.04,
+      "coldMs": 1.226,
+      "warmMs": 0.156,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -1233,8 +1233,8 @@
     },
     {
       "file": "42-two-listeners.js",
-      "coldMs": 2.997,
-      "warmMs": 0.04,
+      "coldMs": 2.897,
+      "warmMs": 0.07,
       "cacheHit": true,
       "listeners": 2,
       "senders": 1,
@@ -1242,8 +1242,8 @@
     },
     {
       "file": "43-multi-hop-dataflow.js",
-      "coldMs": 4.023,
-      "warmMs": 0.058,
+      "coldMs": 3.723,
+      "warmMs": 0.262,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1251,8 +1251,8 @@
     },
     {
       "file": "44-try-catch-guard.js",
-      "coldMs": 3.222,
-      "warmMs": 0.039,
+      "coldMs": 2.99,
+      "warmMs": 0.079,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1260,8 +1260,8 @@
     },
     {
       "file": "45-else-branch.js",
-      "coldMs": 50.096,
-      "warmMs": 0.039,
+      "coldMs": 2.586,
+      "warmMs": 0.045,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1269,7 +1269,7 @@
     },
     {
       "file": "46-switch-origin.js",
-      "coldMs": 3.725,
+      "coldMs": 3.358,
       "warmMs": 0.043,
       "cacheHit": true,
       "listeners": 1,
@@ -1278,7 +1278,7 @@
     },
     {
       "file": "47-ternary-guard.js",
-      "coldMs": 3.956,
+      "coldMs": 3.542,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
@@ -1287,7 +1287,7 @@
     },
     {
       "file": "48-nested-guards.js",
-      "coldMs": 4.682,
+      "coldMs": 2.782,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
@@ -1296,7 +1296,7 @@
     },
     {
       "file": "49-throw-guard.js",
-      "coldMs": 1.883,
+      "coldMs": 2.387,
       "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
@@ -1305,232 +1305,7 @@
     },
     {
       "file": "50-async-await.js",
-      "coldMs": 5.288,
-      "warmMs": 0.038,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "51-promise-then.js",
-      "coldMs": 2.025,
-      "warmMs": 0.043,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "52-destructured-origin.js",
-      "coldMs": 14.226,
-      "warmMs": 0.047,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "53-aliased-origin.js",
-      "coldMs": 2.07,
-      "warmMs": 0.064,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "54-hostname-plus-exact.js",
-      "coldMs": 3.265,
-      "warmMs": 0.107,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "55-regex-flag.js",
-      "coldMs": 4.288,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "56-regex-template.js",
-      "coldMs": 3.573,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "57-set-has-gap.js",
-      "coldMs": 2.292,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "58-allowlist-indexof.js",
-      "coldMs": 3.675,
-      "warmMs": 0.039,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "59-indirect-two-hop.js",
-      "coldMs": 3.371,
-      "warmMs": 0.092,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "60-indirect-negated.js",
-      "coldMs": 35.823,
-      "warmMs": 0.045,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "61-callback-state-mismatch.js",
-      "coldMs": 9.091,
-      "warmMs": 0.042,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 2,
-      "parseOk": true
-    },
-    {
-      "file": "62-callback-error-desc.js",
-      "coldMs": 2.73,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "63-callback-popup-close.js",
-      "coldMs": 2.507,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "64-callback-null-opener.js",
-      "coldMs": 2.646,
-      "warmMs": 0.038,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "65-callback-session-storage.js",
-      "coldMs": 2.673,
-      "warmMs": 0.039,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "66-callback-frame.js",
-      "coldMs": 2.428,
-      "warmMs": 0.038,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "67-callback-hash.js",
-      "coldMs": 6.394,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "68-wildcard-no-check.js",
-      "coldMs": 3.837,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "69-const-target-origin.js",
-      "coldMs": 1.465,
-      "warmMs": 0.039,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "70-frame-by-id.js",
-      "coldMs": 1.325,
-      "warmMs": 0.038,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "71-two-senders.js",
-      "coldMs": 1.401,
-      "warmMs": 0.039,
-      "cacheHit": true,
-      "listeners": 0,
-      "senders": 2,
-      "parseOk": true
-    },
-    {
-      "file": "72-self-removing-listener.js",
-      "coldMs": 5.635,
-      "warmMs": 0.039,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "73-source-plus-origin.js",
-      "coldMs": 5.572,
-      "warmMs": 0.064,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "74-url-object-origin.js",
-      "coldMs": 5.422,
-      "warmMs": 0.04,
-      "cacheHit": true,
-      "listeners": 1,
-      "senders": 1,
-      "parseOk": true
-    },
-    {
-      "file": "75-endswith-trap.js",
-      "coldMs": 2.379,
+      "coldMs": 6.698,
       "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
@@ -1538,8 +1313,8 @@
       "parseOk": true
     },
     {
-      "file": "76-origin-indexof-gap.js",
-      "coldMs": 44.056,
+      "file": "51-promise-then.js",
+      "coldMs": 1.86,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
@@ -1547,8 +1322,233 @@
       "parseOk": true
     },
     {
+      "file": "52-destructured-origin.js",
+      "coldMs": 2.289,
+      "warmMs": 0.04,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "53-aliased-origin.js",
+      "coldMs": 1.519,
+      "warmMs": 0.044,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "54-hostname-plus-exact.js",
+      "coldMs": 1.682,
+      "warmMs": 0.098,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "55-regex-flag.js",
+      "coldMs": 1.639,
+      "warmMs": 0.069,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "56-regex-template.js",
+      "coldMs": 1.902,
+      "warmMs": 0.1,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "57-set-has-gap.js",
+      "coldMs": 1.541,
+      "warmMs": 0.102,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "58-allowlist-indexof.js",
+      "coldMs": 1.703,
+      "warmMs": 0.06,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "59-indirect-two-hop.js",
+      "coldMs": 1.967,
+      "warmMs": 0.056,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "60-indirect-negated.js",
+      "coldMs": 1.739,
+      "warmMs": 0.061,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "61-callback-state-mismatch.js",
+      "coldMs": 2.348,
+      "warmMs": 0.045,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 2,
+      "parseOk": true
+    },
+    {
+      "file": "62-callback-error-desc.js",
+      "coldMs": 1.457,
+      "warmMs": 0.041,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "63-callback-popup-close.js",
+      "coldMs": 1.687,
+      "warmMs": 0.039,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "64-callback-null-opener.js",
+      "coldMs": 1.645,
+      "warmMs": 0.04,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "65-callback-session-storage.js",
+      "coldMs": 1.606,
+      "warmMs": 0.04,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "66-callback-frame.js",
+      "coldMs": 2.058,
+      "warmMs": 0.041,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "67-callback-hash.js",
+      "coldMs": 1.613,
+      "warmMs": 0.042,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "68-wildcard-no-check.js",
+      "coldMs": 1.175,
+      "warmMs": 0.059,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "69-const-target-origin.js",
+      "coldMs": 0.723,
+      "warmMs": 0.048,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "70-frame-by-id.js",
+      "coldMs": 0.75,
+      "warmMs": 0.04,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "71-two-senders.js",
+      "coldMs": 1.103,
+      "warmMs": 0.041,
+      "cacheHit": true,
+      "listeners": 0,
+      "senders": 2,
+      "parseOk": true
+    },
+    {
+      "file": "72-self-removing-listener.js",
+      "coldMs": 1.548,
+      "warmMs": 0.04,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "73-source-plus-origin.js",
+      "coldMs": 1.577,
+      "warmMs": 0.039,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "74-url-object-origin.js",
+      "coldMs": 1.42,
+      "warmMs": 0.039,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "75-endswith-trap.js",
+      "coldMs": 1.408,
+      "warmMs": 0.083,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
+      "file": "76-origin-indexof-gap.js",
+      "coldMs": 1.561,
+      "warmMs": 0.047,
+      "cacheHit": true,
+      "listeners": 1,
+      "senders": 1,
+      "parseOk": true
+    },
+    {
       "file": "77-dynamic-target-origin.js",
-      "coldMs": 1.537,
+      "coldMs": 0.813,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 0,
@@ -1557,7 +1557,7 @@
     },
     {
       "file": "78-onmessage-assignment.js",
-      "coldMs": 2.124,
+      "coldMs": 1.269,
       "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
@@ -1566,7 +1566,7 @@
     },
     {
       "file": "79-class-constructor-listener.js",
-      "coldMs": 2.948,
+      "coldMs": 4.052,
       "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
@@ -1575,8 +1575,8 @@
     },
     {
       "file": "81-regex-match.js",
-      "coldMs": 2.195,
-      "warmMs": 0.038,
+      "coldMs": 1.507,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1584,8 +1584,8 @@
     },
     {
       "file": "82-allowlist-two-fetch.js",
-      "coldMs": 2.578,
-      "warmMs": 0.038,
+      "coldMs": 9.514,
+      "warmMs": 0.056,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1593,8 +1593,8 @@
     },
     {
       "file": "83-react-useeffect.js",
-      "coldMs": 2.714,
-      "warmMs": 0.061,
+      "coldMs": 2.008,
+      "warmMs": 0.045,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1602,8 +1602,8 @@
     },
     {
       "file": "84-vue-service.js",
-      "coldMs": 3.117,
-      "warmMs": 0.046,
+      "coldMs": 2.439,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1611,8 +1611,8 @@
     },
     {
       "file": "85-message-bus.js",
-      "coldMs": 21.66,
-      "warmMs": 0.044,
+      "coldMs": 1.551,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1620,8 +1620,8 @@
     },
     {
       "file": "86-sdk-send-wrapper.js",
-      "coldMs": 2.032,
-      "warmMs": 0.045,
+      "coldMs": 1.086,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 0,
       "senders": 1,
@@ -1629,8 +1629,8 @@
     },
     {
       "file": "87-dynamic-import-static.js",
-      "coldMs": 2.063,
-      "warmMs": 0.046,
+      "coldMs": 0.754,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 0,
       "senders": 0,
@@ -1638,8 +1638,8 @@
     },
     {
       "file": "88-dynamic-import-template.js",
-      "coldMs": 1.647,
-      "warmMs": 0.043,
+      "coldMs": 0.985,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 0,
       "senders": 0,
@@ -1647,8 +1647,8 @@
     },
     {
       "file": "89-dynamic-import-variable.js",
-      "coldMs": 1.295,
-      "warmMs": 0.042,
+      "coldMs": 0.832,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 0,
       "senders": 0,
@@ -1656,8 +1656,8 @@
     },
     {
       "file": "90-dynamic-import-helper.js",
-      "coldMs": 3.333,
-      "warmMs": 0.12,
+      "coldMs": 1.674,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1665,8 +1665,8 @@
     },
     {
       "file": "91-set-has-allowlist.js",
-      "coldMs": 5.8,
-      "warmMs": 0.054,
+      "coldMs": 1.675,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 1,
@@ -1674,8 +1674,8 @@
     },
     {
       "file": "92-map-has-allowlist.js",
-      "coldMs": 2.797,
-      "warmMs": 0.046,
+      "coldMs": 1.487,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1683,8 +1683,8 @@
     },
     {
       "file": "93-switch-exact.js",
-      "coldMs": 3.738,
-      "warmMs": 0.063,
+      "coldMs": 1.238,
+      "warmMs": 0.039,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1692,8 +1692,8 @@
     },
     {
       "file": "94-switch-default-unguarded.js",
-      "coldMs": 2.036,
-      "warmMs": 0.042,
+      "coldMs": 1.247,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1701,8 +1701,8 @@
     },
     {
       "file": "95-multi-hop-5.js",
-      "coldMs": 37.233,
-      "warmMs": 0.046,
+      "coldMs": 2.474,
+      "warmMs": 0.041,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1710,8 +1710,8 @@
     },
     {
       "file": "96-object-property-dataflow.js",
-      "coldMs": 3.563,
-      "warmMs": 0.044,
+      "coldMs": 2.387,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1719,8 +1719,8 @@
     },
     {
       "file": "97-array-destructuring.js",
-      "coldMs": 2.289,
-      "warmMs": 0.044,
+      "coldMs": 1.605,
+      "warmMs": 0.065,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1728,8 +1728,8 @@
     },
     {
       "file": "98-closure-dataflow.js",
-      "coldMs": 6.289,
-      "warmMs": 0.044,
+      "coldMs": 4.026,
+      "warmMs": 0.042,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
@@ -1737,13 +1737,13 @@
     },
     {
       "file": "99-destructured-token.js",
-      "coldMs": 3.769,
-      "warmMs": 0.043,
+      "coldMs": 3.366,
+      "warmMs": 0.04,
       "cacheHit": true,
       "listeners": 1,
       "senders": 0,
       "parseOk": true
     }
   ],
-  "perfRunWallMs": 3775.803
+  "perfRunWallMs": 1880.498
 }

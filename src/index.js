@@ -87,8 +87,12 @@ async function main() {
     return;
   }
   if (cmd === 'matrix') {
-    const flags = parseFlags(rest);
-    if (flags.full || rest.includes('--full')) {
+    // NOTE: argv is destructured as [cmd, arg, ...rest], so a flag in the
+    // first position after the command ('matrix --full') lands in `arg`,
+    // not `rest`. parseFlags must see it, or --full/--json are silently
+    // dropped and the 4-mutation dance-break matrix runs instead.
+    const flags = parseFlags([arg, ...rest].filter(Boolean));
+    if (flags.full) {
       const { runFullMatrix, formatMatrixSummary } = require('./matrix');
       const result = await runFullMatrix({ provider: flags.provider });
       if (flags.json) { console.log(JSON.stringify(result, null, 2)); return; }

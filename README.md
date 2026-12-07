@@ -259,7 +259,7 @@ versioned knowledge store, promotion gate).
 ## Run it
 ```bash
 npm install
-npm test            # 133 tests (incl. runtime demo-flow tests on both providers)
+npm test            # 146 tests (incl. runtime demo-flow tests on both providers)
 npm run benchmark   # 200 synthetic fixtures
 npm run rank        # ranking-layer held-out evaluation + 5-fold CV
 npm run rank:raw    # raw lexical classifier (no deterministic features)

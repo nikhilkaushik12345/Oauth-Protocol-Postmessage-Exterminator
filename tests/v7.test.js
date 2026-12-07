@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('node:child_process');
 const { buildFullMatrix, simulateCombo, runMatrixLive, LIVE_SUBSET } = require('../src/matrix');
 const { runCanaryFlow } = require('../src/runtime/canary');
 const { evaluateChecklist, formatChecklist } = require('../src/checklist');
@@ -24,6 +25,18 @@ test('v7 matrix: full count is 432 (3 states x 6 response_types x 4 response_mod
   assert.equal(full.summary.leak, 170, `leak combos=${full.summary.leak}`);
   assert.deepEqual(full.summary.byLandingPage, { success: 20, error: 280, start: 60, login: 72 });
   assert.deepEqual(full.summary.byCredentialLocation, { none: 262, query: 14, fragment: 156 });
+});
+
+// Regression: 'matrix --full' must reach the 432-combo branch. The CLI
+// destructures argv as [cmd, arg, ...rest], so the flag lands in `arg`;
+// an earlier parseFlags(rest) silently dropped it and the 4-mutation
+// dance-break matrix ran instead. This test drives the real CLI.
+test('v7 matrix CLI: matrix --full --json returns the 432-combo matrix', { timeout: 600000 }, () => {
+  const out = execFileSync('node', ['src/index.js', 'matrix', '--full', '--json'], { cwd: ROOT, encoding: 'utf8', timeout: 590000 });
+  const result = JSON.parse(out);
+  assert.equal(result.total, 432, 'CLI --full must return the 432-combo matrix, not the 4-mutation subset');
+  assert.equal(result.summary.leak, 170);
+  assert.equal(result.live.liveTotal, LIVE_SUBSET.length);
 });
 
 test('v7 matrix: deterministic — two builds are identical', () => {
