@@ -3368,8 +3368,404 @@
         "STATIC"
       ],
       "notes": "v8 listener + sender pair sharing one exact origin (correlation shape, single file)"
+    },
+    {
+      "file": "301-react-router-loader-code-state.js",
+      "listeners": 0,
+      "senders": 1,
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "v9 React Router loader reads code/state, useLoaderData carries the code, opener post",
+      "expectedCallbackPaths": [
+        "success",
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "302-react-router-action-formdata.js",
+      "listeners": 0,
+      "senders": 0,
+      "originStates": [],
+      "senderTargetOrigins": [],
+      "notes": "v9 React Router action reads code/state from formData",
+      "expectedCallbackPaths": [
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "303-react-router-usesearchparams-callback.js",
+      "listeners": 0,
+      "senders": 2,
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "notes": "v9 React Router useSearchParams callback, success+error branches",
+      "expectedCallbackPaths": [
+        "success",
+        "error"
+      ]
+    },
+    {
+      "file": "304-react-router-navigate-state.js",
+      "listeners": 0,
+      "senders": 0,
+      "originStates": [],
+      "senderTargetOrigins": [],
+      "notes": "v9 React Router navigate() with state carrying code/state",
+      "expectedCallbackPaths": [
+        "success",
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "305-react-router-loader-trap.js",
+      "listeners": 0,
+      "senders": 1,
+      "originStates": [],
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v9 TRAP: loader code posted to opener with wildcard targetOrigin",
+      "expectedCallbackPaths": [
+        "success"
+      ]
+    },
+    {
+      "project": "306-react-router-project",
+      "listeners": 0,
+      "senders": 1,
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "v9 React Router multi-file project: loader + useLoaderData component",
+      "expectedCallbackPaths": [
+        "success",
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "307-react-router-loader-action-combined.js",
+      "listeners": 0,
+      "senders": 0,
+      "originStates": [],
+      "senderTargetOrigins": [],
+      "notes": "v9 React Router loader + action in one route file",
+      "expectedCallbackPaths": [
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "308-nextjs-server-action-callback.js",
+      "listeners": 0,
+      "senders": 0,
+      "originStates": [],
+      "senderTargetOrigins": [],
+      "notes": "v9 Next.js server action ('use server') reads code/state from formData",
+      "expectedCallbackPaths": [
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "309-nextjs-route-handler-redirect.js",
+      "listeners": 0,
+      "senders": 0,
+      "originStates": [],
+      "senderTargetOrigins": [],
+      "notes": "v9 Next.js route handler GET redirects with code/state",
+      "expectedCallbackPaths": [
+        "stateCheck"
+      ]
+    },
+    {
+      "file": "310-nextjs-searchparams-page.js",
+      "listeners": 0,
+      "senders": 2,
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC",
+        "STATIC"
+      ],
+      "notes": "v9 Next.js searchParams-props page, success+error branches",
+      "expectedCallbackPaths": [
+        "success",
+        "error"
+      ]
+    },
+    {
+      "file": "311-nextjs-server-action-trap.js",
+      "listeners": 0,
+      "senders": 0,
+      "originStates": [],
+      "senderTargetOrigins": [],
+      "notes": "v9 TRAP: server action forwards code to fetch with no state check"
+    },
+    {
+      "project": "312-nextjs-project",
+      "listeners": 0,
+      "senders": 1,
+      "originStates": [],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "v9 Next.js multi-file project: route handler + searchParams page",
+      "expectedCallbackPaths": [
+        "success"
+      ]
+    },
+    {
+      "file": "313-nextjs-use-client-listener.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 Next.js 'use client' page: useSearchParams code + useEffect listener with cleanup"
+    },
+    {
+      "file": "314-sdk-bus-forward-guarded.js",
+      "listeners": 2,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 SDK bus: guarded emitter forwards event, subscriber inherits exact validation"
+    },
+    {
+      "file": "315-sdk-bus-forward-unguarded-trap.js",
+      "listeners": 2,
+      "senders": 0,
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 TRAP: bus forwards event.data with no origin check; subscriber still flagged"
+    },
+    {
+      "file": "316-sdk-bus-forward-data-guarded.js",
+      "listeners": 2,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 SDK bus: guarded emitter forwards event.data only"
+    },
+    {
+      "file": "317-sdk-bus-two-channels.js",
+      "listeners": 3,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 SDK bus: one guarded emitter, two channels (emit + dispatch), two subscribers"
+    },
+    {
+      "project": "318-sdk-bus-project",
+      "listeners": 2,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 SDK bus multi-file project: cross-file forward, subscriber attributed + inherits guard"
+    },
+    {
+      "file": "319-sdk-bus-channel-mismatch.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 SDK bus: channel mismatch \u2014 subscriber on another channel is not attributed"
+    },
+    {
+      "file": "320-sdk-bus-subscriber-own-guard.js",
+      "listeners": 2,
+      "senders": 0,
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 SDK bus: unguarded emitter, subscriber checks origin itself"
+    },
+    {
+      "file": "321-react-useeffect-cleanup-not-live.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 React useEffect cleanup: listener removed on unmount, not live"
+    },
+    {
+      "file": "322-vue-onmounted-onunmounted.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 Vue onMounted/onUnmounted: listener removed on unmount, not live"
+    },
+    {
+      "file": "323-svelte-onmount-ondestroy.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 Svelte onMount/onDestroy: listener removed on destroy, not live"
+    },
+    {
+      "file": "324-lifecycle-no-cleanup-live.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 useEffect without cleanup: listener stays live"
+    },
+    {
+      "file": "325-lifecycle-removal-wrong-handler.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 cleanup removes a different handler: listener stays live"
+    },
+    {
+      "file": "326-lifecycle-componentwillunmount.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 React class componentWillUnmount removes the listener, not live"
+    },
+    {
+      "file": "327-forwarding-wrapper-inline.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 v8 left-open resolved: single-call forwarding wrapper (inline arrow), guard in callee"
+    },
+    {
+      "file": "328-forwarding-wrapper-named.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 v8 left-open resolved: named forwarding wrapper, guard in callee"
+    },
+    {
+      "file": "329-forwarding-wrapper-unguarded-trap.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 TRAP: forwarding wrapper resolves to an unguarded callee \u2014 still flagged"
+    },
+    {
+      "file": "330-factory-call-handler.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 v8 left-open resolved: factory call returns the handler"
+    },
+    {
+      "file": "331-factory-call-unknown.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "UNKNOWN"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 PINNED GAP: factory returns a handler from outside the file \u2014 UNKNOWN"
+    },
+    {
+      "file": "332-ternary-handler-choice.js",
+      "listeners": 2,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 v8 left-open resolved: ternary handler choice reports both branches"
+    },
+    {
+      "file": "333-ternary-handler-unknown-branch.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 ternary with one unknown branch: known branch reported, unknown not invented"
+    },
+    {
+      "file": "334-map-get-handler.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 v8 left-open resolved: Map literal handler via Map.get with literal key"
+    },
+    {
+      "file": "335-map-set-handler.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 Map handler built with .set() after construction"
+    },
+    {
+      "file": "336-map-get-unknown-key.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "UNKNOWN"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v9 PINNED GAP: Map.get with a computed key \u2014 UNKNOWN"
     }
   ],
   "notes": "All fixtures are synthetic. No real tokens, codes, or credentials. Expected values are ground truth for the benchmark runner.",
-  "version": "8.0.0"
+  "version": "9.0.0"
 }
