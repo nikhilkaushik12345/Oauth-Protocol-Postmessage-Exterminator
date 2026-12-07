@@ -1,11 +1,11 @@
 {
   "name": "oauth-postmessage-platform",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "description": "Adaptive, evidence-driven OAuth communication security research platform — Phase 3-10 (synthetic fixtures + localhost runtime only)",
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
-    "test": "node --test tests/v4.test.js tests/discovery.test.js tests/project.test.js tests/sourcemap.test.js tests/rank.test.js tests/harness.test.js tests/runtime.test.js tests/dataflow.test.js tests/verify.test.js tests/orchestrator.test.js tests/research.test.js tests/mcp.test.js tests/report.test.js tests/v5.test.js tests/v6.test.js tests/taint.test.js tests/graph.test.js tests/v7.test.js tests/v8.test.js",
+    "test": "node --test tests/v4.test.js tests/discovery.test.js tests/project.test.js tests/sourcemap.test.js tests/rank.test.js tests/harness.test.js tests/runtime.test.js tests/dataflow.test.js tests/verify.test.js tests/orchestrator.test.js tests/research.test.js tests/mcp.test.js tests/report.test.js tests/v5.test.js tests/v6.test.js tests/taint.test.js tests/graph.test.js tests/v7.test.js tests/v8.test.js tests/v9.test.js",
     "test:fast": "node --test tests/discovery.test.js tests/project.test.js tests/sourcemap.test.js tests/rank.test.js tests/harness.test.js tests/dataflow.test.js tests/report.test.js",
     "benchmark": "node src/index.js benchmark",
     "analyze": "node src/index.js analyze",

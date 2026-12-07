@@ -436,7 +436,12 @@ function analyseFramework({ ast, content }) {
   return {
     loaders, serverActions, routeHandlers, searchParamsProps,
     useSearchParamsReads, useLoaderDataReads, navigateStateCalls,
-    busForwards, busSubscriptions, lifecycleRemovals, params,
+    busForwards, busSubscriptions, lifecycleRemovals,
+    // One entry per param name: the same .get() is recorded once by the
+    // role walk (via 'loader' / 'server-action') and once by the generic
+    // .get() walk (via 'loader-request' / 'searchParams') — the name is
+    // the fact, the via is the first route that found it.
+    params: [...new Map(params.map((p) => [p.name, p])).values()],
   };
 }
 
