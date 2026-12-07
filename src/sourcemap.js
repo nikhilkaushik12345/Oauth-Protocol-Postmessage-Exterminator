@@ -77,4 +77,158 @@ function extractSourceMappingURL(content) {
   return m ? m[1] : null;
 }
 
-module.exports = { resolveLocation, validateMap, parseMap, extractSourceMappingURL, traceMappingAvailable: Boolean(TraceMap) };
+// Resolve one generated position through one map. Internal helper for
+// the chained resolvers below; returns { ok, pos } or { ok:false, status, reason }.
+function resolveOne(mapRaw, line, column) {
+  const map = parseMap(mapRaw);
+  const v = validateMap(map);
+  if (!v.valid) return { ok: false, status: 'INVALID_MAP', reason: v.reason };
+  if (!TraceMap) {
+    return { ok: false, status: 'SOURCE_MAPPING_FAILED', reason: `trace-mapping unavailable: ${traceMappingError}` };
+  }
+  try {
+    const tracer = new TraceMap(map);
+    const pos = originalPositionForFn(tracer, { line, column });
+    if (!pos || pos.source == null) {
+      return { ok: false, status: 'UNMAPPED', reason: 'no mapping for this generated position' };
+    }
+    return { ok: true, pos: { source: pos.source, line: pos.line, column: pos.column, name: pos.name || null } };
+  } catch (e) {
+    return { ok: false, status: 'SOURCE_MAPPING_FAILED', reason: e.message };
+  }
+}
+
+// v8 — chained source-map resolution.
+// mapRaws: ordered list of map raws, bundle map first, each subsequent map
+// the map of the previous link's original source. Resolves step by step
+// and reports the full chain in the finding.
+// Returns { status, original, chain, missingLink, missingSource, reason }.
+// status: MAPPED | BROKEN_CHAIN | UNMAPPED | INVALID_MAP | NO_MAP | SOURCE_MAPPING_FAILED
+// BROKEN_CHAIN means a link's map is absent (null entry): the chain stops
+// there and missingLink / missingSource name exactly which link is missing
+// — never silently stopping, never fabricating an original.
+function resolveChainedLocation({ mapRaws, generatedLine, generatedColumn }) {
+  if (!mapRaws || !mapRaws.length) {
+    return { status: 'NO_MAP', original: null, chain: [], missingLink: null, missingSource: null, reason: 'no source map supplied' };
+  }
+  const chain = [];
+  let line = generatedLine;
+  let column = generatedColumn;
+  for (let i = 0; i < mapRaws.length; i++) {
+    if (mapRaws[i] == null) {
+      return {
+        status: 'BROKEN_CHAIN', original: null, chain,
+        missingLink: i, missingSource: chain.length ? chain[chain.length - 1].source : null,
+        reason: `chain link ${i + 1}: source map missing for ${chain.length ? chain[chain.length - 1].source : 'bundle'}`,
+      };
+    }
+    const r = resolveOne(mapRaws[i], line, column);
+    if (!r.ok) {
+      return {
+        status: r.status === 'UNMAPPED' ? 'UNMAPPED' : r.status, original: null, chain,
+        missingLink: i, missingSource: chain.length ? chain[chain.length - 1].source : null,
+        reason: `chain link ${i + 1}: ${r.reason}`,
+      };
+    }
+    chain.push({ link: i + 1, source: r.pos.source, line: r.pos.line, column: r.pos.column, name: r.pos.name, status: 'MAPPED' });
+    line = r.pos.line;
+    column = r.pos.column;
+  }
+  const last = chain[chain.length - 1];
+  return {
+    status: 'MAPPED',
+    original: { source: last.source, line: last.line, column: last.column, name: last.name },
+    chain, missingLink: null, missingSource: null, reason: null,
+  };
+}
+
+// v8 — resolve a chained source map from files on disk.
+// dir holds bundleFile (e.g. bundle.js) whose sourceMappingURL points at
+// the first map; each resolved source is then followed: if that source
+// file carries its own sourceMappingURL, its map is the next link.
+// A source file with no sourceMappingURL ends the chain (MAPPED). A
+// sourceMappingURL whose map file is absent is BROKEN_CHAIN, naming the
+// missing map file and the source that pointed at it. Inline data: URIs
+// are decoded by parseMap at every link. At most 10 links are followed;
+// a longer chain is reported as BROKEN_CHAIN (cycle / runaway guard).
+function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }) {
+  const fs = require('fs');
+  const path = require('path');
+  const bundlePath = path.join(dir, bundleFile);
+  let bundleContent;
+  try {
+    bundleContent = fs.readFileSync(bundlePath, 'utf8');
+  } catch (e) {
+    return { status: 'NO_MAP', original: null, chain: [], missingLink: null, missingSource: null, missingMap: null, reason: `bundle file unreadable: ${e.message}` };
+  }
+  const firstUrl = extractSourceMappingURL(bundleContent);
+  if (!firstUrl) {
+    return { status: 'NO_MAP', original: null, chain: [], missingLink: null, missingSource: null, missingMap: null, reason: 'bundle has no sourceMappingURL' };
+  }
+  let currentMapRaw;
+  if (firstUrl.startsWith('data:')) {
+    currentMapRaw = firstUrl;
+  } else {
+    const mapPath = path.join(dir, firstUrl);
+    if (!fs.existsSync(mapPath)) {
+      return { status: 'BROKEN_CHAIN', original: null, chain: [], missingLink: 0, missingSource: bundleFile, missingMap: firstUrl, reason: `chain link 1: source map file missing: ${firstUrl}` };
+    }
+    currentMapRaw = fs.readFileSync(mapPath, 'utf8');
+  }
+  const chain = [];
+  let line = generatedLine;
+  let column = generatedColumn;
+  let currentDir = dir;
+  for (let link = 1; link <= 10; link++) {
+    const r = resolveOne(currentMapRaw, line, column);
+    if (!r.ok) {
+      return {
+        status: r.status === 'UNMAPPED' ? 'UNMAPPED' : r.status, original: null, chain,
+        missingLink: link - 1, missingSource: chain.length ? chain[chain.length - 1].source : bundleFile,
+        missingMap: null, reason: `chain link ${link}: ${r.reason}`,
+      };
+    }
+    chain.push({ link, source: r.pos.source, line: r.pos.line, column: r.pos.column, name: r.pos.name, status: 'MAPPED' });
+    line = r.pos.line;
+    column = r.pos.column;
+    // Follow the resolved source: does it carry its own source map?
+    const sourcePath = path.join(currentDir, r.pos.source);
+    if (!fs.existsSync(sourcePath)) {
+      // Position is MAPPED; the source file itself is absent on disk, so
+      // no further link can be followed. Report the position honestly
+      // and flag the missing source file instead of inventing a next link.
+      return {
+        status: 'MAPPED',
+        original: { source: r.pos.source, line: r.pos.line, column: r.pos.column, name: r.pos.name },
+        chain, missingLink: null, missingSource: r.pos.source, missingMap: null,
+        reason: `chain ends at link ${link}: original source file not on disk: ${r.pos.source}`,
+      };
+    }
+    const sourceContent = fs.readFileSync(sourcePath, 'utf8');
+    const nextUrl = extractSourceMappingURL(sourceContent);
+    if (!nextUrl) {
+      return {
+        status: 'MAPPED',
+        original: { source: r.pos.source, line: r.pos.line, column: r.pos.column, name: r.pos.name },
+        chain, missingLink: null, missingSource: null, missingMap: null, reason: null,
+      };
+    }
+    if (nextUrl.startsWith('data:')) {
+      currentMapRaw = nextUrl;
+    } else {
+      const nextMapPath = path.join(path.dirname(sourcePath), nextUrl);
+      if (!fs.existsSync(nextMapPath)) {
+        return {
+          status: 'BROKEN_CHAIN', original: null, chain,
+          missingLink: link, missingSource: r.pos.source, missingMap: nextUrl,
+          reason: `chain link ${link + 1}: source map file missing: ${nextUrl} (pointed to by ${r.pos.source})`,
+        };
+      }
+      currentMapRaw = fs.readFileSync(nextMapPath, 'utf8');
+    }
+    currentDir = path.dirname(sourcePath);
+  }
+  return { status: 'BROKEN_CHAIN', original: null, chain, missingLink: chain.length, missingSource: chain[chain.length - 1].source, missingMap: null, reason: 'chain exceeded 10 links — treated as broken (cycle or runaway)' };
+}
+
+module.exports = { resolveLocation, resolveChainedLocation, resolveChainFromDir, validateMap, parseMap, extractSourceMappingURL, traceMappingAvailable: Boolean(TraceMap) };

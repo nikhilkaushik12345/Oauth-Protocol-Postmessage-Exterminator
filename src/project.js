@@ -87,6 +87,76 @@ function correlateProject({ senders, listeners, originAnalyses, configValues, st
   return { correlations, unresolvedCorrelations };
 }
 
+// v8 — dynamic import() edges, first-class at project level.
+// For each file, every dynamic import() is resolved against the project
+// tree: STATIC_RESOLVED specifiers that point at a project file attribute
+// that module's listeners/senders to the importing file through the edge
+// (importedListenerIds / importedSenderIds). PARTIALLY_RESOLVED imports
+// attribute only when their known prefix matches exactly one project
+// file, and the edge says so. UNKNOWN imports attribute nothing — never
+// guessed. The edge is labelled with its resolution, so the importing
+// file's graph can show where its listeners/senders came from.
+function buildImportEdges({ dir, graph, perFileImports, listeners, senders }) {
+  const edges = [];
+  const relOf = (abs) => path.relative(dir, abs);
+  const resolveTarget = (fromAbs, specifier) => {
+    const base = path.resolve(path.dirname(fromAbs), specifier);
+    const candidates = [base, `${base}.js`, path.join(base, 'index.js')];
+    for (const c of candidates) {
+      if (graph.files.includes(c)) return c;
+    }
+    return null;
+  };
+  for (const [fromAbs, imports] of perFileImports.entries()) {
+    for (const imp of imports) {
+      const edge = {
+        fromFile: relOf(fromAbs),
+        specifier: imp.specifier,
+        prefix: imp.prefix || null,
+        resolution: imp.resolution,
+        kind: imp.kind,
+        toFile: null,
+        attributed: false,
+        importedListenerIds: [],
+        importedSenderIds: [],
+        note: imp.note || null,
+      };
+      if (imp.resolution === 'STATIC_RESOLVED' && imp.specifier) {
+        const target = resolveTarget(fromAbs, imp.specifier);
+        if (target) {
+          edge.toFile = relOf(target);
+          edge.attributed = true;
+          edge.note = `dynamic import resolves to project file ${edge.toFile}; its listeners/senders flow through this edge`;
+        } else {
+          edge.note = `dynamic import resolves to ${imp.specifier}, which is not a file in this project — nothing attributed`;
+        }
+      } else if (imp.resolution === 'PARTIALLY_RESOLVED' && imp.prefix) {
+        const prefix = imp.prefix.replace(/^\.\//, '');
+        const matches = graph.files.filter((f) => relOf(f).startsWith(prefix));
+        if (matches.length === 1) {
+          edge.toFile = relOf(matches[0]);
+          edge.attributed = true;
+          edge.note = `known prefix ${imp.prefix} matches exactly one project file (${edge.toFile}); attribution is prefix-based, not exact`;
+        } else {
+          edge.note = matches.length === 0
+            ? `known prefix ${imp.prefix} matches no project file — nothing attributed`
+            : `known prefix ${imp.prefix} matches ${matches.length} project files — ambiguous, nothing attributed`;
+        }
+      } else {
+        edge.note = 'dynamic import specifier is not statically resolvable — nothing attributed, never guessed';
+      }
+      if (edge.attributed && edge.toFile) {
+        edge.importedListenerIds = listeners.filter((l) => l.file === edge.toFile).map((l) => l.id);
+        edge.importedSenderIds = senders.filter((s) => s.file === edge.toFile).map((s) => s.id);
+      }
+      edge.importedListeners = edge.importedListenerIds.length;
+      edge.importedSenders = edge.importedSenderIds.length;
+      edges.push(edge);
+    }
+  }
+  return edges;
+}
+
 function analyzeProject(dir) {
   const graph = buildModuleGraph(dir);
   const dataHelpers = buildDataHelpers(graph);
@@ -103,12 +173,15 @@ function analyzeProject(dir) {
   const dataflows = [];
   const callbackPages = [];
   const perFile = [];
+  const perFileImports = new Map();
   for (const fp of graph.files) {
     const content = fs.readFileSync(fp, 'utf8');
     const r = analyzeSource({ content, filePath: path.relative(dir, fp), moduleContext });
     // analyzeSource already ran discovery without cross-file context for
     // wrappers/helpers unless passed through — it accepts moduleContext now.
-    perFile.push({ file: path.relative(dir, fp), listeners: r.listeners.length, senders: r.senders.length });
+    perFileImports.set(fp, r.dynamicImports || []);
+    const importedViaEdges = { listeners: 0, senders: 0 };
+    perFile.push({ file: path.relative(dir, fp), listeners: r.listeners.length, senders: r.senders.length, dynamicImports: (r.dynamicImports || []).map((d) => d.resolution), importedListeners: importedViaEdges.listeners, importedSenders: importedViaEdges.senders });
     for (const l of r.listeners) listeners.push({ ...l, file: path.relative(dir, fp) });
     for (const s of r.senders) senders.push({ ...s, file: path.relative(dir, fp) });
     for (const o of r.originAnalyses) originAnalyses.push({ ...o, file: path.relative(dir, fp) });
@@ -122,6 +195,14 @@ function analyzeProject(dir) {
     }
   }
   const { correlations, unresolvedCorrelations } = correlateProject({ senders, listeners, originAnalyses, configValues: graph.configValues, store });
+  // v8: dynamic import() edges — imported modules' listeners/senders
+  // attributed to the importing file, edge labelled with its resolution.
+  const importEdges = buildImportEdges({ dir, graph, perFileImports, listeners, senders });
+  for (const pf of perFile) {
+    const incoming = importEdges.filter((e) => e.fromFile === pf.file && e.attributed);
+    pf.importedListeners = incoming.reduce((a, e) => a + e.importedListeners, 0);
+    pf.importedSenders = incoming.reduce((a, e) => a + e.importedSenders, 0);
+  }
   const snap = store.toJSON();
   return {
     dir, analysisVersion: ANALYSIS_VERSION,
@@ -129,8 +210,9 @@ function analyzeProject(dir) {
     perFile, listeners, senders, originAnalyses, dataflows, callbackPages,
     correlations,
     unresolvedCorrelations,
+    importEdges,
     evidence: snap.evidence, edges: snap.edges,
   };
 }
 
-module.exports = { analyzeProject, buildDataHelpers, correlateProject };
+module.exports = { analyzeProject, buildDataHelpers, correlateProject, buildImportEdges };

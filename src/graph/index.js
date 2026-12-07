@@ -109,6 +109,18 @@ function buildGraph({ content, filePath = '<inline>' }) {
   const callGraph = buildCallGraph(ast, content, hash, consts);
   for (const n of callGraph.nodes) g.addNode(n);
   for (const e of callGraph.edges) g.addEdge(e.from, e.to, e.kind, e.detail);
+  // v8: dynamic import() edges are first-class in the graph — each
+  // dynamic-import call site gets a module node labelled with the
+  // specifier (or its known prefix / import() when UNKNOWN) and a
+  // DYNAMIC_IMPORTS edge from the call site to that module. The module
+  // node carries the resolution, so an UNKNOWN import is an explicit
+  // unknown module, never an invented file.
+  for (const site of callGraph.callSites) {
+    if (site.calleeKind !== 'dynamic-import') continue;
+    const modId = `module:${hash.slice(0, 12)}:${site.start}`;
+    g.addNode({ id: modId, kind: 'module', label: site.callee, loc: site.loc, resolution: site.resolution });
+    g.addEdge(site.id, modId, 'DYNAMIC_IMPORTS', site.detail || site.callee);
+  }
   // Top-level pseudo-function node (the program body holds registrations).
   const topId = `fn:${hash.slice(0, 12)}:<top-level>`;
   g.addNode({ id: topId, kind: 'function', label: '<top-level>', fnKind: 'program', loc: locOf(ast.program) });
