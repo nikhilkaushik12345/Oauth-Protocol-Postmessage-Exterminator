@@ -1,12 +1,133 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v5.0.0** — synthetic fixtures + localhost runtime only. No live Gmail login,
-no real OAuth consent, no real codes/tokens/cookies, no unauthorized
-live-site testing. Secrets are redacted by default (keys / types / hashes only).
+**v6.0.0** — universal engine first: scan any app directory or authorized
+localhost URL, trace any browser flow, follow any secret by taint, reconstruct
+the full OAuth lifecycle. Synthetic fixtures + localhost runtime only. No live
+Gmail login, no real OAuth consent, no real codes/tokens/cookies, no
+unauthorized live-site testing. Secrets are redacted by default (keys / types /
+hashes only). Non-localhost URLs are refused unless explicitly allowlisted.
 
-Verified 2026-12-07: `npm test` 95/95, benchmark 200/200 fixtures,
+Verified 2026-12-08: `npm test` 134/134, benchmark 200/200 fixtures,
 listener/sender precision/recall 1.000, origin accuracy 1.000,
-resolution 0.982. See `PHASE_REPORT.md` for the v5 section.
+resolution 0.982. See `PHASE_REPORT.md` for the v6 section.
+
+## v6.0.0 — Universal engine first, research checklist second, fixtures third
+
+The ordering is the point. The universal engine is the tool; the published
+research (Dirty Dance, Facebook/Slack/Reddit/Semrush/Zoom, redirect_uri
+families, Referer/window.name) is a *derived checklist* that falls out when the
+engine is applied — each item provable as "covered by engine capability X on
+evidence Y". Fixtures are only the regression test for the engine, never the
+engine itself.
+
+**1. Universal engine.** One picture for any app, any flow, any secret:
+- `node src/index.js scan <dir-or-url>` — crawls all JS/HTML (bundled,
+  minified, inline scripts, dynamic `import()` graph), runs the analyser on
+  every file, aggregates listeners, senders, origin-state distribution,
+  per-file findings, cross-file sender→listener correlations with evidence,
+  callback pages, and taint totals. JSON + human summary.
+- Runtime tracer (`src/runtime/tracer.js`) — DevTools MCP 1.15.0 primary,
+  Playwright+CDP fallback (provider recorded per run). Patches
+  `postMessage`/`addEventListener` in every frame; records send time, sender
+  window/frame, targetOrigin, data keys/types/hash (never raw values),
+  listener invocations, origin at receipt, validation outcome, and
+  navigation/popup/redirect/network events into one ordered **taint
+  timeline** — every event carries its taint labels.
+- Taint tracking (`src/taint.js`) — the centre of v6. Sources: code,
+  id_token, access_token, refresh_token, state, nonce, code_verifier,
+  email/profile fields, `location.href/search/hash`, `window.name`, storage
+  and cookie reads. Propagation (static): assignments, destructuring,
+  object/array, calls/returns, await/`.then`, JSON, URLSearchParams/URL,
+  concat/templates, storage, postMessage — every hop with file/line/kind
+  evidence. Propagation (runtime): the recorder tracks tainted values live
+  in the page (hash-based registry, raw values never leave the page).
+  Sinks: wildcard postMessage, untrusted-origin send, innerHTML/
+  `document.write`/`eval`, third-party fetch/XHR/beacon/WebSocket,
+  storage, `window.open`/navigation, console, `document.cookie`,
+  `window.name` writes, subresource URLs, clipboard. A leak is a tainted
+  value reaching a sink / untrusted window / wildcard send / unguarded
+  listener — reported with source, full path, intermediate listeners/pages,
+  and the exact validation that failed or was absent. Unobserved links are
+  UNKNOWN, never invented. Stitching: confirmed only when static AST path +
+  dynamic canary observation agree on source/sink/landing page/mutation.
+- OAuth lifecycle (`src/lifecycle-trace.js`) — start → authorisation request
+  → callback (code/error/state/nonce/PKCE) → token exchange (network POST
+  metadata only, redacted) → session. Per-stage messages, listeners,
+  validations, and honest UNKNOWN gaps. Success + error + failure paths.
+- Event-breaker graph (`src/graph/`) — for one listener or one postMessage,
+  the full tree: AST tree, per-function control-flow graph (branches, early
+  returns, try/catch, switch), call graph (wrappers, aliases, framework
+  wrappers, dynamic import), data-flow graph (definitions/uses + taint
+  edges), and event graph (registration site, handler resolved or UNKNOWN,
+  event param + destructuring, every `event.origin/source/data` read, every
+  string/template/regex/allowlist touched, every branch/guard, every call,
+  every sink with guarded true/false, upstream senders and downstream
+  receivers). Strings resolve to EXACTLY_RESOLVED / PARTIALLY_RESOLVED /
+  UNKNOWN, never guessed. `node src/index.js graph <file> --listener <id>`
+  / `--sender <id>`; JSON + expandable tree in `report.html`.
+
+**2. Derived research checklist** (`src/checklist.js`, `node src/index.js
+checklist <dir-or-url>`). DD-01–DD-14 map the Dirty Dance chain onto engine
+capabilities: break primitives (invalid/attacker state, response_type
+switching code→code,id_token forcing fragment, response_mode switching,
+redirect_uri quirks: case-shift, extra path, extra query/fragment, extra
+registered start-page URIs), the three gadget families (weak/no-origin
+listener echoing `location.href`; XSS on sandbox/third-party domain via
+`window.name` + source-only check; third-party storage/analytics/chat
+storing the URL), PKCE/state non-defences (the attacker IS the initiator),
+and the Facebook/Slack/Reddit/Semrush/Zoom/Referer/window.name cases.
+Coverage: 13 full, 1 partial — DD-11 (redirect_uri bypass families) is
+honestly partial: server-side redirect_uri validation is out of reach for
+client-side JS analysis; the engine detects the consequence and the
+dance-break matrix proves the landing-page half. The dance-break matrix
+(`node src/index.js matrix`) drives the synthetic IdP through the four break
+mutations and observes whether the credential stays in the landing URL with
+gadgets firing: **4/4 covered** (CDP).
+
+**3. Fixtures as regression only.** The 200 fixtures stay green (benchmark
+200/200, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
+v2) are hand-labelled leak kinds; the static engine matches 25/25. The
+taint ranker (`npm run rank:taint`) is hypothesis-only: 27 labelled entries,
+5-fold CV mean 0.747, held-out 0.667 (4/6) — it ranks ambiguous paths for
+human review and never decides a leak.
+
+**Demo app** (`src/runtime/demo-oauth/`, localhost only, synthetic): 7 flows
+— popup, redirect, iframe/GIS, taint-safe vs taint-leak (side by side), and
+dirty-safe vs dirty-leak (Dirty Dance error-page gadgets). Verified live
+(both providers where noted):
+- popup: sends=2, invokes=2, listeners=2, popups=1, navigations=2,
+  networkPosts=1, originChecks passed=2, session observed, lifecycle 5/5
+- redirect: sends=0, invokes=0, listeners=0, navigations=3, networkPosts=1,
+  session observed, lifecycle 5/5
+- iframe: sends=1, invokes=1, listeners=1, frames=1 (CDP) / 0 (MCP),
+  navigations=2 (CDP) / 1 (MCP), networkPosts=0, passed=1, lifecycle 3/5
+  (callback + token-exchange honestly UNKNOWN)
+- taint-safe: sends=1, invokes=1, listeners=1, staticLeaks=0,
+  runtimeLeaks=0, stitched 1/1, gaps=0
+- taint-leak: sends=2, invokes=2, listeners=1, staticLeaks=4,
+  runtimeLeaks=5, stitched 2/2, gaps=0
+- dirty-leak (CDP): sends=2, invokes=2, listeners=2, popups=1,
+  navigations=2, staticLeaks=4, runtimeLeaks=4 (localStorage,
+  window-name-leak, referer-leak, url-echo-send), stitched 2/2, gaps=0,
+  session observed, lifecycle 4/5 (no token exchange — honest gap)
+- dirty-safe (CDP): sends=2, invokes=2, listeners=2, popups=1,
+  navigations=3, passed=2, staticLeaks=0, runtimeLeaks=0, stitched 2/2,
+  gaps=0, session observed, lifecycle 4/5
+- dirty-leak/dirty-safe on MCP: sends=2, invokes=1, listeners=1, popups=1;
+  leak runtimeLeaks=1 (url-echo-send only — the error page's load-time
+  listener and load-time gadgets are unobserved because MCP injects after
+  page load; recorded as an instrumentation gap); safe runtimeLeaks=0,
+  lifecycle 3/5 (callback stage UNKNOWN — the URL was scrubbed before the
+  first poll saw the popup).
+
+**Instrumentation honesty.** Two verified quirks are documented, not
+hidden: (1) any JS wrapper around `window.postMessage` becomes the
+incumbent realm, so `MessageEvent.source` on the receiving side is the
+target window itself instead of the calling window — delivery is
+unaffected, only page code replying via `event.source.postMessage` replies
+to itself under instrumentation (demo pages use `window.opener` instead);
+(2) the DevTools MCP page list drops replaceState'd pages unless the
+parenthesised canonical URL is parsed (fixed in `src/runtime/mcp-client.js`).
 
 ## What this is
 Deterministic, evidence-first analysis of OAuth-related browser communication:
@@ -43,10 +164,11 @@ versioned knowledge store, promotion gate).
 ## Run it
 ```bash
 npm install
-npm test            # 95 tests (incl. 10 Playwright runtime tests)
+npm test            # 134 tests (incl. runtime demo-flow tests on both providers)
 npm run benchmark   # 200 synthetic fixtures
 npm run rank        # ranking-layer held-out evaluation + 5-fold CV
 npm run rank:raw    # raw lexical classifier (no deterministic features)
+npm run rank:taint  # taint ranker (hypothesis-only) — CV + held-out + review queue
 npm run gap         # benchmark + gap report
 npm run report      # writes report.html
 npm run perf        # cold/warm timings, cache hit rate
@@ -54,6 +176,13 @@ node src/index.js analyze fixtures/01-exact-origin.js
 node src/index.js analyze <file.js> --json
 node src/index.js project fixtures/24-sender-receiver-pair
 node src/index.js devtools   # DevTools MCP availability status
+node src/index.js scan <dir-or-url>            # v6 universal scan (dir or localhost URL)
+node src/index.js scan <dir> --json             # machine-readable scan
+node src/index.js demo popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak [--provider cdp|mcp]
+node src/index.js taint <dir-or-url>            # v6 taint leaks + review queue
+node src/index.js checklist <dir-or-url>        # v6 derived research checklist (DD-01..DD-14)
+node src/index.js matrix [--provider cdp|mcp]   # v6 dance-break matrix (4 mutations)
+node src/index.js graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--html <file>]
 ```
 
 ## Layout
@@ -69,6 +198,12 @@ node src/index.js devtools   # DevTools MCP availability status
 - `src/evidence.js`, `src/ids.js`, `src/redact.js` — evidence model, stable IDs, redaction
 - `src/analyze.js` — orchestrator + content-hash cache (context-aware in v2)
 - `src/runtime/` — Playwright recorder, localhost server, test pages (rt1–rt6), DevTools MCP adapter
+- `src/runtime/tracer.js`, `src/runtime/demo.js`, `src/runtime/demo-oauth/` — v6 universal tracer, demo flows (popup/redirect/iframe/taint/dirty), lifecycle trace
+- `src/scan.js`, `src/allowlist.js`, `src/html.js`, `src/lifecycle-trace.js` — v6 universal scan, allowlist gate, HTML script extraction, lifecycle reconstruction
+- `src/taint.js` — v6 taint sources / propagation / sinks / leak classification / stitching
+- `src/checklist.js` — v6 derived research checklist (DD-01..DD-14) + dance-break matrix
+- `src/graph/` — v6 event-breaker graph: strings, AST tree, CFG, call graph, dataflow, event graph
+- `src/rank/taint-*.js` — v6 taint ranker (hypothesis-only)
 - `src/rank/` — AST-feature embeddings/similarity + fixture-trained classifier (hypothesis-only; 28 features in v4)
 - `src/harness/` — mutation generator, gap report, generated fixtures
 - `src/knowledge/` — versioned knowledge / feedback store (`knowledge/knowledge.json`, K-001–K-018)

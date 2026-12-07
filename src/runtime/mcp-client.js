@@ -57,10 +57,22 @@ function resolveServerEntry() {
 function parsePagesText(text) {
   // Format observed from the real server (1.15.0):
   //   ## Pages\n1: about:blank\n2: http://127.0.0.1:PORT/rt1-parent.html [selected]
+  // A page whose URL changed after navigation (e.g. history.replaceState
+  // scrubbing a credential off the URL — the Dirty Dance safe case) is
+  // shown as a truncated display URL plus the CURRENT url in parens:
+  //   2: 127.0.0.1:PORT/dirty/safe/error.html?code=SYNT... (http://127.0.0.1:PORT/dirty/safe/error.html) [selected]
+  // The parenthesised url is the page's actual location.href — use it.
+  // (Before this fix the regex required the line to end with the url, so
+  // every replaceState'd page was silently dropped from the list: the
+  // safe dirty-dance popup was invisible to the MCP tracer while the leak
+  // popup — same shape, no replaceState — was listed.)
   const pages = [];
   for (const line of String(text || '').split('\n')) {
-    const m = line.match(/^(\d+):\s+(\S+)(?:\s+\[selected\])?\s*$/);
-    if (m) pages.push({ pageId: Number(m[1]), url: m[2], selected: line.includes('[selected]') });
+    const m = line.match(/^(\d+):\s+(\S+)(?:\s+\((https?:\/\/[^)]+)\))?(?:\s+\[selected\])?\s*$/);
+    if (!m) continue;
+    let url = m[3] || m[2];
+    if (!/^https?:\/\//.test(url) && /^[\w.-]+:\d+\//.test(url)) url = `http://${url}`;
+    pages.push({ pageId: Number(m[1]), url, selected: line.includes('[selected]') });
   }
   return pages;
 }
@@ -111,6 +123,10 @@ class McpClient {
     this.timeoutMs = opts.timeoutMs || 60000;
     this.executablePath = opts.executablePath || findChromiumExecutable();
     this.serverEntry = opts.serverEntry || resolveServerEntry();
+    // Extra Chrome flags, each passed as --chromeArg=<flag>. v6: the
+    // tracer passes --disable-popup-blocking so a synthetic evaluate_script
+    // click (no user activation) can still open the demo popup.
+    this.chromeArgs = opts.chromeArgs || [];
     this.child = null;
     this.nextId = 1;
     this.pending = new Map();
@@ -135,6 +151,7 @@ class McpClient {
       // Equals form is REQUIRED: space-separated --chromeArg did not reach Chrome (verified).
       '--chromeArg=--no-sandbox',
       '--chromeArg=--disable-dev-shm-usage',
+      ...this.chromeArgs.map((a) => `--chromeArg=${a}`),
     ];
     this.child = spawn(process.execPath, args, { stdio: ['pipe', 'pipe', 'pipe'] });
     this.child.stdout.on('data', (d) => this._onData(d));

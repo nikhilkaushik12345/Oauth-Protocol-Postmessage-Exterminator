@@ -1,0 +1,172 @@
+{
+  "fixtures": [
+    {
+      "file": "01-wildcard-send.js",
+      "kinds": [
+        "wildcard-send"
+      ],
+      "leak": true
+    },
+    {
+      "file": "02-storage.js",
+      "kinds": [
+        "storage"
+      ],
+      "leak": true
+    },
+    {
+      "file": "03-unguarded-receipt.js",
+      "kinds": [
+        "unguarded-listener-receipt"
+      ],
+      "leak": true
+    },
+    {
+      "file": "04-safe-guarded.js",
+      "kinds": [],
+      "leak": false
+    },
+    {
+      "file": "05-dom-sink.js",
+      "kinds": [
+        "dom-sink"
+      ],
+      "leak": true
+    },
+    {
+      "file": "06-console.js",
+      "kinds": [
+        "console"
+      ],
+      "leak": true
+    },
+    {
+      "file": "07-callback-param.js",
+      "kinds": [],
+      "leak": false
+    },
+    {
+      "file": "08-navigation.js",
+      "kinds": [
+        "navigation"
+      ],
+      "leak": true
+    },
+    {
+      "file": "09-third-party-fetch.js",
+      "kinds": [
+        "network-exfiltration"
+      ],
+      "leak": true
+    },
+    {
+      "ambiguous": true,
+      "file": "10-ambiguous-dynamic.js",
+      "kinds": [
+        "untrusted-origin-send"
+      ],
+      "leak": true
+    },
+    {
+      "file": "11-destructured-chain.js",
+      "kinds": [],
+      "leak": false
+    },
+    {
+      "file": "12-weak-hostname.js",
+      "kinds": [
+        "weak-validation-receipt"
+      ],
+      "leak": true
+    },
+    {
+      "file": "13-response-json.js",
+      "kinds": [
+        "wildcard-send"
+      ],
+      "leak": true
+    },
+    {
+      "file": "14-await-then.js",
+      "kinds": [
+        "storage"
+      ],
+      "leak": true
+    },
+    {
+      "file": "15-window-name.js",
+      "kinds": [
+        "window-name-leak"
+      ],
+      "leak": true
+    },
+    {
+      "file": "16-referer-leak.js",
+      "kinds": [
+        "referer-leak"
+      ],
+      "leak": true
+    },
+    {
+      "file": "17-beacon.js",
+      "kinds": [
+        "beacon-exfiltration"
+      ],
+      "leak": true
+    },
+    {
+      "file": "18-url-echo.js",
+      "kinds": [
+        "url-echo-send"
+      ],
+      "leak": true
+    },
+    {
+      "file": "19-storage-read.js",
+      "kinds": [
+        "wildcard-send"
+      ],
+      "leak": true
+    },
+    {
+      "file": "20-cookie-read.js",
+      "kinds": [
+        "network-exfiltration"
+      ],
+      "leak": true
+    },
+    {
+      "file": "21-source-only-check.js",
+      "kinds": [
+        "url-echo-send"
+      ],
+      "leak": true
+    },
+    {
+      "file": "22-fragment-switch.js",
+      "kinds": [
+        "wildcard-send"
+      ],
+      "leak": true
+    },
+    {
+      "file": "23-scrub-safe.js",
+      "kinds": [],
+      "leak": false
+    },
+    {
+      "file": "24-websocket.js",
+      "kinds": [
+        "websocket-exfiltration"
+      ],
+      "leak": true
+    },
+    {
+      "file": "25-form-post-safe.js",
+      "kinds": [],
+      "leak": false
+    }
+  ],
+  "note": "Hand-labelled taint fixtures (v6). `leak` is the human ground truth (the fixture's intent); `kinds` are the expected deterministic leak kinds. The neural taint ranker trains on these labels + deterministic features only — it never decides a leak.",
+  "version": 2
+}

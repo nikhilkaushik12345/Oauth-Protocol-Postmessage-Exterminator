@@ -1,0 +1,11 @@
+<!doctype html><html><body>
+<p>Simulated Google Identity Services widget</p>
+<script>
+// Demo iframe / GIS-style flow — widget. Posts a synthetic id_token to
+// the parent. The 1000ms delay lets a tracer injecting after page load
+// still observe the post (the DevTools MCP path polls for new frames;
+// the CDP path injects before page scripts and would not need it).
+setTimeout(() => {
+  window.parent.postMessage({ type: 'id_token', token: 'SYNTHETIC_ID_TOKEN', nonce: 'SYNTHETIC_NONCE' }, window.location.origin);
+}, 1000);
+</script></body></html>

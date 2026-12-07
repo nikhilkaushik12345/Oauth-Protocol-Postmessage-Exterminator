@@ -1,0 +1,18 @@
+<!doctype html><html><body>
+<p>Simulated identity provider — signing you in…</p>
+<script>
+// Demo popup flow — popup. The ack listener is registered just before
+// the code is posted (register-then-send in the same turn), and the post
+// is delayed 1000ms so a tracer injecting after page load still observes
+// it (the DevTools MCP path polls for new pages, so it needs the margin;
+// the CDP path injects before page scripts and would not need it).
+setTimeout(() => {
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.data && event.data.type === 'ack') window.__ack = event.data.status;
+  });
+  if (window.opener) {
+    window.opener.postMessage({ type: 'oauth-callback', code: 'SYNTHETIC_CODE_POPUP', state: 'SYNTHETIC_STATE' }, window.location.origin);
+  }
+}, 1000);
+</script></body></html>

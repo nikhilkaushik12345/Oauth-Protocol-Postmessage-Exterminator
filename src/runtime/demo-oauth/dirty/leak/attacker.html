@@ -1,0 +1,22 @@
+<!doctype html><html><body>
+<h1>Demo app — dirty dance, LEAK case (attacker page)</h1>
+<button id="start">Sign in with IdP</button>
+<div id="status">not started</div>
+<script>
+// Opens the error page in a popup with a live code in the URL (the
+// attacker's own state — the dance is already broken), then triggers
+// the weak listener. The echo sets __leaked / __session. The listener is
+// registered in the click handler (flow start, as in the popup flow) so
+// the DevTools MCP path — which injects after page load — can observe it.
+document.getElementById('start').addEventListener('click', () => {
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (!event.data || event.data.url === undefined) return;
+    window.__leaked = true;
+    window.__session = 'active';
+    document.getElementById('status').textContent = 'session active (leaked URL received)';
+  });
+  const popup = window.open('/dirty/leak/error.html?code=SYNTHETIC_CODE&state=ATTACKER_STATE', 'oauth', 'width=500,height=600');
+  setTimeout(() => { if (popup) popup.postMessage({ type: 'sdk-load-embed' }, '*'); }, 1200);
+});
+</script></body></html>

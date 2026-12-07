@@ -152,6 +152,18 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
     store.addEvidence({ category: 'AST_STRUCTURE', entityIds: [s.id], location: s.location, method: 'STATIC_AST', classification: 'STATIC', resolution: 'EXACTLY_RESOLVED', detail: `postMessage to ${s.targetWindow.classification} targetOrigin=${s.targetOrigin.classification}` });
   }
   result.callbackPage = callbackPage;
+  // v6 — taint tracking (additive; never affects listener/sender counts
+  // or benchmark scoring). Needs the unclean listener objects (with
+  // _callbackNode), so it runs before they are stripped above — the
+  // local `listeners` array still carries them here.
+  let taint = null;
+  try {
+    const { analyzeTaint } = require('./taint');
+    taint = analyzeTaint({ ast: parsed.ast, content, filePath, analysis: { ...result, listeners }, moduleContext: ctx });
+  } catch (e) {
+    taint = { filePath, sources: [], hops: [], sinks: [], leaks: [], nonLeaks: [], graph: { nodes: [], edges: [] }, summary: { sources: 0, sinks: 0, leaks: 0 }, resolution: 'UNKNOWN', note: `taint analysis failed: ${e.message}` };
+  }
+  result.taint = taint;
   // Phase 4: OAuth lifecycle graph from evidence (additive).
   try {
     const { buildLifecycle } = require('./lifecycle');

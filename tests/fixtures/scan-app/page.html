@@ -1,0 +1,8 @@
+<!doctype html><html><body>
+<script src="worker.js"></script>
+<script>
+// Scan fixture: inline listener with no origin validation (v6).
+window.addEventListener('message', (e) => { document.title = e.data.type; });
+</script>
+<script type="application/json">{"not": "javascript"}</script>
+</body></html>

@@ -1,0 +1,385 @@
+'use strict';
+// v6 — universal static entry point: `scan <dir-or-url>`.
+//
+// Takes a DIRECTORY of JS/HTML (any app structure) or a localhost URL,
+// crawls all JS (bundled/minified, inline scripts, dynamic import()
+// graph), runs the existing deterministic AST analyser on every file,
+// and aggregates: total listeners/senders, origin-state distribution,
+// per-file findings, cross-file sender→listener correlations with
+// evidence, and the import graph.
+//
+// Scope gate (src/allowlist.js): localhost targets are always allowed;
+// any other host is REFUSED unless explicitly allowlisted. No live-site
+// testing without an explicit user allowlist entry. Deterministic AST is
+// the authority; the neural ranker never decides anything here.
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const https = require('https');
+const { parseSource } = require('./parser');
+const { analyzeSource, ANALYSIS_VERSION } = require('./analyze');
+const { buildModuleGraph } = require('./modules');
+const { analyseDynamicImports } = require('./dynamicImport');
+const { analyseCallbackPage } = require('./callback');
+const { correlateProject, buildDataHelpers } = require('./project');
+const { extractScripts } = require('./html');
+const { checkTargetAllowed, ScanRefusedError } = require('./allowlist');
+
+const SCANNER_VERSION = '6.0.0';
+const JS_EXTS = new Set(['.js', '.mjs', '.cjs']);
+const HTML_EXTS = new Set(['.html', '.htm']);
+const SKIP_DIRS = new Set(['node_modules', '.git']);
+
+function isSkippedDir(name) {
+  return SKIP_DIRS.has(name) || name.startsWith('.');
+}
+
+// Recursively collect JS + HTML files under a directory.
+function collectSources(dir) {
+  const jsFiles = [];
+  const htmlFiles = [];
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) {
+        if (!isSkippedDir(e.name)) walk(p);
+      } else if (e.isFile()) {
+        const ext = path.extname(e.name).toLowerCase();
+        if (JS_EXTS.has(ext)) jsFiles.push(p);
+        else if (HTML_EXTS.has(ext)) htmlFiles.push(p);
+      }
+    }
+  };
+  walk(dir);
+  return { jsFiles: jsFiles.sort(), htmlFiles: htmlFiles.sort() };
+}
+
+// Resolve an import specifier to a collected file (relative path) or null.
+function resolveSpecifier(fromFile, specifier, byPath) {
+  if (!specifier || !specifier.startsWith('.')) return null;
+  const base = path.resolve(path.dirname(fromFile), specifier);
+  for (const cand of [base, `${base}.js`, `${base}.mjs`, `${base}.cjs`, path.join(base, 'index.js')]) {
+    if (byPath.has(cand)) return byPath.get(cand);
+  }
+  return null;
+}
+
+// Aggregate per-source analysis results into the scan report shape.
+function aggregate({ target, analyses, importGraph, externalScripts, gate, configValues = new Map() }) {
+  const listeners = [];
+  const senders = [];
+  const originAnalyses = [];
+  const dataflows = [];
+  const callbackPages = [];
+  const perFile = [];
+  const parseFailures = [];
+  const originStateDistribution = {};
+  const taintLeaks = [];
+  const taintSources = [];
+  const taintTotals = { sources: 0, hops: 0, sinks: 0, leaks: 0, sanitisers: 0 };
+  for (const a of analyses) {
+    const r = a.result;
+    perFile.push({
+      file: a.file, kind: a.kind, listeners: r.listeners.length, senders: r.senders.length,
+      parseOk: r.parseOk, isMinified: r.isMinified,
+      taintSources: (r.taint && r.taint.summary.sources) || 0,
+      taintLeaks: (r.taint && r.taint.summary.leaks) || 0,
+      taintSanitisers: (r.taint && r.taint.summary.sanitisers) || 0,
+    });
+    if (r.taint) {
+      taintTotals.sources += r.taint.summary.sources || 0;
+      taintTotals.hops += r.taint.summary.hops || 0;
+      taintTotals.sinks += r.taint.summary.sinks || 0;
+      taintTotals.leaks += r.taint.summary.leaks || 0;
+      taintTotals.sanitisers += r.taint.summary.sanitisers || 0;
+      for (const l of r.taint.leaks || []) taintLeaks.push({ ...l, file: a.file });
+      for (const s of r.taint.sources || []) taintSources.push({ ...s, file: a.file });
+    }
+    if (!r.parseOk) parseFailures.push({ file: a.file, errors: (r.parseErrors || []).map((e) => e.message) });
+    for (const l of r.listeners) listeners.push({ ...l, file: a.file });
+    for (const s of r.senders) senders.push({ ...s, file: a.file });
+    for (const o of r.originAnalyses) {
+      originAnalyses.push({ ...o, file: a.file });
+      originStateDistribution[o.state] = (originStateDistribution[o.state] || 0) + 1;
+    }
+    for (const d of r.dataflows) dataflows.push({ ...d, file: a.file });
+    if (a.ast) {
+      const cb = analyseCallbackPage({ ast: a.ast, content: a.content });
+      if (cb.isCallbackPage) callbackPages.push({ file: a.file, ...cb });
+    }
+  }
+  const { correlations, unresolvedCorrelations } = correlateProject({
+    senders, listeners, originAnalyses,
+    configValues,
+    store: null,
+  });
+  // Review queue (HYPOTHESIS_ONLY): ambiguous taint leaks — deterministic
+  // resolution PARTIALLY_RESOLVED — ranked by the taint ranker's predicted
+  // leak probability for human review. The queue is a reading order, not
+  // a verdict; the deterministic analyser decides every leak. If the
+  // ranker fails, the scan still succeeds with an empty queue.
+  let taintReviewQueue = [];
+  try {
+    const { featuresForTaint } = require('./rank/taint-features');
+    const { rankReviewQueue } = require('./rank/taint-review');
+    const items = [];
+    for (const a of analyses) {
+      const r = a.result;
+      if (!r.taint) continue;
+      const ambiguous = (r.taint.leaks || []).filter((l) => l.resolution === 'PARTIALLY_RESOLVED');
+      for (const l of ambiguous) {
+        items.push({
+          id: `${a.file}:${l.kind}`,
+          file: a.file, kind: l.kind, labels: l.labels || [], resolution: l.resolution,
+          reason: l.reason,
+          features: featuresForTaint({ taint: r.taint, originAnalyses: r.originAnalyses, minified: r.isMinified }),
+        });
+      }
+    }
+    taintReviewQueue = rankReviewQueue(items);
+  } catch (_) { taintReviewQueue = []; }
+  return {
+    scannerVersion: SCANNER_VERSION,
+    analysisVersion: ANALYSIS_VERSION,
+    target,
+    gate,
+    files: analyses.map((a) => a.file),
+    perFile,
+    totals: {
+      files: analyses.length,
+      jsFiles: analyses.filter((a) => a.kind === 'js').length,
+      htmlFiles: new Set(analyses.filter((a) => a.kind === 'inline').map((a) => a.file.split('#')[0])) .size,
+      inlineScripts: analyses.filter((a) => a.kind === 'inline').length,
+      listeners: listeners.length,
+      senders: senders.length,
+      callbackPages: callbackPages.length,
+      importEdges: importGraph.length,
+      correlations: correlations.length,
+      unresolvedSenders: unresolvedCorrelations.length,
+      parseFailures: parseFailures.length,
+      taintSources: taintTotals.sources,
+      taintSinks: taintTotals.sinks,
+      taintLeaks: taintTotals.leaks,
+      taintSanitisers: taintTotals.sanitisers,
+    },
+    originStateDistribution,
+    listeners, senders, originAnalyses, dataflows, callbackPages,
+    taint: taintTotals, taintLeaks, taintSources, taintReviewQueue,
+    configValues: [...configValues.entries()].map(([name, v]) => ({ name, value: v.value, file: v.file, kind: v.kind })),
+    importGraph, externalScripts, parseFailures,
+    correlations, unresolvedCorrelations,
+  };
+}
+
+// Build the static + dynamic import graph for a set of analysed sources.
+function buildImportGraph(analyses, byPath) {
+  const edges = [];
+  const traverse = require('@babel/traverse').default;
+  for (const a of analyses) {
+    if (a.kind !== 'js' || !a.ast) continue;
+    const seen = new Set();
+    traverse(a.ast, {
+      ImportDeclaration(p) {
+        const spec = p.node.source && p.node.source.value;
+        if (!spec || seen.has(`static:${spec}`)) return;
+        seen.add(`static:${spec}`);
+        const resolved = resolveSpecifier(a.absPath, spec, byPath);
+        edges.push({ from: a.file, specifier: spec, kind: 'static-import', resolved, resolution: resolved ? 'STATIC_RESOLVED' : (spec.startsWith('.') ? 'UNRESOLVED' : 'EXTERNAL') });
+      },
+    });
+    const dyn = analyseDynamicImports({ ast: a.ast, content: a.content });
+    for (const imp of dyn.imports) {
+      const resolved = imp.specifier ? resolveSpecifier(a.absPath, imp.specifier, byPath) : null;
+      edges.push({
+        from: a.file, specifier: imp.specifier, kind: 'dynamic-import',
+        resolved: resolved || null,
+        resolution: resolved ? 'STATIC_RESOLVED' : imp.resolution,
+      });
+    }
+  }
+  return edges;
+}
+
+function scanDirectory(dir, opts = {}) {
+  const absDir = path.resolve(dir);
+  if (!fs.existsSync(absDir) || !fs.statSync(absDir).isDirectory()) {
+    throw new Error(`scan: not a directory: ${dir}`);
+  }
+  const gate = { allowed: true, reason: 'local directory scan — no network target' };
+  const { jsFiles, htmlFiles } = collectSources(absDir);
+  const graph = buildModuleGraph(absDir);
+  const moduleContext = {
+    helpers: graph.helpers,
+    configValues: graph.configValues,
+    registrationWrappers: graph.registrationWrappers,
+    dataHelpers: buildDataHelpers(graph),
+  };
+  const analyses = [];
+  const byPath = new Map();
+  for (const fp of jsFiles) byPath.set(fp, path.relative(absDir, fp));
+  for (const fp of htmlFiles) byPath.set(fp, path.relative(absDir, fp));
+  for (const fp of jsFiles) {
+    const rel = path.relative(absDir, fp);
+    const content = fs.readFileSync(fp, 'utf8');
+    const parsed = graph.parsed.get(fp);
+    const result = analyzeSource({ content, filePath: rel, moduleContext });
+    analyses.push({ file: rel, absPath: fp, kind: 'js', content, result, ast: parsed ? parsed.ast : null });
+  }
+  const externalScripts = [];
+  for (const fp of htmlFiles) {
+    const rel = path.relative(absDir, fp);
+    const html = fs.readFileSync(fp, 'utf8');
+    for (const s of extractScripts(html, rel)) {
+      if (s.kind === 'inline') {
+        const parsed = parseSource({ content: s.content, filePath: s.virtualFile });
+        const result = analyzeSource({ content: s.content, filePath: s.virtualFile, moduleContext });
+        analyses.push({ file: s.virtualFile, absPath: fp, kind: 'inline', content: s.content, result, ast: parsed.ast });
+      } else {
+        const resolvedAbs = path.resolve(path.dirname(fp), s.src.split('?')[0].split('#')[0]);
+        const resolved = byPath.get(resolvedAbs) || null;
+        externalScripts.push({
+          htmlFile: rel, src: s.src, resolved,
+          note: resolved ? 'already analysed as a crawled file' : 'external script not present in the scanned directory — not analysed',
+        });
+      }
+    }
+  }
+  const importGraph = buildImportGraph(analyses, byPath);
+  const report = aggregate({
+    target: { kind: 'directory', path: absDir },
+    analyses, importGraph, externalScripts, gate,
+    configValues: graph.configValues,
+  });
+  return report;
+}
+
+function scanFile(file, opts = {}) {
+  const abs = path.resolve(file);
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) throw new Error(`scan: not a file: ${file}`);
+  const gate = { allowed: true, reason: 'local file scan — no network target' };
+  const ext = path.extname(abs).toLowerCase();
+  const analyses = [];
+  if (HTML_EXTS.has(ext)) {
+    const html = fs.readFileSync(abs, 'utf8');
+    for (const s of extractScripts(html, path.basename(abs))) {
+      if (s.kind !== 'inline') continue;
+      const parsed = parseSource({ content: s.content, filePath: s.virtualFile });
+      const result = analyzeSource({ content: s.content, filePath: s.virtualFile });
+      analyses.push({ file: s.virtualFile, absPath: abs, kind: 'inline', content: s.content, result, ast: parsed.ast });
+    }
+    if (!analyses.length) analyses.push({ file: path.basename(abs), absPath: abs, kind: 'html', content: html, result: analyzeSource({ content: '', filePath: path.basename(abs) }), ast: null });
+  } else {
+    const content = fs.readFileSync(abs, 'utf8');
+    const parsed = parseSource({ content, filePath: path.basename(abs) });
+    const result = analyzeSource({ content, filePath: path.basename(abs) });
+    analyses.push({ file: path.basename(abs), absPath: abs, kind: 'js', content, result, ast: parsed.ast });
+  }
+  const byPath = new Map([[abs, path.basename(abs)]]);
+  const importGraph = buildImportGraph(analyses, byPath);
+  return aggregate({ target: { kind: 'file', path: abs }, analyses, importGraph, externalScripts: [], gate });
+}
+
+// ---- URL mode: fetch + analyse (gate enforced) ----
+function fetchUrl(url, { timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, redirects = 3 } = {}) {
+  return new Promise((resolve, reject) => {
+    const lib = String(url).startsWith('https:') ? https : http;
+    const req = lib.get(url, { timeout: timeoutMs }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects > 0) {
+        const next = new URL(res.headers.location, url).toString();
+        res.resume();
+        fetchUrl(next, { timeoutMs, maxBytes, redirects: redirects - 1 }).then(resolve, reject);
+        return;
+      }
+      const chunks = [];
+      let size = 0;
+      let tooBig = false;
+      res.on('data', (c) => {
+        size += c.length;
+        if (size > maxBytes) { tooBig = true; req.destroy(); return; }
+        chunks.push(c);
+      });
+      res.on('end', () => {
+        if (tooBig) return reject(new Error(`fetch: response exceeds ${maxBytes} bytes: ${url}`));
+        resolve({ url, status: res.statusCode, contentType: res.headers['content-type'] || '', body: Buffer.concat(chunks).toString('utf8') });
+      });
+      res.on('error', reject);
+    });
+    req.on('timeout', () => req.destroy(new Error(`fetch: timeout after ${timeoutMs}ms: ${url}`)));
+    req.on('error', reject);
+  });
+}
+
+async function scanUrl(url, { allowlist = [] } = {}) {
+  const gate = checkTargetAllowed(url, { allowlist, throwOnRefusal: true });
+  const page = await fetchUrl(url);
+  const origin = new URL(page.url).origin;
+  const analyses = [];
+  const externalScripts = [];
+  const scripts = extractScripts(page.body, page.url);
+  for (const s of scripts) {
+    if (s.kind === 'inline') {
+      const parsed = parseSource({ content: s.content, filePath: `${page.url}#script${s.index}` });
+      const result = analyzeSource({ content: s.content, filePath: `${page.url}#script${s.index}` });
+      analyses.push({ file: `${page.url}#script${s.index}`, absPath: page.url, kind: 'inline', content: s.content, result, ast: parsed.ast });
+    } else {
+      let scriptUrl;
+      try { scriptUrl = new URL(s.src, page.url).toString(); } catch { scriptUrl = null; }
+      if (!scriptUrl || new URL(scriptUrl).origin !== origin) {
+        externalScripts.push({ htmlFile: page.url, src: s.src, resolved: null, note: 'cross-origin script — not fetched, not analysed' });
+        continue;
+      }
+      try {
+        const fetched = await fetchUrl(scriptUrl);
+        const parsed = parseSource({ content: fetched.body, filePath: scriptUrl });
+        const result = analyzeSource({ content: fetched.body, filePath: scriptUrl });
+        analyses.push({ file: scriptUrl, absPath: scriptUrl, kind: 'js', content: fetched.body, result, ast: parsed.ast });
+        externalScripts.push({ htmlFile: page.url, src: s.src, resolved: scriptUrl, note: 'same-origin script fetched and analysed' });
+      } catch (e) {
+        externalScripts.push({ htmlFile: page.url, src: s.src, resolved: null, note: `fetch failed: ${e.message}` });
+      }
+    }
+  }
+  const importGraph = buildImportGraph(analyses, new Map());
+  return aggregate({
+    target: { kind: 'url', url, finalUrl: page.url, status: page.status },
+    analyses, importGraph, externalScripts, gate,
+  });
+}
+
+function scanTarget(target, opts = {}) {
+  if (/^https?:\/\//i.test(String(target))) return scanUrl(target, opts);
+  const abs = path.resolve(String(target));
+  if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) return scanDirectory(abs, opts);
+  if (fs.existsSync(abs) && fs.statSync(abs).isFile()) return scanFile(abs, opts);
+  throw new Error(`scan: no such directory or file: ${target}`);
+}
+
+// Human-readable summary (no raw code, no token values).
+function formatScanSummary(r) {
+  const lines = [];
+  const t = r.target.kind === 'url' ? r.target.url : r.target.path;
+  lines.push(`Scan: ${t} (${r.target.kind})`);
+  lines.push(`  gate: ${r.gate.reason}`);
+  lines.push(`  files analysed: ${r.totals.files} (js=${r.totals.jsFiles}, inline scripts=${r.totals.inlineScripts}, html pages with inline scripts=${r.totals.htmlFiles})`);
+  lines.push(`  listeners: ${r.totals.listeners}  senders: ${r.totals.senders}  callback pages: ${r.totals.callbackPages}`);
+  lines.push(`  origin states: ${Object.entries(r.originStateDistribution).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'}`);
+  lines.push(`  import edges: ${r.totals.importEdges} (static + dynamic import())`);
+  lines.push(`  correlations: ${r.totals.correlations}  unresolved senders: ${r.totals.unresolvedSenders}  parse failures: ${r.totals.parseFailures}`);
+  lines.push(`  taint: sources=${r.totals.taintSources} sinks=${r.totals.taintSinks} leaks=${r.totals.taintLeaks} sanitisers=${r.totals.taintSanitisers || 0}`);
+  for (const l of r.taintLeaks || []) lines.push(`  LEAK ${l.kind} [${(l.labels || []).join(',')}] ${l.file} — ${l.reason}`);
+  if ((r.taintReviewQueue || []).length) {
+    lines.push(`  review queue (ambiguous paths, ranked for human review — hypothesis only):`);
+    for (const q of r.taintReviewQueue) lines.push(`    ${q.file} ${q.kind} [${(q.labels || []).join(',')}] P(leak)=${(q.pLeak || 0).toFixed(3)}`);
+  }
+  for (const pf of r.perFile) lines.push(`  ${pf.file}: listeners=${pf.listeners} senders=${pf.senders}${pf.parseOk ? '' : ' PARSE FAILED'}${pf.isMinified ? ' (minified)' : ''}`);
+  for (const c of r.correlations) lines.push(`  correlated: ${c.senderFile} -> ${c.listenerFile} shared origin ${c.sharedOrigin}`);
+  for (const u of r.unresolvedCorrelations) lines.push(`  uncorrelated: ${u.file} ${u.targetOrigin.classification} — ${u.reason}`);
+  for (const cb of r.callbackPages) lines.push(`  callback page ${cb.file}: params=${(cb.params || []).map((p) => p.name).join(',')} paths=${JSON.stringify(cb.paths)}`);
+  for (const e of r.importGraph) lines.push(`  import: ${e.from} --${e.kind}--> ${e.resolved || e.specifier} (${e.resolution})`);
+  return lines.join('\n');
+}
+
+module.exports = {
+  SCANNER_VERSION, collectSources, resolveSpecifier, scanDirectory, scanFile,
+  scanUrl, scanTarget, fetchUrl, formatScanSummary, aggregate, buildImportGraph,
+};

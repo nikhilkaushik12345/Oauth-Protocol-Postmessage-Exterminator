@@ -1,0 +1,25 @@
+<!doctype html><html><body>
+<h1>Demo app — taint LEAK case (iframe flow)</h1>
+<button id="start">Sign in with widget</button>
+<iframe id="gis" width="400" height="200"></iframe>
+<div id="status">not logged in</div>
+<script>
+// TAINT LEAK CASE — same flow shape as taint/safe, but leaking:
+// the listener performs NO origin check, the widget posts with
+// targetOrigin '*', and the parent persists the token in localStorage
+// AND forwards it onward with '*'. Expected leaks (static + runtime):
+// unguarded-listener-receipt, wildcard-send (widget), storage,
+// wildcard-send (onward forward).
+function onMessage(event) {
+  if (!event.data || event.data.type !== 'id_token') return;
+  const token = event.data.id_token;
+  localStorage.setItem('demo-token', token);
+  window.postMessage({ type: 'forward', id_token: token }, '*');
+  window.__session = 'active';
+  document.getElementById('status').textContent = 'session active';
+}
+document.getElementById('start').addEventListener('click', () => {
+  window.addEventListener('message', onMessage);
+  document.getElementById('gis').src = '/taint/leak/widget.html';
+});
+</script></body></html>

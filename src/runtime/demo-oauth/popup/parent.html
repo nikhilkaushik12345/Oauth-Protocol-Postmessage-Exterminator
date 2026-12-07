@@ -1,0 +1,30 @@
+<!doctype html><html><body>
+<button id="start">Log in (popup)</button>
+<div id="status">not logged in</div>
+<script>
+// Demo popup flow — parent. Synthetic only, localhost only.
+// The message listener is registered when the flow starts (inside the
+// click handler, before window.open) — the pattern the OAuth design
+// brief prescribes ("register listeners before clicking"). It also keeps
+// the registration observable to a tracer that injects after page load.
+let popupRef = null;
+function onMessage(event) {
+  if (event.origin !== window.location.origin) return;
+  if (!event.data || event.data.type !== 'oauth-callback') return;
+  window.__receivedCode = true;
+  // Simulated token exchange (synthetic backend on this server).
+  fetch('/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: event.data.code, grant_type: 'authorization_code' }),
+  }).then(() => {
+    window.__session = 'active';
+    document.getElementById('status').textContent = 'session active';
+    if (popupRef && !popupRef.closed) popupRef.postMessage({ type: 'ack', status: 'ok' }, event.origin);
+  });
+}
+document.getElementById('start').addEventListener('click', () => {
+  window.addEventListener('message', onMessage);
+  popupRef = window.open('/popup/popup.html', '_blank', 'width=420,height=460');
+});
+</script></body></html>

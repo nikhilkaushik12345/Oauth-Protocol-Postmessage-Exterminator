@@ -954,3 +954,97 @@ raw-lexical ranking improvement.
   lexical ranker is the current non-circular baseline (0.767).
 - Create the GitHub repo (name needed from the owner) and push per
   `docs/release.md`; then the CI gate runs on every change.
+
+---
+
+## v6.0.0 — universal engine: scan, runtime tracer, taint, event-breaker graph (2026-12-07/08, night shift)
+
+### Why v6 exists
+The user corrected the direction: v1–v5 proved the analyser on synthetic
+single-file fixtures, but the goal is a UNIVERSAL tool — one engine that
+works on ANY web application, in EVERY situation, with ALL approaches.
+Frans Rosén / Dirty Dance and the millions of other writeups are a
+CHECKLIST derived from the engine, never the engine itself. Detection
+first, best in the world; research second, as proof the detection covers
+it. Fixtures are regression tests only.
+
+### What was built (all in `src/`, synthetic / localhost only)
+- **Universal scan** (`src/scan.js`, `node src/index.js scan <dir|url>`):
+  crawls a whole app directory — JS files, inline scripts in HTML,
+  external scripts — or a localhost URL; aggregates listeners, senders,
+  origin states, import edges, cross-file correlations, callback pages,
+  and taint leaks. Gate: non-localhost URLs refused unless explicitly
+  allowlisted (`scanTarget` / `recordSession` refuse before any fetch
+  or browser launch). `redactUrl` keeps param names, drops values in
+  query AND fragment.
+- **Runtime tracer** (`src/runtime/tracer.js`, `src/runtime/demo.js`):
+  records ALL postMessages in a live browser session via DevTools MCP
+  1.15.0 (primary) + Playwright/CDP fallback; timeline of sends,
+  listener invocations, registrations, navigations, popups, frames,
+  network POSTs (metadata only), origin checks passed/failed — values
+  redacted (tests assert no SYNTHETIC_* value appears).
+- **Taint tracking** (`src/taint.js`): sources (code, id_token,
+  access_token, state, nonce, url, window.name, storage, cookie),
+  propagation through assignments/objects/JSON/URL/await/then, sinks
+  (wildcard send, unguarded receipt, storage, window.name, referer,
+  beacon, websocket, DOM sink, third-party fetch, navigation, console).
+  A leak = tainted value reaches a sink, with full hop path. 25 taint
+  fixtures (`fixtures/taint/`, 32 sources / 22 sinks / 20 leaks across
+  the set). Ranked review queue for ambiguous paths (hypothesis only).
+- **Event-breaker graph** (`src/graph/`): AST + CFG + call graph +
+  dataflow graph + event graph, stitched by stable IDs. For ONE listener
+  or ONE postMessage: registration, handler resolution, event reads,
+  every attached string (resolved / PARTIALLY_RESOLVED / UNKNOWN),
+  guards, calls, sinks, upstream senders, downstream receivers.
+  CLI: `node src/index.js graph <file> --listener <id>`.
+- **OAuth lifecycle tracer** (`src/lifecycle-trace.js`): stages start →
+  authorisation-request → callback → token-exchange → session, from
+  evidence only; unobserved stages stay UNKNOWN with gaps recorded,
+  never invented.
+- **Dirty Dance demo** (`src/runtime/demo-oauth/`): popup, redirect,
+  iframe flows + `dirty/leak` vs `dirty/safe` error-page pair — the
+  leak page posts the URL/code to `'*'`, stores it, writes
+  `window.name`, leaks via Referer; the safe page scrubs and guards.
+- **Checklist** (`src/checklist.js`): Dirty Dance break primitives +
+  gadget families and the other cases as a DERIVED checklist mapped to
+  engine capabilities, not per-writeup detectors.
+- **Allowlist / html helpers** (`src/allowlist.js`, `src/html.js`).
+
+### Demo flow exact counts (live browser, asserted in tests/v6.test.js)
+- Popup (CDP and MCP): sends 2, invokes 2, listeners 2, popups 1,
+  networkPosts 1, origin checks passed 2 / failed 0, stages 5/5.
+- Redirect (CDP): sends 0, invokes 0, listeners 0, networkPosts 1,
+  navigations ≥3, stages 5/5.
+- Iframe (CDP and MCP): sends 1, invokes 1, listeners 1, frames ≥1,
+  networkPosts 0, origin checks passed 1, stages 3/5 (callback and
+  token-exchange UNKNOWN — honest, no code callback / token POST).
+- Scan of the demo-oauth directory: 16 files (1 JS + 15 inline),
+  9 listeners, 10 senders, 2 callback pages, 22 taint sources,
+  12 sinks, 8 leaks, 1 sanitiser.
+
+### Final verification (re-run for real, 2026-12-08)
+- `npm test`: **133/133 pass, 0 fail** (was 95/95; +15 taint, +9 graph,
+  +14 v6, +runtime additions), duration ~250 s.
+- `npm run benchmark`: **200/200 fixtures, listener precision/recall
+  1.000 (tp=165), sender 1.000 (tp=122), origin accuracy 1.000,
+  resolution 0.982, NO_REGRESSION** (200-fixture baseline unchanged).
+- `npm run rank`: held-out 0.970 (32/33), 5-fold CV 0.952,
+  deterministic 1.000 — HYPOTHESIS_ONLY.
+- `npm run gap`: 200/200, 3 unresolved questions — fixtures 14, 120,
+  195 (UNKNOWN by design).
+
+### Known limitations (v6)
+- Universal scan is proven on the localhost demo app + synthetic
+  multi-file app; whole-app scans of real bundled production apps are
+  v9 work. Runtime tracer drives its own Chromium, not the user's
+  logged-in Chrome. Non-localhost live targets are gated by design.
+- No GitHub remote (repo name still pending from the owner).
+- The v6 agent that built most of this went quiet before writing this
+  section or committing; the night-shift coordinator verified the work
+  (tests + benchmark + scan + taint re-run) and finished v6 here.
+
+### Remaining work
+- v7: Dirty Dance procedures as derived checklist + 432-combo mutation
+  matrix + canary tracer. v8: fixtures 200→300 + chained source maps.
+  v9: framework abstractions beyond v5 + real bundled apps. v10:
+  cross-window/storage/window.name/Referer taint + server round-trip.

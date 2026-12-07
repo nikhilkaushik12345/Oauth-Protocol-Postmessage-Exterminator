@@ -1,0 +1,10 @@
+<!doctype html><html><body>
+<p>Simulated identity widget (SAFE: static same-origin target)</p>
+<script>
+// TAINT SAFE CASE — widget posts the synthetic id_token to the parent
+// with a STATIC same-origin targetOrigin (window.location.origin).
+// The 1000ms delay lets a tracer injecting after page load observe it.
+setTimeout(() => {
+  window.parent.postMessage({ type: 'id_token', id_token: 'SYNTHETIC_ID_TOKEN', nonce: 'SYNTHETIC_NONCE' }, window.location.origin);
+}, 1000);
+</script></body></html>

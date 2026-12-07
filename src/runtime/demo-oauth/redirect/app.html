@@ -1,0 +1,11 @@
+<!doctype html><html><body>
+<div id="status">checking session…</div>
+<script>
+// Demo redirect flow — app landing page after the callback.
+if (sessionStorage.getItem('demo-session') === 'active') {
+  window.__session = 'active';
+  document.getElementById('status').textContent = 'session active';
+} else {
+  document.getElementById('status').textContent = 'no session';
+}
+</script></body></html>

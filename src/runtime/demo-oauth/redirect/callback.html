@@ -1,0 +1,28 @@
+<!doctype html><html><body>
+<p>Processing sign-in…</p>
+<script>
+// Demo redirect flow — callback page. Reads code/state from the URL,
+// validates state, exchanges the code at the simulated backend, then
+// returns to the app. No postMessage is involved in this flow.
+const params = new URLSearchParams(window.location.search);
+const code = params.get('code');
+const state = params.get('state');
+window.__callbackParams = { hasCode: Boolean(code), hasState: Boolean(state) };
+if (code && state === 'SYNTHETIC_STATE') {
+  fetch('/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: code, grant_type: 'authorization_code' }),
+  }).then(() => {
+    sessionStorage.setItem('demo-session', 'active');
+    // Dwell 1200ms on the callback page before returning to the app:
+    // the DevTools MCP tracer observes navigations by polling, and a
+    // callback document that lives ~100ms is gone before the next poll.
+    // (Real IdP callbacks dwell far longer; the CDP path would see it
+    // even without the dwell, via framenavigated events.)
+    setTimeout(() => { window.location.replace('/redirect/app.html'); }, 1200);
+  });
+} else {
+  document.body.textContent = 'sign-in failed: missing code or bad state';
+}
+</script></body></html>

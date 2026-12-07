@@ -1,0 +1,11 @@
+<!doctype html><html><body>
+<button id="login">Log in (redirect)</button>
+<div id="status">not logged in</div>
+<script>
+// Demo redirect flow — start page. The navigation to callback.html with
+// ?code=…&state=… stands in for the identity-provider redirect back to
+// the app; the values are synthetic placeholders.
+document.getElementById('login').addEventListener('click', () => {
+  window.location.href = '/redirect/callback.html?code=SYNTHETIC_CODE_REDIRECT&state=SYNTHETIC_STATE';
+});
+</script></body></html>

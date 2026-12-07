@@ -1,0 +1,20 @@
+<!doctype html><html><body>
+<h1>Demo app — dirty dance, SAFE case (attacker page)</h1>
+<button id="start">Sign in with IdP</button>
+<div id="status">not started</div>
+<script>
+// Same shape as the leak attacker, against the safe error page: the
+// trigger fires, the page acks (addressed, no tainted data), and no URL
+// ever comes back. __checked proves the flow ran; __leaked must stay false.
+// The listener is registered in the click handler (flow start) so the
+// DevTools MCP path — which injects after page load — can observe it.
+document.getElementById('start').addEventListener('click', () => {
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.data && event.data.url !== undefined) window.__leaked = true;
+  });
+  const popup = window.open('/dirty/safe/error.html?code=SYNTHETIC_CODE&state=ATTACKER_STATE', 'oauth', 'width=500,height=600');
+  setTimeout(() => { if (popup) popup.postMessage({ type: 'sdk-load-embed' }, '*'); }, 1200);
+  setTimeout(() => { window.__checked = true; }, 2200);
+});
+</script></body></html>

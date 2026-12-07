@@ -1,0 +1,10 @@
+<!doctype html><html><body>
+<p>Simulated identity widget (LEAK: wildcard targetOrigin)</p>
+<script>
+// TAINT LEAK CASE — widget posts the synthetic id_token to the parent
+// with targetOrigin '*' (any window can receive it).
+// The 1000ms delay lets a tracer injecting after page load observe it.
+setTimeout(() => {
+  window.parent.postMessage({ type: 'id_token', id_token: 'SYNTHETIC_ID_TOKEN', nonce: 'SYNTHETIC_NONCE' }, '*');
+}, 1000);
+</script></body></html>

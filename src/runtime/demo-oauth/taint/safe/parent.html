@@ -1,0 +1,21 @@
+<!doctype html><html><body>
+<h1>Demo app — taint SAFE case (iframe flow)</h1>
+<button id="start">Sign in with widget</button>
+<iframe id="gis" width="400" height="200"></iframe>
+<div id="status">not logged in</div>
+<script>
+// TAINT SAFE CASE — same flow shape as taint/leak, but guarded:
+// the listener checks event.origin exactly, the widget posts to a
+// static same-origin targetOrigin, and the token lives in memory only
+// (no storage, no onward send, no DOM sink). Expected: 0 leaks.
+function onMessage(event) {
+  if (event.origin !== window.location.origin) return;
+  if (!event.data || event.data.type !== 'id_token') return;
+  window.__session = 'active';
+  document.getElementById('status').textContent = 'session active';
+}
+document.getElementById('start').addEventListener('click', () => {
+  window.addEventListener('message', onMessage);
+  document.getElementById('gis').src = '/taint/safe/widget.html';
+});
+</script></body></html>

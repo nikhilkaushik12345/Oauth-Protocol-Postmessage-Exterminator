@@ -1,0 +1,19 @@
+<!doctype html><html><body>
+<h1>Demo app — dirty dance, SAFE case (error page)</h1>
+<p>Non-happy path, SAFE: the credential is scrubbed from the URL before
+any third-party code or gadget can run; the listener is exact-origin
+guarded; nothing is stored, echoed, named, or pixellated.</p>
+<script>
+// DIRTY DANCE — SAFE CASE. The fix (RFC 9700 §4.2.4, Rosén): scrub the
+// credential from the URL on ANY failure page, before rendering.
+history.replaceState(null, '', '/dirty/safe/error.html');
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  if (!event.data || event.data.type !== 'sdk-load-embed') return;
+  // Addressed ack to the opener. Uses window.opener, not event.source:
+  // the recorder's postMessage wrapper makes MessageEvent.source the
+  // target window itself (see recorder.js), so an event.source ack would
+  // go to this page under instrumentation. Same addressed-ack behaviour.
+  window.opener.postMessage({ type: 'ack' }, window.location.origin);
+});
+</script></body></html>

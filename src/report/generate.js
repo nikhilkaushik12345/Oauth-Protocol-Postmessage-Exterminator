@@ -21,6 +21,10 @@ const SAMPLE_FIXTURES = [
   '27-callback-params.js',
 ];
 
+// Event-breaker showcase: the two-listener fixture — the graph must attach
+// each guard/sink/string to the right listener, not its neighbour.
+const GRAPH_FIXTURE = '42-two-listeners.js';
+
 function readJson(filePath) {
   try {
     return { ok: true, data: JSON.parse(fs.readFileSync(filePath, 'utf8')) };
@@ -65,7 +69,23 @@ function buildReportData(root) {
     }
   });
 
-  return { root, results, gap, knowledge, manifest, samples, generatedAt: new Date().toISOString() };
+  // Event-breaker graph for the two-listener fixture (live build, never a
+  // drawn diagram). A failure leaves an honest empty state, not a gap.
+  let eventGraph = null;
+  let eventGraphError = null;
+  try {
+    const graphFull = path.join(root, 'fixtures', GRAPH_FIXTURE);
+    if (fs.existsSync(graphFull)) {
+      const { buildGraph } = require('../graph');
+      eventGraph = buildGraph({ content: fs.readFileSync(graphFull, 'utf8'), filePath: GRAPH_FIXTURE });
+    } else {
+      eventGraphError = 'fixture file not found';
+    }
+  } catch (err) {
+    eventGraphError = String(err.message || err);
+  }
+
+  return { root, results, gap, knowledge, manifest, samples, eventGraph, eventGraphError, generatedAt: new Date().toISOString() };
 }
 
 // One real communication path: fixture 01's sender -> parent window -> listener ->
@@ -140,6 +160,18 @@ function renderCommunication(data) {
 <li><strong>Operation</strong> — ${operation ? `<code>${esc(operation.snippet || operation.kind)}</code> — guarded: <code>${esc(String(operation.validationLinked))}</code>${operation.guardedBy ? ` (guardedBy ${esc(operation.guardedBy)})` : ''}` : 'no operation recorded for this listener'}</li>
 </ol>
 <p class="note">Limitation: this is static analysis of a synthetic fixture. The analyser cannot observe the runtime window graph; the "target window" step is the sender's declared targetOrigin, not a verified live receiver.</p></section>`;
+}
+
+function renderEventGraph(data) {
+  if (!data.eventGraph) {
+    return `<section><h2>Event-breaker graph</h2>
+<p class="empty">Event graph unavailable — ${esc(data.eventGraphError || 'no graph built')}. The graph is built live from ${esc(GRAPH_FIXTURE)} at report time; a build failure is shown here, never as an invented tree.</p></section>`;
+  }
+  const { renderGraphHtml } = require('../graph');
+  return `<section><h2>Event-breaker graph</h2>
+<p>Listener → handler → guards → sinks, built live from fixture <code>${esc(GRAPH_FIXTURE)}</code> by the graph engine — two listeners in one file, so the tree proves each guard, string and sink is attached to the right listener. Expand a listener to walk its tree; unresolvable links are explicit UNKNOWN nodes.</p>
+${renderGraphHtml(data.eventGraph, null)}
+<p class="note">Full graph JSON: <code>node src/index.js graph fixtures/${esc(GRAPH_FIXTURE)} --json</code>; one listener: <code>--listener 0</code> or <code>--listener 1</code>; one sender: <code>--sender 0</code>.</p></section>`;
 }
 
 function renderListeners(data) {
@@ -248,16 +280,20 @@ h1{font-size:1.6em}h2{border-bottom:1px solid #ccc;padding-bottom:.2em}
 table{border-collapse:collapse;margin:.5em 0}th,td{border:1px solid #ccc;padding:.3em .6em;text-align:left;vertical-align:top}
 th{background:#eee}.empty{background:#fff3cd;padding:.5em}.note{color:#555;font-size:.9em}
 .path li{margin:.4em 0}code{background:#f2f2f2;padding:0 .2em}
+.event-graph details{margin:.5em 0;border:1px solid #ccc;padding:.5em}
+.event-graph summary{cursor:pointer;font-weight:600}
+.event-graph h4{margin:.8em 0 .2em}
 </style></head><body>
 <h1>OAuth postMessage platform — analysis report</h1>
 <p>Generated ${esc(data.generatedAt)} from real project data. Synthetic fixtures only; no live sites, no real tokens.</p>
 ${renderOverview(data)}
 ${renderCommunication(data)}
+${renderEventGraph(data)}
 ${renderListeners(data)}
 ${renderOrigin(data)}
 ${renderResearch(data)}
 ${renderFindings(data)}
-<footer><p class="note">Sources: benchmark/results.json, src/harness/gap-report.json, knowledge/knowledge.json, fixtures/manifest.json, live analyzeFile() on ${esc(SAMPLE_FIXTURES.join(', '))}. Missing sources are shown as empty states, never as invented numbers.</p></footer>
+<footer><p class="note">Sources: benchmark/results.json, src/harness/gap-report.json, knowledge/knowledge.json, fixtures/manifest.json, live analyzeFile() on ${esc(SAMPLE_FIXTURES.join(', '))}, live event-breaker graph on ${esc(GRAPH_FIXTURE)}. Missing sources are shown as empty states, never as invented numbers.</p></footer>
 </body></html>`;
 }
 

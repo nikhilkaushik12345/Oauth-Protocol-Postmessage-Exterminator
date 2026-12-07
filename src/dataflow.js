@@ -317,4 +317,4 @@ function analyseControlFlow({ fnNode, validations, sinks, content }) {
   return { guards, operations, resolution: 'EXACTLY_RESOLVED' };
 }
 
-module.exports = { traceDataflow, analyseControlFlow, buildFunctionMap };
+module.exports = { traceDataflow, analyseControlFlow, buildFunctionMap, walk };

@@ -1,0 +1,21 @@
+<!doctype html><html><body>
+<h1>Demo app (iframe flow)</h1>
+<button id="start">Sign in with widget</button>
+<iframe id="gis" width="400" height="200"></iframe>
+<div id="status">not logged in</div>
+<script>
+// Demo iframe / GIS-style flow — parent. The widget loads on demand:
+// the click registers the message listener first, then sets the iframe
+// source (register-before-load, as the design brief prescribes). The
+// parent validates origin before accepting the id_token.
+function onMessage(event) {
+  if (event.origin !== window.location.origin) return;
+  if (!event.data || event.data.type !== 'id_token') return;
+  window.__session = 'active';
+  document.getElementById('status').textContent = 'session active';
+}
+document.getElementById('start').addEventListener('click', () => {
+  window.addEventListener('message', onMessage);
+  document.getElementById('gis').src = '/iframe/widget.html';
+});
+</script></body></html>

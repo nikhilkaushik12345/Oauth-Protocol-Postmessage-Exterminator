@@ -2,12 +2,115 @@
 'use strict';
 // CLI: node src/index.js analyze <file.js> [--json]
 //      node src/index.js benchmark
+//      node src/index.js scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>]
+//      node src/index.js demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|all> [--provider mcp|cdp|auto] [--json]
+//      node src/index.js checklist <dir-or-url> [--json] [--allow <hosts>]
+//      node src/index.js matrix [--provider mcp|cdp|auto] [--json]
 const fs = require('fs');
 const path = require('path');
 const { analyzeFile } = require('./analyze');
+const { parseAllowlist } = require('./allowlist');
+
+function parseFlags(rest) {
+  const flags = { json: false, out: null, allow: [], provider: 'auto', listener: null, sender: null, html: null };
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '--json') flags.json = true;
+    else if (rest[i] === '--out') flags.out = rest[++i];
+    else if (rest[i] === '--allow') flags.allow = parseAllowlist(rest[++i]);
+    else if (rest[i] === '--provider') flags.provider = rest[++i];
+    else if (rest[i] === '--listener') flags.listener = rest[++i];
+    else if (rest[i] === '--sender') flags.sender = rest[++i];
+    else if (rest[i] === '--html') flags.html = rest[++i];
+  }
+  return flags;
+}
 
 async function main() {
   const [cmd, arg, ...rest] = process.argv.slice(2);
+  if (cmd === 'scan' && arg) {
+    const flags = parseFlags(rest);
+    const { scanTarget, formatScanSummary } = require('./scan');
+    const result = await scanTarget(arg, { allowlist: flags.allow });
+    if (flags.out) fs.writeFileSync(flags.out, JSON.stringify(result, null, 2));
+    if (flags.json) { console.log(JSON.stringify(result, null, 2)); return; }
+    console.log(formatScanSummary(result));
+    if (flags.out) console.log(`JSON written to ${flags.out}`);
+    return;
+  }
+  if (cmd === 'taint' && arg) {
+    const flags = parseFlags(rest);
+    const { scanTarget } = require('./scan');
+    const result = await scanTarget(arg, { allowlist: flags.allow });
+    if (flags.json) { console.log(JSON.stringify({ target: result.target, totals: result.totals, taint: result.taint, taintLeaks: result.taintLeaks }, null, 2)); return; }
+    console.log(`Taint: ${result.target.kind === 'url' ? result.target.url : result.target.path}`);
+    console.log(`  sources=${result.totals.taintSources} sinks=${result.totals.taintSinks} leaks=${result.totals.taintLeaks}`);
+    if (!result.taintLeaks.length) { console.log('  no leaks — tainted values reach no sink in this target'); return; }
+    for (const l of result.taintLeaks) {
+      console.log(`  LEAK ${l.kind} [${(l.labels || []).join(',')}] ${l.file}:${l.location ? `${l.location.start.line}:${l.location.start.column}` : '?'}`);
+      console.log(`    ${l.reason}`);
+      if (l.validation) console.log(`    validation: state=${l.validation.state} (${l.validation.reason || ''})`);
+      if (l.path && l.path.length) {
+        for (const h of l.path.slice(0, 8)) console.log(`    hop ${h.kind} ${h.var || h.fn || h.sink || ''} [${(h.labels || []).join(',')}] line ${h.location ? h.location.start.line : '?'}`);
+        if (l.path.length > 8) console.log(`    ... ${l.path.length - 8} more hop(s)`);
+      }
+    }
+    if ((result.taintReviewQueue || []).length) {
+      console.log('  review queue (ambiguous, ranked for human review — hypothesis only):');
+      for (const q of result.taintReviewQueue) console.log(`    ${q.file} ${q.kind} [${(q.labels || []).join(',')}] P(leak)=${(q.pLeak || 0).toFixed(3)}`);
+    }
+    return;
+  }
+  if (cmd === 'checklist' && arg) {
+    const flags = parseFlags(rest);
+    const { scanTarget } = require('./scan');
+    const { evaluateChecklist, formatChecklist } = require('./checklist');
+    const result = await scanTarget(arg, { allowlist: flags.allow });
+    const evaluated = evaluateChecklist({ scan: result });
+    if (flags.json) { console.log(JSON.stringify(evaluated, null, 2)); return; }
+    console.log(`Checklist (derived from the universal engine) for: ${result.target.kind === 'url' ? result.target.url : result.target.path}`);
+    console.log(formatChecklist(evaluated));
+    return;
+  }
+  if (cmd === 'matrix') {
+    const flags = parseFlags(rest);
+    const { runDanceBreakMatrix } = require('./checklist');
+    const result = await runDanceBreakMatrix({ provider: flags.provider });
+    if (flags.json) { console.log(JSON.stringify(result, null, 2)); return; }
+    console.log(`Dance-break matrix: ${result.covered}/${result.mutations} mutations leave the credential in the URL with gadgets firing`);
+    for (const r of result.results) {
+      console.log(`  ${r.covered ? 'COVERED' : 'not covered'} ${r.mutation}: landing credential=${r.credentialLocation} gadgets=[${r.gadgetsFired.join(',') || 'none'}] runtimeLeaks=[${r.runtimeLeaks.join(',') || 'none'}]`);
+      console.log(`    ${r.note}`);
+      if (r.landingUrl) console.log(`    landing: ${r.landingUrl}`);
+    }
+    return;
+  }
+  if (cmd === 'demo' && arg) {
+    const flags = parseFlags(rest);
+    const { runFlow, runAllFlows } = require('./runtime/demo');
+    const { formatTimeline } = require('./runtime/tracer');
+    const { formatLifecycle } = require('./lifecycle-trace');
+    const flows = arg === 'all' ? Object.keys(require('./runtime/demo').FLOWS) : [arg];
+    const results = {};
+    for (const flow of flows) {
+      const r = await runFlow(flow, { provider: flags.provider });
+      results[flow] = r;
+      if (flags.json) continue;
+      console.log(`\n=== demo flow: ${flow} (provider: ${r.provider}${r.fallbackReason ? ` — ${r.fallbackReason}` : ''}) ===`);
+      console.log(`counts: sends=${r.summary.sends} invokes=${r.summary.invokes} listenersRegistered=${r.summary.listenersRegistered} popups=${r.summary.popups} frames=${r.summary.frames} navigations=${r.summary.navigations} networkPosts=${r.summary.networkPosts} originChecks passed=${r.summary.originChecks.passed} failed=${r.summary.originChecks.failed} unvalidated=${r.summary.originChecks.unvalidated} unknown=${r.summary.originChecks.unknown}`);
+      console.log(`taint: labels=${(r.summary.taint.labels || []).join(',') || 'none'} taintedEvents=${r.summary.taint.events} taintSinks=${r.summary.taint.sinks} staticLeaks=${r.taint.summary.staticLeaks} runtimeLeaks=${r.taint.summary.runtimeLeaks} stitched=${r.taint.summary.stitchedSends} sends/${r.taint.summary.stitchedReceipts} receipts gaps=${r.taint.summary.gaps}`);
+      for (const l of r.taint.staticLeaks) console.log(`  STATIC LEAK ${l.kind} [${(l.labels || []).join(',')}] ${l.file} — ${l.reason}`);
+      for (const l of r.taint.runtimeLeaks) console.log(`  RUNTIME LEAK ${l.kind} [${(l.labels || []).join(',')}] seq#${l.seq} ${l.location || ''} — ${l.reason}`);
+      for (const g of r.taint.stitched.gaps) console.log(`  stitch gap (${g.kind}): ${g.detail}`);
+      console.log(`session observed: ${r.sessionObserved} (expected sends=${r.expected.sends} invokes=${r.expected.invokes} listeners=${r.expected.listenersRegistered})`);
+      console.log(formatTimeline(r.timeline));
+      console.log(formatLifecycle(r.lifecycle));
+      if (r.session.instrumentationGaps && r.session.instrumentationGaps.length) {
+        for (const g of r.session.instrumentationGaps) console.log(`instrumentation gap: ${g}`);
+      }
+    }
+    if (flags.json) console.log(JSON.stringify(results, null, 2));
+    return;
+  }
   if (cmd === 'project' && arg) {
     const { analyzeProject } = require('./project');
     const r = analyzeProject(arg);
@@ -54,11 +157,39 @@ async function main() {
     }
     return;
   }
+  if (cmd === 'graph' && arg) {
+    const flags = parseFlags(rest);
+    const { buildGraph, selectListener, selectSender, formatGraphSummary, renderGraphHtml } = require('./graph');
+    const content = fs.readFileSync(arg, 'utf8');
+    const graph = buildGraph({ content, filePath: path.basename(arg) });
+    if (!graph.ok && graph.parseErrors) {
+      console.error(`Graph: parse failed for ${arg}: ${graph.parseErrors.map((e) => e.message).join('; ')}`);
+      process.exitCode = 1;
+      return;
+    }
+    let selection = null;
+    if (flags.listener !== null && flags.listener !== undefined) {
+      selection = { kind: 'listener', entry: selectListener(graph, flags.listener) };
+    } else if (flags.sender !== null && flags.sender !== undefined) {
+      selection = { kind: 'sender', entry: selectSender(graph, flags.sender) };
+    }
+    if (flags.out) fs.writeFileSync(flags.out, JSON.stringify(graph, null, 2));
+    if (flags.html) {
+      const body = renderGraphHtml(graph, selection);
+      const doc = `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>Event-breaker graph — ${arg}</title><style>body{font-family:system-ui,sans-serif;max-width:1000px;margin:2em auto;padding:0 1em}code{background:#f2f2f2;padding:0 .2em}.note{color:#555;font-size:.9em}.empty{color:#888}details{margin:.5em 0;border:1px solid #ccc;padding:.5em}summary{cursor:pointer;font-weight:600}</style></head><body><h1>Event-breaker graph — ${arg}</h1>${body}</body></html>`;
+      fs.writeFileSync(flags.html, doc);
+    }
+    if (flags.json) { console.log(JSON.stringify(selection ? selection.entry : graph, null, 2)); return; }
+    console.log(formatGraphSummary(graph, selection));
+    if (flags.out) console.log(`Graph JSON written to ${flags.out}`);
+    if (flags.html) console.log(`Graph HTML written to ${flags.html}`);
+    return;
+  }
   if (cmd === 'benchmark') {
     require('../benchmark/run').runBenchmark();
     return;
   }
-  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url>');
+  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist <dir-or-url> [--json] [--allow <hosts>] | matrix [--provider mcp|cdp|auto] [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
   process.exitCode = 2;
 }
 if (require.main === module) main();

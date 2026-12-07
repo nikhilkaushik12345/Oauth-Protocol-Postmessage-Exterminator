@@ -38,6 +38,55 @@ function buildDataHelpers(graph) {
   return out;
 }
 
+// Cross-file correlation: STATIC sender origin == validated listener origin.
+// Evidence-backed only; anything else is UNKNOWN, not invented. Extracted
+// (v6) so the universal scanner reuses the exact same rule as analyzeProject.
+// `store` is optional: when omitted, correlations are returned without
+// evidence-store entries (same rule, same output shape).
+function correlateProject({ senders, listeners, originAnalyses, configValues, store = null }) {
+  const correlations = [];
+  const allowValues = [...(configValues || new Map()).values()];
+  for (const s of senders) {
+    if (s.targetOrigin.classification !== 'STATIC' || !s.targetOrigin.value) continue;
+    const origin = s.targetOrigin.value;
+    for (const oa of originAnalyses) {
+      const vals = oa.validations || [];
+      const matches = vals.some((v) => {
+        const cv = v.checkedValue || '';
+        return cv.includes(origin) || (v.kind === 'ALLOWLIST_VALIDATION' && cv.includes(origin));
+      });
+      // Also match allowlist config values directly.
+      const allowMatch = allowValues.some((cv) => Array.isArray(cv.value) && cv.value.includes(origin));
+      if (matches || (allowMatch && vals.some((v) => v.kind === 'ALLOWLIST_VALIDATION'))) {
+        const listener = listeners.find((l) => l.id === oa.listenerId);
+        let evidenceId = null;
+        if (store) {
+          const ev = store.addEvidence({
+            category: 'INTERPROCEDURAL_ANALYSIS',
+            entityIds: [s.id, oa.listenerId],
+            location: s.location, method: 'STATIC_AST', classification: 'INFERRED',
+            resolution: 'PARTIALLY_RESOLVED', role: 'supporting',
+            detail: `sender in ${s.file} targets static origin ${origin}; listener in ${listener ? listener.file : '?'} validates that origin (${vals.map((v) => v.kind).join(',')})`,
+          });
+          evidenceId = ev.id;
+          store.addEdge({ type: 'SENDER_CORRELATES_WITH_LISTENER', from: s.id, to: oa.listenerId, evidenceIds: [ev.id], classification: 'INFERRED', resolution: 'PARTIALLY_RESOLVED', detail: `shared static origin ${origin}` });
+        }
+        correlations.push({
+          senderId: s.id, senderFile: s.file, listenerId: oa.listenerId,
+          listenerFile: listener ? listener.file : null,
+          sharedOrigin: origin, targetWindow: s.targetWindow.classification,
+          resolution: 'PARTIALLY_RESOLVED', evidenceId,
+        });
+      }
+    }
+  }
+  const unresolvedCorrelations = senders.filter((s) => !correlations.some((c) => c.senderId === s.id)).map((s) => ({
+    senderId: s.id, file: s.file, targetOrigin: s.targetOrigin,
+    reason: 'no listener in this project validates the sender target origin — correlation UNKNOWN, not invented',
+  }));
+  return { correlations, unresolvedCorrelations };
+}
+
 function analyzeProject(dir) {
   const graph = buildModuleGraph(dir);
   const dataHelpers = buildDataHelpers(graph);
@@ -72,50 +121,16 @@ function analyzeProject(dir) {
       if (cb.isCallbackPage) callbackPages.push({ file: path.relative(dir, fp), ...cb });
     }
   }
-  // Cross-file correlation: STATIC sender origin == validated listener origin.
-  const correlations = [];
-  for (const s of senders) {
-    if (s.targetOrigin.classification !== 'STATIC' || !s.targetOrigin.value) continue;
-    const origin = s.targetOrigin.value;
-    for (const oa of originAnalyses) {
-      const vals = oa.validations || [];
-      const matches = vals.some((v) => {
-        const cv = v.checkedValue || '';
-        return cv.includes(origin) || (v.kind === 'ALLOWLIST_VALIDATION' && cv.includes(origin));
-      });
-      // Also match allowlist config values directly.
-      const allowMatch = [...graph.configValues.values()].some((cv) => Array.isArray(cv.value) && cv.value.includes(origin));
-      if (matches || (allowMatch && vals.some((v) => v.kind === 'ALLOWLIST_VALIDATION'))) {
-        const listener = listeners.find((l) => l.id === oa.listenerId);
-        const ev = store.addEvidence({
-          category: 'INTERPROCEDURAL_ANALYSIS',
-          entityIds: [s.id, oa.listenerId],
-          location: s.location, method: 'STATIC_AST', classification: 'INFERRED',
-          resolution: 'PARTIALLY_RESOLVED', role: 'supporting',
-          detail: `sender in ${s.file} targets static origin ${origin}; listener in ${listener ? listener.file : '?'} validates that origin (${vals.map((v) => v.kind).join(',')})`,
-        });
-        store.addEdge({ type: 'SENDER_CORRELATES_WITH_LISTENER', from: s.id, to: oa.listenerId, evidenceIds: [ev.id], classification: 'INFERRED', resolution: 'PARTIALLY_RESOLVED', detail: `shared static origin ${origin}` });
-        correlations.push({
-          senderId: s.id, senderFile: s.file, listenerId: oa.listenerId,
-          listenerFile: listener ? listener.file : null,
-          sharedOrigin: origin, targetWindow: s.targetWindow.classification,
-          resolution: 'PARTIALLY_RESOLVED', evidenceId: ev.id,
-        });
-      }
-    }
-  }
+  const { correlations, unresolvedCorrelations } = correlateProject({ senders, listeners, originAnalyses, configValues: graph.configValues, store });
   const snap = store.toJSON();
   return {
     dir, analysisVersion: ANALYSIS_VERSION,
     files: graph.files.map((f) => path.relative(dir, f)),
     perFile, listeners, senders, originAnalyses, dataflows, callbackPages,
     correlations,
-    unresolvedCorrelations: senders.filter((s) => !correlations.some((c) => c.senderId === s.id)).map((s) => ({
-      senderId: s.id, file: s.file, targetOrigin: s.targetOrigin,
-      reason: 'no listener in this project validates the sender target origin — correlation UNKNOWN, not invented',
-    })),
+    unresolvedCorrelations,
     evidence: snap.evidence, edges: snap.edges,
   };
 }
 
-module.exports = { analyzeProject, buildDataHelpers };
+module.exports = { analyzeProject, buildDataHelpers, correlateProject };
