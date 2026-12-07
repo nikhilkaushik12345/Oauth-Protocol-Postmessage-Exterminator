@@ -12,27 +12,87 @@ function isMessageString(node) {
   return node && node.type === 'StringLiteral' && node.value === 'message';
 }
 // Collect resolvable functions: name -> {node, kind, className?}
+// v8: identifier aliases are followed to a fixpoint (const handler =
+// handleMessage registers under both names), array-literal elements are
+// registered under name[index], and handlers assigned to an object
+// property after creation (handlers.message = fn) or reassigned
+// (handleMessage = guardedFn) register under the latest function value.
+// A name whose value is never a function stays unregistered — UNKNOWN,
+// never guessed.
 function collectFunctions(ast) {
   const fns = new Map();
+  const aliases = []; // [aliasName, targetName]
+  const arrayVars = new Map(); // name -> elements array (AST nodes)
+  const set = (name, entry) => { if (name) fns.set(name, entry); };
   traverse(ast, {
     FunctionDeclaration(p) {
       if (p.node.id) fns.set(p.node.id.name, { node: p.node, kind: 'function-declaration', path: p });
     },
     VariableDeclarator(p) {
       const n = p.node;
-      if (n.id && n.id.type === 'Identifier' && n.init &&
+      if (!n.id || !n.init) return;
+      if (n.id.type === 'Identifier' &&
         (n.init.type === 'FunctionExpression' || n.init.type === 'ArrowFunctionExpression')) {
         fns.set(n.id.name, { node: n.init, kind: 'variable-function', path: p });
       }
       // v5: React-style wrappers — const h = useCallback(fn, deps) /
       // memo(fn) / forwardRef(fn). The first argument IS the handler, so
       // register it under the variable name; the wrapper itself is inert.
-      if (n.id && n.id.type === 'Identifier' && n.init && n.init.type === 'CallExpression' &&
+      if (n.id.type === 'Identifier' && n.init.type === 'CallExpression' &&
           n.init.callee && n.init.callee.type === 'Identifier' &&
           /^(useCallback|useMemo|memo|forwardRef|useEvent)$/.test(n.init.callee.name) &&
           n.init.arguments && n.init.arguments[0] &&
           (n.init.arguments[0].type === 'FunctionExpression' || n.init.arguments[0].type === 'ArrowFunctionExpression')) {
         fns.set(n.id.name, { node: n.init.arguments[0], kind: 'wrapped-function', path: p, wrappedBy: n.init.callee.name });
+      }
+      // v8: const handler = handleMessage — an alias, resolved below.
+      if (n.id.type === 'Identifier' && n.init.type === 'Identifier') {
+        aliases.push([n.id.name, n.init.name]);
+      }
+      // v8: const handlers = [fn0, fn1] — elements under handlers[0], ...
+      if (n.id.type === 'Identifier' && n.init.type === 'ArrayExpression') {
+        arrayVars.set(n.id.name, n.init.elements || []);
+        (n.init.elements || []).forEach((el, i) => {
+          if (el && (el.type === 'FunctionExpression' || el.type === 'ArrowFunctionExpression')) {
+            set(`${n.id.name}[${i}]`, { node: el, kind: 'array-function', path: p });
+          }
+        });
+      }
+      // v8: const [handler] = handlers — destructure from a known array.
+      if (n.id.type === 'ArrayPattern' && n.init && n.init.type === 'Identifier' && arrayVars.has(n.init.name)) {
+        const els = arrayVars.get(n.init.name);
+        n.id.elements.forEach((el, i) => {
+          if (el && el.type === 'Identifier' && els[i] &&
+            (els[i].type === 'FunctionExpression' || els[i].type === 'ArrowFunctionExpression')) {
+            set(el.name, { node: els[i], kind: 'array-function', path: p });
+          }
+        });
+      }
+      // v8: const [handler] = [(event) => {...}] — destructure an inline array.
+      if (n.id.type === 'ArrayPattern' && n.init && n.init.type === 'ArrayExpression') {
+        (n.init.elements || []).forEach((el, i) => {
+          const target = n.id.elements[i];
+          if (target && target.type === 'Identifier' && el &&
+            (el.type === 'FunctionExpression' || el.type === 'ArrowFunctionExpression')) {
+            set(target.name, { node: el, kind: 'array-function', path: p });
+          }
+        });
+      }
+    },
+    AssignmentExpression(p) {
+      const n = p.node;
+      if (!n.right || !(n.right.type === 'FunctionExpression' || n.right.type === 'ArrowFunctionExpression')) return;
+      // v8: handlers.message = fn — register under the full member name
+      // and the bare property name; handleMessage = fn — the latest
+      // assignment wins, so a reassigned callback resolves to the version
+      // in effect at registration time (traversal order is source order).
+      if (n.left.type === 'MemberExpression') {
+        const full = exprStr(n.left);
+        set(full, { node: n.right, kind: 'assigned-function', path: p });
+        const prop = n.left.property && (n.left.property.name || n.left.property.value);
+        if (prop && typeof prop === 'string') set(prop, { node: n.right, kind: 'assigned-function', path: p });
+      } else if (n.left.type === 'Identifier') {
+        set(n.left.name, { node: n.right, kind: 'assigned-function', path: p });
       }
     },
     ClassMethod(p) {
@@ -46,6 +106,18 @@ function collectFunctions(ast) {
       if (mName) fns.set(mName, { node: p.node, kind: 'object-method', path: p });
     },
   });
+  // v8: alias fixpoint — an alias of an alias resolves too; a cycle or
+  // an alias to an unknown name stays unregistered.
+  for (let round = 0; round < 5; round++) {
+    let added = false;
+    for (const [alias, target] of aliases) {
+      if (!fns.has(alias) && fns.has(target)) {
+        fns.set(alias, { ...fns.get(target), kind: 'aliased-function' });
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
   return fns;
 }
 function callbackName(node) {
