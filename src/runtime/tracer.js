@@ -182,9 +182,16 @@ function formatTimeline(timeline) {
 // every frame via a second init script (runs after INIT_SCRIPT, so
 // window.__pmSetCanary exists). CDP-only: the DevTools MCP path has no
 // addInitScript, so a canary run always takes the CDP path.
-async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, staticScan = null, finalEvaluate = null, canary = null }) {
+async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, staticScan = null, finalEvaluate = null, canary = null, browser = null }) {
   const executablePath = findChromiumExecutable();
-  const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-popup-blocking'] });
+  // v7: a caller driving many short sessions (matrix live runs) may
+  // supply one shared browser; each session still gets a FRESH context
+  // (fresh cookies/storage/init scripts), so combos stay isolated while
+  // the ~10-20 s per-launch cost is paid once instead of per combo.
+  // Without a supplied browser the old behaviour is unchanged: launch
+  // one, close it at the end.
+  const ownBrowser = !browser;
+  browser = browser || await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-popup-blocking'] });
   const startedAt = Date.now();
   const events = [];
   const popups = [];
@@ -192,8 +199,9 @@ async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, static
   const networkPosts = [];
   const navigations = [];
   let sessionValue = null;
+  let context = null;
   try {
-    const context = await browser.newContext();
+    context = await browser.newContext();
     await context.addInitScript(INIT_SCRIPT);
     if (canary && canary.value) {
       const inject = `if (typeof window.__pmSetCanary === 'function') window.__pmSetCanary(${JSON.stringify(canary.value)}, ${JSON.stringify(canary.id || null)});`;
@@ -225,7 +233,15 @@ async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, static
     };
     context.on('page', (p) => hookPage(p, false));
     const page = await context.newPage();
-    await page.goto(url, { waitUntil: 'load', timeout: timeoutMs });
+    // v7: domcontentloaded, NOT 'load'. The demo leak pages intentionally
+    // fire a third-party tracker pixel to an unresolvable .invalid host;
+    // that pending subresource stalls the load event ~30 s (DNS hang),
+    // so 'load' cost ~30 s per session for nothing. The tracer observes
+    // scripts / postMessage / taint, which run at parse time; the 600 ms
+    // post-action wait below plus each flow's own settle cover late
+    // events. Verified: domcontentloaded fires in ~0.2 s on the same page
+    // where load took ~30 s.
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
     if (actions) await actions(page, context);
     await page.waitForTimeout(600);
     const pages = context.pages();
@@ -248,7 +264,10 @@ async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, static
       // Delivery is unaffected. See recorder.js.
       instrumentationGaps: ['JS postMessage patch distorts MessageEvent.source (becomes the target window); event.source.postMessage replies go to the sender itself'] };
   } finally {
-    await browser.close();
+    // Fresh context per session: close it so a shared browser does not
+    // accumulate contexts (and so combo state never leaks sideways).
+    try { if (context) await context.close(); } catch {}
+    if (ownBrowser) await browser.close();
   }
 }
 
@@ -385,10 +404,10 @@ async function recordSessionMcp({ url, mcpSteps = [], timeoutMs = 60000, staticS
 // ---- entry: MCP primary, CDP fallback; provider is always recorded ----
 // canary (CDP-only) forces the CDP path: the MCP server has no
 // addInitScript, so it cannot inject the canary into every frame.
-async function recordSession({ url, actions = null, mcpSteps = null, provider = 'auto', timeoutMs = 60000, staticScan = null, finalEvaluate = null, allowlist = [], canary = null } = {}) {
+async function recordSession({ url, actions = null, mcpSteps = null, provider = 'auto', timeoutMs = 60000, staticScan = null, finalEvaluate = null, allowlist = [], canary = null, browser = null } = {}) {
   const gate = checkTargetAllowed(url, { allowlist, throwOnRefusal: true });
   if (canary) {
-    const cdp = await recordSessionCdp({ url, actions, timeoutMs, staticScan, finalEvaluate, canary });
+    const cdp = await recordSessionCdp({ url, actions, timeoutMs, staticScan, finalEvaluate, canary, browser });
     return { ...cdp, provider: 'cdp', fallbackReason: 'canary tracking is CDP-only (MCP has no addInitScript); ran on CDP', gate };
   }
   if ((provider === 'auto' || provider === 'mcp') && mcpSteps) {
@@ -396,13 +415,13 @@ async function recordSession({ url, actions = null, mcpSteps = null, provider = 
       return await recordSessionMcp({ url, mcpSteps, timeoutMs, staticScan, finalEvaluate });
     } catch (err) {
       const mcpError = err.message;
-      const cdp = await recordSessionCdp({ url, actions, timeoutMs, staticScan, finalEvaluate });
+      const cdp = await recordSessionCdp({ url, actions, timeoutMs, staticScan, finalEvaluate, browser });
       return { ...cdp, provider: 'cdp-fallback', fallbackReason: `MCP failed (${mcpError}); fell back to Playwright + CDP`, mcpError, gate };
     }
   }
   const reason = provider === 'cdp' ? 'provider cdp requested'
     : 'no MCP steps supplied (Playwright actions require CDP)';
-  const cdp = await recordSessionCdp({ url, actions, timeoutMs, staticScan, finalEvaluate });
+  const cdp = await recordSessionCdp({ url, actions, timeoutMs, staticScan, finalEvaluate, browser });
   return { ...cdp, provider: 'cdp', fallbackReason: reason, gate };
 }
 

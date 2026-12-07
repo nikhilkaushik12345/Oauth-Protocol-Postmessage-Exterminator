@@ -1,15 +1,110 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v6.0.0** — universal engine first: scan any app directory or authorized
-localhost URL, trace any browser flow, follow any secret by taint, reconstruct
-the full OAuth lifecycle. Synthetic fixtures + localhost runtime only. No live
-Gmail login, no real OAuth consent, no real codes/tokens/cookies, no
-unauthorized live-site testing. Secrets are redacted by default (keys / types /
-hashes only). Non-localhost URLs are refused unless explicitly allowlisted.
+**v7.0.0** — the Dirty Dance procedures, derived as a checklist, now cite
+evidence: a 432-combination mutation matrix (static model + live-browser
+subset), a canary tracer that follows one unique credential through every
+sink, and research records for the seven writeups actually read. Synthetic
+fixtures + localhost runtime only. No live Gmail login, no real OAuth
+consent, no real codes/tokens/cookies, no unauthorized live-site testing.
+Secrets are redacted by default (keys / types / hashes only). Non-localhost
+URLs are refused unless explicitly allowlisted.
 
-Verified 2026-12-08: `npm test` 133/133, benchmark 200/200 fixtures,
+Verified 2026-12-08: `npm test` 146/146, benchmark 200/200 fixtures,
 listener/sender precision/recall 1.000, origin accuracy 1.000,
-resolution 0.982. See `PHASE_REPORT.md` for the v6 section.
+resolution 0.982. See `PHASE_REPORT.md` for the v7 section.
+
+## v7.0.0 — Dirty Dance as evidence: 432-combo matrix, canary tracer, research records
+
+The v6 checklist said *what* to look for; v7 proves each item against
+evidence the engine itself produces — a static matrix of every mutation
+combination, a live-browser run of a representative subset, and a canary
+credential tracked sink by sink.
+
+**1. Mutation matrix: 4 → 432 combinations** (`src/matrix.js`).
+state {valid-attacker, invalid, missing} × response_type {code, token,
+id_token, code+id_token, code+token, none} × response_mode {query, fragment,
+form_post, web_message} × redirect_uri {registered, case-shifted, suffixed,
+query-appended, fragment-appended, start-page} = 432. `node src/index.js
+matrix --full` computes the whole matrix fast against the synthetic IdP
+(static landing-page model + simulated delivery): total 432, leak 170;
+by landing — success 20, error 280, start 60, login 72; by credential
+location — none 262, query 14, fragment 156. `node src/index.js matrix`
+runs the old v6 4-mutation subset. A 13-combo live-browser subset
+(`LIVE_SUBSET`, one per break-primitive family) runs through the tracer on
+CDP: **13/13 match the static model** — including the three named known
+combos (invalid-state leaves the code in the query; code+id_token moves it
+to the fragment, even in query mode per the OIDC rule; case-shifted
+redirect_uri lands on the error page), the form_post body-delivery and
+web_message postMessage-delivery observations, and the happy-path and
+no-credential controls. Per combo: landing page, credential location
+(query/fragment/none), delivery channel, gadgets fired, leak verdict. JSON +
+summary. The demo IdP (`src/runtime/demo-oauth/server.js`) was rewritten to
+classify concrete redirect_uri/state into matrix variants and deliver per
+the model (302 query/fragment redirect, auto-submit form POST, relay page +
+popup postMessage for web_message), with new demo pages
+`matrix/{callback,start,login,success}.html`.
+
+**2. Canary tracer** (`src/runtime/canary.js`, `src/runtime/tracer.js`,
+`src/runtime/recorder.js`). A unique canary credential (`CANARY_` + 32 hex)
+is injected into the demo OAuth flow and tracked at runtime by
+substring/character-level search at every sink — postMessage, fetch,
+storage, window.name, Referer subresource, eval, clipboard. The report per
+canary: sinks reached with character offsets (positions only, never the
+value), timestamps, window graph (attacker + popup + edges), receipts, and a
+classification into exfiltration (taint sinks + wildcard sends), delivery
+(window.open + addressed sends), and receipts. `node src/index.js canary
+dirty-leak` — exfiltration exactly [localStorage, postMessage-wildcard,
+subresource-url, window.name], wildcard reached, 6 events; `node
+src/index.js canary dirty-safe` — exfiltration empty, wildcard not reached,
+1 event. The canary value never appears in any report (id + hash prefix +
+length only). Tests assert the leak/safe contrast and the value's absence.
+Two v7 fixes surfaced by the canary work: the recorder's eval hook skips
+Playwright's own init-script evaluation (`__pwInitScripts`, which
+re-evaluates init scripts through `window.eval` and would otherwise flag
+the canary-inject script itself), and the callback detector now tracks ALL
+`URLSearchParams` variables (not last-wins) plus inline
+`new URLSearchParams(...).get(...)` — `matrix/callback.html` declares
+`params` then `frag` and was missed.
+
+**3. Research records** (`docs/research/`). One file per writeup actually
+read, each with source URL, researcher, year, flow, credential location,
+gadget, missing validation, and PKCE/state verdict: Dirty Dance
+(Rosén/Detectify, 2022-07-06), Facebook $55k (Baikar, 2019), Slack 2017
+(Rosén, $3,000), Reddit $10k (HackerOne #1567186, Rosén, 2022), Semrush
+#314814 (2018), Zoom $15k (Sudi/BrunoZero/H4R3L, 2023), Sammouda (2022,
+$44,625). The 14 Dirty Dance technique rows are knowledge items **K-229..
+K-242** (category `technique`, status CONFIRMED, fixture/demo/matrix
+evidence references). Two honesty notes carried in the records: secondary
+summaries redescribing Reddit as a postMessage gadget are unverified — the
+disclosed report's gadget is window.name + redditmedia XSS; and the Zoom
+web_message/`*.zoom.us` detail is secondary-only, not verified in the
+excerpt read.
+
+**4. Checklist wiring** (`src/checklist.js`). Each DD item now cites matrix
+results (which combos cover it) and canary observations; `node
+src/index.js checklist` prints per-item `matrix:` (count/432 + example
+combos) and `canary:` lines. Coverage: DD-01:60, DD-02:68, DD-03:265,
+DD-04:170, DD-05:156, DD-06:170, DD-07:90, DD-08:68, DD-09:0, DD-10:68,
+DD-11:150, DD-12:14, DD-13:170, DD-14:170 — 13/14 items with matrix
+coverage; DD-09 (WebSocket steering) honestly has none, because no matrix
+dimension models it. The no-arg CLI form scans the dirty-leak demo dir,
+builds the full static matrix, and runs the live canary (both flows).
+Semantics pinned by tests: without an explicitly supplied matrix, presence
+is scan evidence only — the leak dir presents exactly the v6 gadget set
+(DD-04/05/06/08/12/13/14), the safe dir presents 0; with the matrix, the
+leak dir presents 11 (adds DD-01/02/10/11). DD-01's static proxy now
+requires a callback page reading a *credential* param (code/state/…) —
+the `?canary=` read in the attacker pages is instrumentation, not an OAuth
+callback, and must not pair with a leak to assert presence.
+
+**Known v7 boundaries.** The web_message live subset uses a relay page
+(needs an opener; direct-navigation tracer sessions have none). form_post
+credential-in-body is observed via network-post + landing, never by logging
+the body (bodies are never logged by design). A caller that EXPLICITLY
+supplies the static matrix still gets matrix evidence in
+`presentInTarget` — static combos are engine coverage, not target-specific
+presence; only a live matrix run against the target is. Whole-app scans of
+real bundled production apps remain v9 work. No GitHub remote yet.
 
 ## v6.0.0 — Universal engine first, research checklist second, fixtures third
 

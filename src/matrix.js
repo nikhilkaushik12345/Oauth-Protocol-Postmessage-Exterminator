@@ -265,6 +265,20 @@ async function runMatrixLive({ provider = 'cdp', server = null, combos = LIVE_SU
   const { scanDirectory } = require('./scan');
   const ownServer = !server;
   const srv = server || await startDemoServer(0);
+  // v7 perf fix (was: 13 fresh Chromium launches, ~200-300 s+, timed out
+  // at the runner's 300 s budget under load): ONE shared browser for the
+  // whole subset, fresh context per combo via recordSession — isolation
+  // is per-context (cookies/storage/init scripts), so combos still run
+  // independently. If the shared launch fails, fall back to the old
+  // per-combo launch instead of failing the run.
+  let sharedBrowser = null;
+  if (provider === 'cdp') {
+    try {
+      const { chromium } = require('playwright-core');
+      const { findChromiumExecutable } = require('./runtime/recorder');
+      sharedBrowser = await chromium.launch({ executablePath: findChromiumExecutable(), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-popup-blocking'] });
+    } catch (e) { sharedBrowser = null; }
+  }
   try {
     const staticScan = scanDirectory(DEMO_DIR);
     const results = [];
@@ -272,7 +286,7 @@ async function runMatrixLive({ provider = 'cdp', server = null, combos = LIVE_SU
       const predicted = simulateCombo(combo);
       const url = liveUrlForCombo(srv.baseUrl, combo);
       const session = await recordSession({
-        url, provider, staticScan,
+        url, provider, staticScan, browser: sharedBrowser,
         actions: async (page) => { await page.waitForTimeout(2600); },
         finalEvaluate: FINAL_EVALUATE,
       });
@@ -321,6 +335,7 @@ async function runMatrixLive({ provider = 'cdp', server = null, combos = LIVE_SU
       results,
     };
   } finally {
+    if (sharedBrowser) { try { await sharedBrowser.close(); } catch {} }
     if (ownServer) srv.server.close();
   }
 }

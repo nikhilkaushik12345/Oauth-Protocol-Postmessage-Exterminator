@@ -292,7 +292,9 @@ async function createCdpFallback({ url, expression }) {
       const hit = networkRequests.find((r) => r.url === res.url() && r.status == null);
       if (hit) hit.status = res.status();
     });
-    await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+    // v7: domcontentloaded, not 'load' — see tracer.js: a pending
+    // third-party subresource to an unresolvable host stalls load ~30 s.
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     const cdp = await createCdpProvider(page);
     const raw = await cdp.evaluate(expression);
     return {

@@ -627,7 +627,9 @@ async function recordPage({ url, actions = null, timeoutMs = 8000, headless = tr
       if (req.method() === 'POST') networkPosts.push({ url: req.url(), method: 'POST', resourceType: req.resourceType() });
     });
     await page.addInitScript(INIT_SCRIPT);
-    await page.goto(url, { waitUntil: 'load', timeout: timeoutMs });
+    // v7: domcontentloaded, not 'load' — see tracer.js: a pending
+    // third-party subresource to an unresolvable host stalls load ~30 s.
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
     if (actions) await actions(page, context);
     await page.waitForTimeout(600);
     // Collect __pmLog from every frame (main + iframes + popups).

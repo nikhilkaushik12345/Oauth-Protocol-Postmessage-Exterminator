@@ -91,8 +91,9 @@ test('v7 matrix: form_post / web_message never put the credential in the URL; no
 });
 
 // ---- live-browser subset: 13 combos agree with the static model ----
-// Slow by nature: one browser session per combo (launch + 2.6 s settle +
-// probe), ~200–300 s for 13 combos. The timeout is the honest budget.
+// One shared browser, fresh context per combo (launch + 2.6 s settle +
+// probe per combo), ~60-90 s for 13 combos. The timeout is the honest
+// budget for a loaded machine.
 test('v7 matrix live: 13-combo subset matches the static model (CDP)', { timeout: 600000 }, async () => {
   const live = await runMatrixLive({ provider: 'cdp' });
   assert.equal(live.liveTotal, LIVE_SUBSET.length);
