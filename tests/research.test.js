@@ -98,3 +98,58 @@ test('Phase 8: knowledge base now holds K-007..K-012 from real fixture behaviour
   assert.equal(items.find((i) => i.id === 'K-001').version, 1);
   assert.equal(items.find((i) => i.id === 'K-001').status, 'CONFIRMED');
 });
+
+test('v15 knowledge: K-121 quotes RFC 10017 §6.3.3.3 verbatim (initiator/receiver origin) and attributes the * prohibition to RFC 9700 §4.17', () => {
+  const items = list();
+  const k121 = items.find((i) => i.id === 'K-121');
+  assert.ok(k121, 'K-121 must exist');
+  assert.equal(k121.version, 2, 'K-121 was corrected in v15 — version must be 2');
+  assert.match(k121.pattern, /initiator origin/);
+  assert.match(k121.pattern, /receiver origin/);
+  assert.match(k121.pattern, /RFC 10017 §6\.3\.3\.3/);
+  assert.match(k121.pattern, /RFC 9700 §4\.17/);
+  assert.ok(!/receiving origin/.test(k121.pattern), 'the old "receiving origin" phrasing must not survive as an RFC quote');
+  assert.ok(!/initiating origin/.test(k121.pattern), 'the old "initiating origin" paraphrase must not survive');
+  // Substance kept: both sides verified separately, which side is reported, never merged.
+  assert.match(k121.pattern, /report which side is unverified/);
+  assert.match(k121.pattern, /never merge/);
+  assert.match(k121.reviewer, /v15 correction C1/);
+});
+
+test('v15 knowledge: K-123 cites OAuth 2.1 draft-17 (31 Oct 2026), not draft-15', () => {
+  const items = list();
+  const k123 = items.find((i) => i.id === 'K-123');
+  assert.ok(k123, 'K-123 must exist');
+  assert.equal(k123.version, 2, 'K-123 was corrected in v15 — version must be 2');
+  assert.match(k123.pattern, /draft-17/);
+  assert.match(k123.pattern, /31 Oct 2026/);
+  assert.ok(!/draft-15/.test(k123.pattern), 'the stale draft-15 reference must not survive');
+  assert.ok(!/draft-ietf-oauth-v2-1-15/.test(k123.reviewer), 'the stale draft id must not survive in the reviewer line');
+  assert.match(k123.reviewer, /draft-ietf-oauth-v2-1-17/);
+  // Substance kept.
+  assert.match(k123.pattern, /PKCE mandatory for ALL clients/);
+  assert.match(k123.pattern, /Implicit and ROPC grants removed/);
+});
+
+test('v15 knowledge (verify-only): K-366 FedCM and K-358 WebAuthn L3 wordings stand; no other item claims a navigator.login surface; K-348 untouched', () => {
+  const items = list();
+  const k366 = items.find((i) => i.id === 'K-366');
+  assert.ok(k366, 'K-366 must exist');
+  assert.match(k366.pattern, /internal UA state, not a web API/);
+  assert.match(k366.pattern, /no `navigator\.login` surface/);
+  assert.match(k366.pattern, /Do not cite a web-exposed Login Status API/);
+  const loginClaimants = items.filter((i) => /navigator\.login/.test(i.pattern));
+  assert.deepEqual(loginClaimants.map((i) => i.id), ['K-366'], 'only K-366 may mention navigator.login (to deny it)');
+  const k358 = items.find((i) => i.id === 'K-358');
+  assert.ok(k358, 'K-358 must exist');
+  assert.match(k358.pattern, /\(WebAuthn Level 3, W3C Recommendation 25 Aug 2026\)/);
+  // K-348 is deliberately NOT touched in v15 (see PHASE_REPORT v15
+  // notes): its version stays 1 and its wording is unchanged, even
+  // though the MAY-accept sentence it cites lives in RFC 10017
+  // §6.3.3.2, not §6.3.3.2.1 — that citation note is recorded, not
+  // silently rewritten.
+  const k348 = items.find((i) => i.id === 'K-348');
+  assert.ok(k348, 'K-348 must exist');
+  assert.equal(k348.version, 1, 'K-348 must stay version 1 in v15');
+  assert.match(k348.pattern, /RFC 10017 §6\.3\.3\.2\.1/);
+});
