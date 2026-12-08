@@ -121,7 +121,16 @@ function main(argv) {
   const outFile = outIdx >= 0 ? args[outIdx + 1] : path.join(ROOT, 'docs', 'cross-check-astgrep-v15.json');
   const bin = resolveBinary();
   const version = astGrepVersion(bin);
-  const dir = trial ? buildTrialDir() : (args.find((a) => !a.startsWith('--')) || path.join(ROOT, 'fixtures'));
+  // Positional dir only: skip option flags AND their values (a --out
+  // value in first position used to land in `dir` — the v7 argv
+  // lesson: flags are parsed from [arg, ...rest], not assumed away).
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--out') { i++; continue; }
+    if (args[i].startsWith('--')) continue;
+    positional.push(args[i]);
+  }
+  const dir = trial ? buildTrialDir() : (positional[0] || path.join(ROOT, 'fixtures'));
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
 
   const findings = runAstGrep(bin, dir);
