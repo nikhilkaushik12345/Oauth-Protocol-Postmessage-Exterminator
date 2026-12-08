@@ -154,6 +154,39 @@ survey files and the two verification runs above are the record. The
 rules remain useful as pattern references (notably SemSec's
 no-origin pattern as a negative example of literal-check matching).
 
+### Measured-runs companion (survey agent, `docs/research/tool-survey-measured-runs.md`)
+
+A second survey pass measured 12 tools on the same 12-fixture trial
+subset (platform misses nothing on it, so measured gain is
+corroboration, not new detections). Its ranked top 5: Bearer 2.1.3
+(strongest new cross-check — wildcard 2/2, innerHTML 4/4 +1 FP,
+listener inventory 11/13), CodeQL 2.27.6 (already integrated;
+5/5 unguarded-listener recall on the trial set, 4 guard FPs on regex /
+partial / allowlist / URL-wrapped exact), semsec (above), eslint
+browser-security (above), ast-grep 0.51.3 (fastest second locator,
+8 ms; innerHTML 3/4, 0 FP — beats the platform's own Semgrep locator
+on fixture 02). NodeJsScan, xssmap (0 postMessage modelling in its
+installed code despite the PyPI claim) and js-x-ray (0 warnings) add
+nothing. **Not integrated in v14:** every candidate's value on the
+measured set is corroboration only — the platform misses nothing there
+— and integrating a new binary/ruleset (Bearer download, semsec YAMLs,
+ast-grep rules) would add a dependency and new pins without a detection
+win. The corroboration ranking above is the record for v15 to pick up
+if it wants an independent cross-check leg.
+
+Two items for the parent / user, from the survey agent's §7 and §4.6:
+**Fransyfox, FrogPost and DOMDig were BLOCKED by a system
+execution-risk check** (clone succeeded, then running/building/installing
+was prohibited; clones deleted, no code executed) — DOMDig is the one
+dynamic tool claiming a postMessage fuzzer, so its measured value is
+unknown until/unless the user approves proceeding. **Bearer had an
+outstanding approval timeout** (one exec turn returned
+`userConfirmationRequired: true, userConfirmationStatus: timed_out`;
+the scan had already completed and written its evidence file; it was
+not re-run). **Sighthound 0.1.3 build was still compiling** when the
+survey was written (Rust toolchain installed, `cargo build --release`
+in progress); its trial result is pending.
+
 ## Bottom line
 
 On held-out real bundles the platform finds leaks the other tools miss

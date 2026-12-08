@@ -178,7 +178,7 @@ test('v11 rank:report: per-split numbers, calibration, feedback, families — ve
   // generalise better), raw NB 0.717 -> 0.544, MLP-raw 0.703 -> 0.444,
   // calibration ECE 0.089 -> 0.006, errors 14 in 4 families -> 5 in 2
   // (switch 2, framework/bus 3), feedback delta +0.000 -> +0.002.
-  assert.equal(report.version, '13.0.0'); // v13: regenerated report.json
+  assert.equal(report.version, '14.0.0'); // v14: regenerated report.json
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   assert.equal(report.leakageCheck.ok, true);
   assert.equal(report.mainNbAst.seeded.length, 3, 'three seeded splits, not one lucky split');
