@@ -17,7 +17,7 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   // A module context (cross-file helpers/config) changes the result, so it
   // is part of the cache key — never serve a single-file result for a
   // project analysis or vice versa.
-  const ctxKey = moduleContext ? require('./redact').shortHash(JSON.stringify([...(moduleContext.helpers || new Map()).keys(), ...(moduleContext.configValues || new Map()).keys(), ...((moduleContext.busForwards || []).map((b) => `${b.bus}:${b.channel}:${b.file}:${b.busModule || ''}`))])) : 'single';
+  const ctxKey = moduleContext ? require('./redact').shortHash(JSON.stringify([...(moduleContext.helpers || new Map()).keys(), ...(moduleContext.configValues || new Map()).keys(), ...((moduleContext.busForwards || []).map((b) => `${b.bus}:${b.channel}:${b.file}:${b.busModule || ''}`)), ...((moduleContext.channelCtxByFile || new Map()).keys())])) : 'single';
   const cacheKey = `${hash}:${ANALYSIS_VERSION}:${ctxKey}:${referrerPolicy || ''}`;
   if (cache.has(cacheKey)) {
     const hit = cache.get(cacheKey);

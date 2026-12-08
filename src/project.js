@@ -175,6 +175,24 @@ function analyzeProject(dir) {
       path.relative(dir, abs),
       new Map([...imps.entries()].map(([local, imp]) => [local, { fromFile: path.relative(dir, imp.fromFile), exportedName: imp.exportedName }])),
     ])),
+    // v10: per-file channel facts (BroadcastChannel vars, MessageChannel
+    // ports), keyed by relative path — so the taint analyser can resolve
+    // a port/broadcast var IMPORTED from another module to its defining
+    // file's channel. Pre-computed once; the per-file loop below reuses
+    // it instead of re-parsing every module per import.
+    channelCtxByFile: (() => {
+      const { parseSource } = require('./parser');
+      const { collectChannelCtx } = require('./taint');
+      const m = new Map();
+      for (const fp of graph.files) {
+        try {
+          const rel = path.relative(dir, fp);
+          const parsed = parseSource({ content: fs.readFileSync(fp, 'utf8'), filePath: rel });
+          if (parsed.ok && parsed.ast) m.set(rel, collectChannelCtx(parsed.ast, rel));
+        } catch { /* unparsable file contributes no channel facts */ }
+      }
+      return m;
+    })(),
   };
   const store = new EvidenceStore({ analysisVersion: ANALYSIS_VERSION, sourceRef: dir });
   const listeners = [];
@@ -228,6 +246,33 @@ function analyzeProject(dir) {
     });
   } catch (e) {
     crossWindow = { dir, paths: [], checkedNoPath: [], summary: { paths: 0, leaks: 0, blocked: 0, noLeak: 0, checkedNoPath: 0 }, error: `cross-window analysis failed: ${e.message}` };
+  }
+  // v10: project-level server round-trip correlation — exchanges,
+  // code leaks, and the session cookie stitched across files, so a
+  // callback page leaking the code and an app page exchanging it are
+  // ONE finding (exchange-compromised), and a single exchange plus a
+  // fully-flagged session cookie is positive defence evidence.
+  let exchangeCorrelation = null;
+  try {
+    const { correlateExchange } = require('./exchange');
+    const exchanges = [];
+    const codeLeaks = [];
+    let sessionCookie = null;
+    const callbackFiles = [];
+    for (const fp of graph.files) {
+      const rel = path.relative(dir, fp);
+      const content = fs.readFileSync(fp, 'utf8');
+      const r = analyzeSource({ content, filePath: rel, moduleContext });
+      for (const ex of (r.exchange && r.exchange.exchanges) || []) exchanges.push({ ...ex, file: rel });
+      if (r.sessionCookies && r.sessionCookies.sessionCookie && !sessionCookie) sessionCookie = r.sessionCookies.sessionCookie;
+      for (const l of (r.taint && r.taint.leaks) || []) {
+        if ((l.labels || []).includes('code')) codeLeaks.push({ ...l, file: rel });
+      }
+      if (r.callbackPage && r.callbackPage.isCallbackPage) callbackFiles.push(rel);
+    }
+    exchangeCorrelation = correlateExchange({ exchanges, leaks: codeLeaks, sessionCookie, callbackFiles });
+  } catch (e) {
+    exchangeCorrelation = { exchanges: [], findings: [], verdict: 'unverified', exchangeCount: 0, error: `project exchange correlation failed: ${e.message}` };
   }
   // v9: cross-file bus-forward verification. A bus listener whose hop has
   // no outerListenerId was attributed from the static cross-file table; it
@@ -304,6 +349,7 @@ function analyzeProject(dir) {
     importEdges,
     busAttributionRejected,
     crossWindow,
+    exchangeCorrelation,
     evidence: snap.evidence, edges: snap.edges,
   };
 }

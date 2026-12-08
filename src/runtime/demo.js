@@ -20,6 +20,7 @@ const FLOW_DIRS = {
   'taint-leak': 'taint/leak/',
   'dirty-safe': 'dirty/safe/',
   'dirty-leak': 'dirty/leak/',
+  crosswindow: 'crosswindow/',
 };
 
 const FLOWS = {
@@ -106,6 +107,20 @@ const FLOWS = {
     ],
     finalEvaluate: 'window.__session === \'active\'',
     expected: { sends: 2, invokes: 2, listenersRegistered: 2, popups: 1, networkPosts: 0, staticLeaks: 4, runtimeLeaks: 4 },
+  },
+  // v10: cross-window flow — window.name + storage round-trip + two
+  // wildcard sends, all observable live in the taint timeline.
+  crosswindow: {
+    url: '/crosswindow/parent.html',
+    actions: async (page) => {
+      await page.click('#start');
+      await page.waitForTimeout(2500);
+    },
+    mcpSteps: [
+      { evaluate: "document.getElementById('start').click()", waitMs: 2500 },
+    ],
+    finalEvaluate: 'window.__session === \'active\'',
+    expected: { sends: 2, invokes: 2, listenersRegistered: 1, popups: 1, networkPosts: 0 },
   },
 };
 

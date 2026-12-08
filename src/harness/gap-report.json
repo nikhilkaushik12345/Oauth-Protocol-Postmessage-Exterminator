@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-08T00:03:35.304Z",
+  "generatedAt": "2026-12-08T00:35:55.759Z",
   "analysisVersion": "2.0.0",
   "benchmark": {
-    "fixtures": 339,
-    "passed": 339,
+    "fixtures": 366,
+    "passed": 366,
     "failed": [],
     "listener": {
-      "tp": 286,
+      "tp": 302,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "sender": {
-      "tp": 174,
+      "tp": 193,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "originClassificationAccuracy": 1,
-    "originResolutionRate": 0.9825174825174825,
+    "originResolutionRate": 0.9834437086092715,
     "promotion": "NO_REGRESSION"
   },
   "perStateAccuracy": [
@@ -35,6 +35,11 @@
       "total": 5
     },
     {
+      "state": "URL_COMPONENT_VALIDATION",
+      "accuracy": 1,
+      "total": 6
+    },
+    {
       "state": "INDIRECT_VALIDATION",
       "accuracy": 1,
       "total": 7
@@ -43,11 +48,6 @@
       "state": "HOSTNAME_ONLY_VALIDATION",
       "accuracy": 1,
       "total": 9
-    },
-    {
-      "state": "NO_ORIGIN_ACCESS_OBSERVED",
-      "accuracy": 1,
-      "total": 21
     },
     {
       "state": "ALLOWLIST_VALIDATION",
@@ -60,9 +60,14 @@
       "total": 21
     },
     {
+      "state": "NO_ORIGIN_ACCESS_OBSERVED",
+      "accuracy": 1,
+      "total": 27
+    },
+    {
       "state": "EXACT_ORIGIN_VALIDATION",
       "accuracy": 1,
-      "total": 198
+      "total": 202
     }
   ],
   "unresolvedQuestions": [

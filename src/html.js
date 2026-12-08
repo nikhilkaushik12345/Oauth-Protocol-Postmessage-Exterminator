@@ -33,4 +33,16 @@ function extractScripts(html, filePath = '<inline>') {
   return scripts;
 }
 
-module.exports = { extractScripts };
+// v10: the page-level Referrer-Policy from a <meta name="referrer">
+// tag, e.g. <meta name="referrer" content="no-referrer">. Returns the
+// policy string (lower-cased) or null when the page sets none.
+function extractReferrerPolicy(html) {
+  if (!html) return null;
+  const m = String(html).match(/<meta\b[^>]*\bname\s*=\s*["']?referrer["']?[^>]*>/i);
+  if (!m) return null;
+  const c = m[0].match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  const value = c && (c[1] || c[2] || c[3] || '');
+  return value ? value.trim().toLowerCase() : null;
+}
+
+module.exports = { extractScripts, extractReferrerPolicy };

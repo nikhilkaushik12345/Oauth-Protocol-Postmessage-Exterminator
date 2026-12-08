@@ -22,7 +22,7 @@ const { buildModuleGraph } = require('./modules');
 const { analyseDynamicImports } = require('./dynamicImport');
 const { analyseCallbackPage } = require('./callback');
 const { correlateProject, buildDataHelpers } = require('./project');
-const { extractScripts } = require('./html');
+const { extractScripts, extractReferrerPolicy } = require('./html');
 const { checkTargetAllowed, ScanRefusedError } = require('./allowlist');
 
 const SCANNER_VERSION = '6.0.0';
@@ -241,10 +241,13 @@ function scanDirectory(dir, opts = {}) {
   for (const fp of htmlFiles) {
     const rel = path.relative(absDir, fp);
     const html = fs.readFileSync(fp, 'utf8');
+    // v10: the page's own Referrer-Policy (meta tag) applies to its
+    // inline scripts' Referer-header findings.
+    const pageReferrerPolicy = extractReferrerPolicy(html);
     for (const s of extractScripts(html, rel)) {
       if (s.kind === 'inline') {
         const parsed = parseSource({ content: s.content, filePath: s.virtualFile });
-        const result = analyzeSource({ content: s.content, filePath: s.virtualFile, moduleContext });
+        const result = analyzeSource({ content: s.content, filePath: s.virtualFile, moduleContext, referrerPolicy: pageReferrerPolicy });
         analyses.push({ file: s.virtualFile, absPath: fp, kind: 'inline', content: s.content, result, ast: parsed.ast });
       } else {
         const resolvedAbs = path.resolve(path.dirname(fp), s.src.split('?')[0].split('#')[0]);
@@ -273,10 +276,11 @@ function scanFile(file, opts = {}) {
   const analyses = [];
   if (HTML_EXTS.has(ext)) {
     const html = fs.readFileSync(abs, 'utf8');
+    const pageReferrerPolicy = extractReferrerPolicy(html);
     for (const s of extractScripts(html, path.basename(abs))) {
       if (s.kind !== 'inline') continue;
       const parsed = parseSource({ content: s.content, filePath: s.virtualFile });
-      const result = analyzeSource({ content: s.content, filePath: s.virtualFile });
+      const result = analyzeSource({ content: s.content, filePath: s.virtualFile, referrerPolicy: pageReferrerPolicy });
       analyses.push({ file: s.virtualFile, absPath: abs, kind: 'inline', content: s.content, result, ast: parsed.ast });
     }
     if (!analyses.length) analyses.push({ file: path.basename(abs), absPath: abs, kind: 'html', content: html, result: analyzeSource({ content: '', filePath: path.basename(abs) }), ast: null });

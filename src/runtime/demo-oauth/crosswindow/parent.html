@@ -1,0 +1,30 @@
+<!doctype html><html><body>
+<p>Cross-window demo — parent page. Synthetic only, no real OAuth.</p>
+<button id="start">Start cross-window flow</button>
+<iframe id="reader" style="display:none"></iframe>
+<script>
+// Demo cross-window flow (v10): the parent opens a popup that carries
+// the code in its URL. The popup writes the code to window.name,
+// stores it in localStorage, and posts it wildcard to the opener.
+// The parent then loads reader.html in an iframe, which reads the
+// stored code back and posts it wildcard to the parent. The whole
+// chain — window.name, storage round-trip, two wildcard sends — is
+// observable live in the taint timeline. Synthetic values only.
+window.__session = null;
+window.addEventListener('message', (event) => {
+  const code = event.data && event.data.code;
+  if (!code) return;
+  window.__receivedCode = true;
+  sessionStorage.setItem('demo-session', 'active');
+  window.__session = 'active';
+  // Load the reader iframe ONCE: setting src again would reload it,
+  // and each reload posts again — an unbounded post loop.
+  if (!window.__readerLoaded) {
+    window.__readerLoaded = true;
+    document.getElementById('reader').src = '/crosswindow/reader.html';
+  }
+});
+document.getElementById('start').addEventListener('click', () => {
+  window.open('/crosswindow/popup.html?code=SYNTHETIC_CODE', 'oauth', 'width=500,height=600');
+});
+</script></body></html>

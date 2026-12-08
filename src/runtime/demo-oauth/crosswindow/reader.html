@@ -1,0 +1,8 @@
+<!doctype html><html><body>
+<p>Cross-window demo — reader iframe. Synthetic only, no real OAuth.</p>
+<script>
+// Reads the code back out of localStorage (the round-trip half) and
+// posts it wildcard to the parent.
+const code = localStorage.getItem('x-code');
+if (code) window.parent.postMessage({ code: code }, '*');
+</script></body></html>

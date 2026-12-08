@@ -1,0 +1,14 @@
+<!doctype html><html><body>
+<p>Cross-window demo — popup. Synthetic only, no real OAuth.</p>
+<script>
+// The popup reads the code from its URL, writes it to window.name
+// (the cross-navigation carrier), stores it in localStorage, and
+// posts it wildcard to the opener.
+const params = new URLSearchParams(window.location.search);
+const code = params.get('code');
+if (code) {
+  window.name = code;
+  localStorage.setItem('x-code', code);
+  if (window.opener) window.opener.postMessage({ code: code }, '*');
+}
+</script></body></html>

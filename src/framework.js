@@ -137,7 +137,9 @@ function analyseFramework({ ast, content }) {
     // exported) whose name or parameter shape identifies the role.
     FunctionDeclaration(p) {
       const n = p.node;
-      if (!n.id) return;
+      // v10: anonymous declarations are recorded too (name null) — a
+      // minified/anonymised server action or structural loader has no
+      // name, and the role comes from its directive/shape, not its name.
       recordFunctionRole(n, p);
     },
     FunctionExpression(p) {

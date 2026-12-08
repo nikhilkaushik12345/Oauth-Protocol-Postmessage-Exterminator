@@ -1,23 +1,23 @@
 {
-  "fixtures": 339,
-  "passed": 339,
+  "fixtures": 366,
+  "passed": 366,
   "failed": [],
   "listener": {
-    "tp": 286,
+    "tp": 302,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "sender": {
-    "tp": 174,
+    "tp": 193,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "originClassificationAccuracy": 1,
-  "originResolutionRate": 0.9825174825174825,
+  "originResolutionRate": 0.9834437086092715,
   "rows": [
     {
       "file": "01-exact-origin.js",
@@ -6467,6 +6467,498 @@
         "STATIC"
       ],
       "notes": "v9 REAL BUNDLE: esbuild production build (+map) of an SDK-style app (real-bundles-src/sdk-app). Guarded listener forwards into the bus and the subscriber is attributed with the hop; opener STATIC send; the map resolves both listeners to index.js:5 and :10",
+      "correlations": 1
+    },
+    {
+      "file": "340-crosswindow-storage-leak",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v10: storage round-trip leak — writer localStorage oauth-code, reader same key, wildcard forward",
+      "correlations": 0
+    },
+    {
+      "file": "341-crosswindow-storage-key-mismatch",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v10: storage trap — reader reads other-key, no path",
+      "correlations": 0
+    },
+    {
+      "file": "342-crosswindow-storage-sanitised",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v10: storage trap — code redacted before write, no tainted write",
+      "correlations": 0
+    },
+    {
+      "file": "343-crosswindow-window-name",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v10: window.name leak — popup writes URL, reader forwards wildcard",
+      "correlations": 0
+    },
+    {
+      "file": "344-crosswindow-window-name-no-sink",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: window.name read but never sunk — no leak",
+      "correlations": 0
+    },
+    {
+      "file": "345-crosswindow-broadcastchannel",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "notes": "v10: BroadcastChannel leak — guarded sender posts code to channel auth, receiver forwards wildcard",
+      "correlations": 0
+    },
+    {
+      "file": "346-crosswindow-broadcastchannel-mismatch",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "notes": "v10: BroadcastChannel trap — receiver on other channel, no path",
+      "correlations": 0
+    },
+    {
+      "file": "347-crosswindow-broadcastchannel-guarded",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "URL_COMPONENT_VALIDATION",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "gotStates": [
+        "URL_COMPONENT_VALIDATION",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "DYNAMIC",
+        "UNKNOWN"
+      ],
+      "gotSenderOrigins": [
+        "DYNAMIC",
+        "UNKNOWN"
+      ],
+      "notes": "v10: BroadcastChannel trap — receiver exact origin check, addressed send, chain blocked",
+      "correlations": 0
+    },
+    {
+      "file": "348-crosswindow-messagechannel",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "notes": "v10: MessageChannel leak — paired ports via shared module, receiver forwards wildcard",
+      "correlations": 0
+    },
+    {
+      "file": "349-crosswindow-postmessage-chain",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "WILDCARD"
+      ],
+      "notes": "v10: postMessage chain leak — opener wildcard to popup, popup unguarded, forwards wildcard",
+      "correlations": 0
+    },
+    {
+      "file": "350-crosswindow-postmessage-chain-blocked",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "gotStates": [
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "DYNAMIC"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "DYNAMIC"
+      ],
+      "notes": "v10: postMessage chain trap — popup guarded, addressed send, chain blocked",
+      "correlations": 0
+    },
+    {
+      "file": "351-referer-leak.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: Referer leak — code in third-party fetch URL",
+      "correlations": 0
+    },
+    {
+      "file": "352-referer-suppressed-no-referrer.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: Referer trap — fetch referrerPolicy no-referrer suppresses",
+      "correlations": 0
+    },
+    {
+      "file": "353-referer-suppressed-element-policy.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: Referer trap — img.referrerPolicy no-referrer suppresses",
+      "correlations": 0
+    },
+    {
+      "file": "354-referer-same-origin.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: Referer, same-origin relative fetch — no leak",
+      "correlations": 0
+    },
+    {
+      "file": "355-referer-suppressed-strict-origin.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: Referer trap — strict-origin-when-cross-origin suppresses",
+      "correlations": 0
+    },
+    {
+      "file": "356-exchange-body.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: token exchange — code in POST body, single use, unverified (no session cookie)",
+      "correlations": 0
+    },
+    {
+      "file": "357-exchange-compromised.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v10: token exchange COMPROMISED — wildcard send before the exchange",
+      "correlations": 0
+    },
+    {
+      "file": "358-exchange-query.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: token exchange — code in POST URL query",
+      "correlations": 0
+    },
+    {
+      "file": "359-exchange-reused.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: token exchange — code exchanged twice, unverified",
+      "correlations": 0
+    },
+    {
+      "file": "360-exchange-defended",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: token exchange DEFENDED — single use, no prior leak, session cookie HttpOnly+Secure+SameSite",
+      "correlations": 0
+    },
+    {
+      "file": "361-minified-loader-structural.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: minified loader — role found structurally (request.url searchParams)",
+      "correlations": 0
+    },
+    {
+      "file": "362-minified-server-action-structural.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: minified server action — anonymous default export, function-level use server directive",
+      "correlations": 0
+    },
+    {
+      "file": "363-minified-route-handler-structural.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: minified route handler — role found structurally (redirect with code)",
+      "correlations": 0
+    },
+    {
+      "file": "364-bus-module-collision",
+      "pass": true,
+      "expectedListeners": 4,
+      "gotListeners": 4,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "EXACT_ORIGIN_VALIDATION",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION",
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "EXACT_ORIGIN_VALIDATION",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v10: bus-module collision — two buses sharing name+channel, attribution follows the module",
+      "correlations": 0
+    },
+    {
+      "file": "365-sourcemap-chain-absent-with-map",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "v10: sourcemap chain ends source-absent-with-sibling-map",
+      "correlations": 1
+    },
+    {
+      "file": "366-sourcemap-chain-absent-no-map",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "v10: sourcemap chain ends source-absent",
       "correlations": 1
     }
   ],

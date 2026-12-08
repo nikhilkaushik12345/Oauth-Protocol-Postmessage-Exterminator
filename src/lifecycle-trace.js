@@ -16,6 +16,7 @@ const FLOW_ENTRY = {
   'taint-leak': /taint\/leak\/parent\.html$/,
   'dirty-safe': /dirty\/safe\/attacker\.html$/,
   'dirty-leak': /dirty\/leak\/attacker\.html$/,
+  crosswindow: /crosswindow\/parent\.html$/,
 };
 
 function keysOf(ev) {

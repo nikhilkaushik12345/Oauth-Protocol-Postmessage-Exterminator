@@ -3,7 +3,7 @@
 // CLI: node src/index.js analyze <file.js> [--json]
 //      node src/index.js benchmark
 //      node src/index.js scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>]
-//      node src/index.js demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|all> [--provider mcp|cdp|auto] [--json]
+//      node src/index.js demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|crosswindow|all> [--provider mcp|cdp|auto] [--json]
 //      node src/index.js checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary]
 //      node src/index.js matrix [--full] [--provider mcp|cdp|auto] [--json]
 //      node src/index.js canary <dirty-leak|dirty-safe|all> [--json]
@@ -161,6 +161,23 @@ async function main() {
     for (const c of r.correlations) console.log(`  correlated: ${c.senderFile} -> ${c.listenerFile} shared origin ${c.sharedOrigin}`);
     for (const u of r.unresolvedCorrelations) console.log(`  uncorrelated: ${u.file} ${u.targetOrigin.classification} — ${u.reason}`);
     for (const cb of r.callbackPages) console.log(`  callback page ${cb.file}: params=${cb.params.map((p) => p.name).join(',')} paths=${JSON.stringify(cb.paths)}`);
+    if (r.crossWindow) {
+      console.log(`  cross-window: paths=${r.crossWindow.summary.paths} leaks=${r.crossWindow.summary.leaks} blocked=${r.crossWindow.summary.blocked} no-leak=${r.crossWindow.summary.noLeak} checked-no-path=${r.crossWindow.summary.checkedNoPath}`);
+      for (const p of r.crossWindow.paths) console.log(`  ${p.verdict.toUpperCase()} ${p.kind} [${(p.labels || []).join(',')}] ${p.files.join(' -> ')} — ${p.reason}`);
+      for (const n of r.crossWindow.checkedNoPath) console.log(`  no-path ${n.kind}: ${n.reason}`);
+    }
+    return;
+  }
+  if (cmd === 'crosswindow' && arg) {
+    const { analyzeCrossWindow } = require('./crosswindow');
+    const r = analyzeCrossWindow({ dir: arg });
+    console.log(`Cross-window taint: ${r.dir}  paths=${r.summary.paths} leaks=${r.summary.leaks} blocked=${r.summary.blocked} no-leak=${r.summary.noLeak} checked-no-path=${r.summary.checkedNoPath}`);
+    for (const p of r.paths) {
+      console.log(`  ${p.verdict.toUpperCase()} ${p.kind} [${(p.labels || []).join(',')}] ${p.files.join(' -> ')}`);
+      console.log(`    ${p.reason}`);
+      for (const h of p.hops || []) console.log(`    hop ${h.kind} ${h.file || ''}${h.channel ? ` channel=${h.channel}` : ''}${h.window ? ` window=${h.window}` : ''}${h.key ? ` key=${h.key}` : ''} [${(h.labels || []).join(',')}] line ${h.location ? h.location.start.line : '?'}`);
+    }
+    for (const n of r.checkedNoPath) console.log(`  no-path ${n.kind}: ${n.reason}`);
     return;
   }
   if (cmd === 'rank') {
@@ -232,7 +249,7 @@ async function main() {
     require('../benchmark/run').runBenchmark();
     return;
   }
-  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary] | matrix [--full] [--provider mcp|cdp|auto] [--json] | canary <dirty-leak|dirty-safe|all> [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
+  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|crosswindow|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary] | matrix [--full] [--provider mcp|cdp|auto] [--json] | canary <dirty-leak|dirty-safe|all> [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
   process.exitCode = 2;
 }
 if (require.main === module) main();

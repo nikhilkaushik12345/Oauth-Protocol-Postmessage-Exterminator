@@ -933,9 +933,15 @@ function absoluteHostOf(node) {
 // (name -> {channelId, port}), and element referrerPolicy assignments
 // (element var -> policy). The channelId is the `new MessageChannel()`
 // site, so a port can be followed across files that import it.
-function collectChannelCtx(ast, filePath) {
+// importedChannels (optional): { broadcastChannels, messagePorts } —
+// channel facts for bindings IMPORTED from another module, resolved by
+// the caller (analyzeProject pre-computes per-file channel ctx and the
+// analyser merges the defining file's facts under the local name).
+// Without them an imported port looks like a generic postMessage target.
+function collectChannelCtx(ast, filePath, importedChannels) {
   const broadcastChannels = new Map();
   const messagePorts = new Map();
+  const channelVars = new Map(); // varName -> channelId for `new MessageChannel()`
   const referrerPolicies = new Map();
   const stringConsts = new Map();
   walk(ast, (n) => {
@@ -957,6 +963,7 @@ function collectChannelCtx(ast, filePath) {
       if (cal && cal.type === 'Identifier' && cal.name === 'MessageChannel') {
         const line = n.loc ? n.loc.start.line : '?';
         const cid = `MessageChannel@${filePath}:${line}`;
+        if (n.id.type === 'Identifier') channelVars.set(n.id.name, cid);
         if (n.id.type === 'ObjectPattern') {
           for (const pr of n.id.properties || []) {
             if (pr.type === 'ObjectProperty') {
@@ -973,12 +980,31 @@ function collectChannelCtx(ast, filePath) {
         }
       }
     }
+    // const port1 = ch.port1 — a named binding for one end of a channel
+    // created elsewhere in the file (or exported for another file).
+    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init && n.init.type === 'MemberExpression') {
+      const obj = n.init.object;
+      const prop = memberProp(n.init);
+      if (obj && obj.type === 'Identifier' && (prop === 'port1' || prop === 'port2') && channelVars.has(obj.name)) {
+        messagePorts.set(n.id.name, { channelId: channelVars.get(obj.name), port: prop });
+      }
+    }
     if (n.type === 'AssignmentExpression' && n.left && n.left.type === 'MemberExpression' &&
         memberProp(n.left) === 'referrerPolicy' && n.right && n.right.type === 'StringLiteral') {
       const obj = exprStr(n.left.object);
       if (obj) referrerPolicies.set(obj.split('.')[0], n.right.value);
     }
   });
+  // Imported channel bindings: a name imported from another module
+  // carries that module's channel facts (resolved by the caller).
+  if (importedChannels) {
+    for (const [name, ch] of (importedChannels.broadcastChannels || new Map())) {
+      if (!broadcastChannels.has(name)) broadcastChannels.set(name, ch);
+    }
+    for (const [name, p] of (importedChannels.messagePorts || new Map())) {
+      if (!messagePorts.has(name)) messagePorts.set(name, p);
+    }
+  }
   return { broadcastChannels, messagePorts, referrerPolicies };
 }
 
@@ -1071,7 +1097,28 @@ function analyzeTaint({ ast, content, filePath = '<inline>', analysis = null, mo
   const empty = { filePath, sources: [], hops: [], sinks: [], leaks: [], nonLeaks: [], graph: { nodes: [], edges: [] }, summary: { sources: 0, sinks: 0, leaks: 0 }, resolution: 'NOT_ANALYZED' };
   if (!ast) return { ...empty, resolution: 'UNKNOWN', note: 'no AST — taint not analysed' };
   const { sources, urlReadTexts } = findSources({ ast, content, analysis });
-  const channelCtx = collectChannelCtx(ast, filePath);
+  // v10: resolve imported channel bindings from the project context —
+  // `import { port1 } from './channel.js'` carries channel.js's port
+  // facts under the local name, so an imported port is recognised as
+  // a MessageChannel end (and an imported BroadcastChannel var as its
+  // channel). Single-file analysis has no moduleContext: no resolution.
+  let importedChannels = null;
+  try {
+    const byFile = moduleContext && moduleContext.channelCtxByFile;
+    const imports = moduleContext && moduleContext.importsByFile && moduleContext.importsByFile.get(filePath);
+    if (byFile && imports) {
+      const bc = new Map();
+      const mp = new Map();
+      for (const [local, imp] of imports.entries()) {
+        const def = byFile.get(imp.fromFile);
+        if (!def) continue;
+        if (def.broadcastChannels && def.broadcastChannels.has(imp.exportedName)) bc.set(local, def.broadcastChannels.get(imp.exportedName));
+        if (def.messagePorts && def.messagePorts.has(imp.exportedName)) mp.set(local, def.messagePorts.get(imp.exportedName));
+      }
+      if (bc.size || mp.size) importedChannels = { broadcastChannels: bc, messagePorts: mp };
+    }
+  } catch { importedChannels = null; }
+  const channelCtx = collectChannelCtx(ast, filePath, importedChannels);
   const fnMap = buildFunctionMap(ast, moduleContext);
   const originByListener = new Map(((analysis && analysis.originAnalyses) || []).map((o) => [o.listenerId, o]));
   // Guard lookup: sink line -> control-flow guard info (per listener).

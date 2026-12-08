@@ -220,7 +220,8 @@ function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }
         original: { source: r.pos.source, line: r.pos.line, column: r.pos.column, name: r.pos.name },
         chain, missingLink: null, missingSource: r.pos.source, missingMap: null,
         chainEnd: hasSiblingMap ? 'source-absent-with-sibling-map' : 'source-absent',
-        ...(hasSiblingMap ? { candidateMap: path.relative(dir, siblingMap), linkConfirmed: false } : {}),
+        linkConfirmed: false,
+        ...(hasSiblingMap ? { candidateMap: path.relative(dir, siblingMap) } : {}),
         reason: hasSiblingMap
           ? `chain ends at link ${link}: original source file not on disk: ${r.pos.source} — a sibling map exists (${path.basename(siblingMap)}) but the source file's sourceMappingURL cannot be read, so the link is unconfirmed`
           : `chain ends at link ${link}: original source file not on disk: ${r.pos.source} (no sibling map on disk either)`,
