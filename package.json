@@ -1,7 +1,7 @@
 {
   "name": "oauth-postmessage-platform",
-  "version": "14.0.0",
-  "description": "Adaptive, evidence-driven OAuth communication security research platform — Phase 3-10 (synthetic fixtures + localhost runtime only)",
+  "version": "15.0.0",
+  "description": "Adaptive, evidence-driven OAuth communication security research platform \u2014 Phase 3-10 (synthetic fixtures + localhost runtime only)",
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
