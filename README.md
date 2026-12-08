@@ -1,19 +1,84 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v8.0.0** — fixtures 200 → 300, chained source-map resolution
-(map → map → original, with broken chains named, never silently
-stopped), and deeper dynamic `import()` (const-template and
-concatenation prefixes resolved, imported modules' listeners/senders
-attributed through labelled import edges, bare variables still
-UNKNOWN). Synthetic fixtures + localhost runtime only. No live Gmail
-login, no real OAuth consent, no real codes/tokens/cookies, no
-unauthorized live-site testing. Secrets are redacted by default (keys
-/ types / hashes only). Non-localhost URLs are refused unless
-explicitly allowlisted.
+**v9.0.0** — fixtures 300 → 339, framework abstractions beyond v5/v8
+(React Router loaders/actions, `useLoaderData`, `navigate` state,
+`useSearchParams`; Next.js server actions, route handlers,
+`searchParams` props; SDK event-bus forwarding with bus-hop
+attribution; lifecycle listener liveness), single-call forwarding
+wrappers, factory/ternary/`Map.get` handler resolution (the v8
+left-open items), a wrapper call-site fix found by the real React
+bundle, and 3 real locally-built esbuild bundles (React, Vue, SDK)
+with end-to-end source-map verification. Synthetic fixtures +
+localhost runtime only. No live Gmail login, no real OAuth consent,
+no real codes/tokens/cookies, no unauthorized live-site testing.
+Secrets are redacted by default (keys / types / hashes only).
+Non-localhost URLs are refused unless explicitly allowlisted.
 
-Verified 2026-12-08: `npm test` 172/172, benchmark 300/300 fixtures,
+Verified 2026-12-08: `npm test` 196/196, benchmark 339/339 fixtures,
 listener/sender precision/recall 1.000, origin accuracy 1.000,
-resolution 0.988. See `PHASE_REPORT.md` for the v8 section.
+resolution 0.983. See `PHASE_REPORT.md` for the v9 section.
+
+## v9.0.0 — fixtures 300 → 339, framework abstractions, real bundled apps
+
+- **Fixtures 300 → 339** (`fixtures/301-339`, `fixtures/manifest.json`
+  v9.0.0): 301–307 React Router; 308–313 Next.js; 314–320 SDK event
+  bus; 321–326 lifecycle liveness; 327–336 forwarding / factory /
+  ternary / `Map.get` (incl. pinned UNKNOWN gaps 331, 336); 337–339
+  real esbuild bundles (React + React Router, Vue, SDK).
+- **Framework abstractions** (`src/framework.js`): loaders/actions
+  reading OAuth callback params from `request.url` or `formData`,
+  `useLoaderData` carrying `code`/`state`, `navigate()` with state,
+  `useSearchParams` on the callback route; Next.js `'use server'`
+  actions, route handlers redirecting with code/state, `searchParams`
+  pages; all feed the callback-page params, so taint sees them as
+  `callback-param` sources. Trap fixtures included: a server action
+  forwarding `code` to a network fetch with no state check (taint
+  `network-exfiltration`, 311) and a loader posting the code to a
+  wildcard origin (305).
+- **SDK event-bus forwarding** (`src/discovery.js`, `src/origin.js`,
+  `src/project.js`): a listener that re-emits the event into a bus
+  makes the bus's subscribers listeners of the underlying postMessage
+  (`registration.via: 'bus:<bus>:<channel>'`, public `busHop`).
+  Subscribers inherit the emitter's validation when they read no
+  origin themselves; an unguarded emitter leaves the subscriber
+  `NO_ORIGIN_ACCESS_OBSERVED` (trap 315). Cross-file forwards are
+  verified against the emitting file's analysed listeners, and an
+  unverified attribution is dropped and recorded in
+  `busAttributionRejected`, never kept on a static guess.
+- **Lifecycle liveness** (`src/discovery.js`): every listener carries
+  `lifecycle: { removedOnUnmount, live }`; a matching
+  `removeEventListener` in a `useEffect` cleanup, Vue
+  `onUnmounted`, Svelte `onDestroy`, or `componentWillUnmount`
+  marks it `live: false` with the removal context named.
+- **v8 left-open items — all resolved**: single-call forwarding
+  wrappers (callee's guard found, `forwardedTo` recorded),
+  factory-returned handlers, ternary-chosen handlers (both branches
+  reported as `PARTIALLY_RESOLVED` listeners), `Map.get` handlers
+  on literal keys. External-factory and computed-key cases stay
+  UNKNOWN by design (pinned gaps 331, 336).
+- **Real bundled apps** (`fixtures/real-bundles-src/`,
+  `scripts/build-real-bundles.js`): production esbuild bundles with
+  source maps for a React + React Router app, a Vue app, and an
+  SDK-style app (synthetic OAuth code only). The full scan / taint /
+  graph pipeline runs on the bundles, and `resolveChainFromDir`
+  resolves each listener's generated position through the real map
+  to the original source on disk (`main.jsx:29`, `main.js:11`,
+  `index.js:5` and `:10`). The React bundle exposed a real analyser
+  bug: generic helpers like React DOM's
+  `ensureListeningTo(target, type, handler)` were phantom listeners
+  because wrappers were recorded by parameter name only. Wrappers
+  now record the callback and type parameter indices, so only
+  call sites passing the literal `'message'` count — 7 listeners
+  before the fix, 2 after.
+- Verified: `npm test` **196/196** (was 172; +24 v9 tests), benchmark
+  **339/339 NO_REGRESSION** (listener P/R 1.000, tp=286; sender P/R
+  1.000, tp=174; origin accuracy 1.000, resolution 0.983);
+  `npm run rank` held-out 0.931 (54/58), 5-fold CV 0.951,
+  HYPOTHESIS_ONLY (deterministic 1.000); `rank:taint` CV 0.747,
+  held-out 0.667 (4/6); gap 5 unresolved (14/120/195 by design +
+  new pinned gaps 331/336). The v8 manifest-count test was updated
+  300 → 339 with its version pin (the only pre-existing expectation
+  changed; no behaviour was weakened).
 
 ## v8.0.0 — fixtures 200 → 300, chained source maps, deeper dynamic import()
 
@@ -161,7 +226,8 @@ the body (bodies are never logged by design). A caller that EXPLICITLY
 supplies the static matrix still gets matrix evidence in
 `presentInTarget` — static combos are engine coverage, not target-specific
 presence; only a live matrix run against the target is. Whole-app scans of
-real bundled production apps remain v9 work. No GitHub remote yet.
+real bundled production apps were v9 work — delivered in v9.0.0 (fixtures
+337–339). No GitHub remote yet.
 
 ## v6.0.0 — Universal engine first, research checklist second, fixtures third
 
@@ -236,8 +302,8 @@ dance-break matrix proves the landing-page half. The dance-break matrix
 mutations and observes whether the credential stays in the landing URL with
 gadgets firing: **4/4 covered** (CDP).
 
-**3. Fixtures as regression only.** The 300 fixtures stay green (benchmark
-300/300, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
+**3. Fixtures as regression only.** The 339 fixtures stay green (benchmark
+339/339, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
 v2) are hand-labelled leak kinds; the static engine matches 25/25. The
 taint ranker (`npm run rank:taint`) is hypothesis-only: 27 labelled entries,
 5-fold CV mean 0.747, held-out 0.667 (4/6) — it ranks ambiguous paths for
@@ -309,15 +375,15 @@ versioned knowledge store, promotion gate).
   with guard linkage or UNKNOWN where unresolved.
 - Not a claim about real-world code. Every 1.000 score is on synthetic
   labelled fixtures only. The raw lexical ranker (`npm run rank:raw`)
-  is independent of the deterministic analyser but only scores 0.767
-  held-out on 200 fixtures — it tracks surface text, not validation
+  is independent of the deterministic analyser but only scores 0.766
+  held-out on 232 fixtures — it tracks surface text, not validation
   semantics, and stays HYPOTHESIS_ONLY.
 
 ## Run it
 ```bash
 npm install
-npm test            # 172 tests (incl. runtime demo-flow tests on both providers)
-npm run benchmark   # 300 synthetic fixtures
+npm test            # 196 tests (incl. runtime demo-flow tests on both providers)
+npm run benchmark   # 339 synthetic fixtures
 npm run rank        # ranking-layer held-out evaluation + 5-fold CV
 npm run rank:raw    # raw lexical classifier (no deterministic features)
 npm run rank:taint  # taint ranker (hypothesis-only) — CV + held-out + review queue
