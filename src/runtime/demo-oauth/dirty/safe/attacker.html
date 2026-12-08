@@ -18,7 +18,12 @@ document.getElementById('start').addEventListener('click', () => {
   // is the synthetic placeholder.
   var code = new URLSearchParams(location.search).get('canary') || 'SYNTHETIC_CODE';
   const popup = window.open('/dirty/safe/error.html?code=' + encodeURIComponent(code) + '&state=ATTACKER_STATE', 'oauth', 'width=500,height=600');
-  setTimeout(() => { if (popup) popup.postMessage({ type: 'sdk-load-embed' }, '*'); }, 1200);
+  // v14: was 1200 ms. The popup's ack is only observable once the MCP
+  // recorder has injected into it, and under full-suite load one poll
+  // iteration could exceed 1200 ms (flake: dirty-safe MCP sends=1/2,
+  // 1 of 3 runs, 2026-12-08). 1800 ms keeps the flow identical (same
+  // sends, same order, same final state) with a wider inject window.
+  setTimeout(() => { if (popup) popup.postMessage({ type: 'sdk-load-embed' }, '*'); }, 1800);
   setTimeout(() => { window.__checked = true; }, 2200);
 });
 </script></body></html>

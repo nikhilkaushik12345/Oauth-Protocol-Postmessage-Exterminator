@@ -339,9 +339,19 @@ async function recordSessionMcp({ url, mcpSteps = [], timeoutMs = 60000, staticS
         }
       } catch { /* network list unavailable this poll: gap, not a crash */ }
     };
+    // v14 flake fix (2026-12-08): the dirty-safe MCP flow flaked 1/3
+    // full-suite runs with sends=1 instead of 2. Root cause: a popup
+    // can send within ~1.2 s of opening, and a send from an unpatched
+    // page is unobservable — the old poll ran the network sweep first
+    // and then injected into each page SEQUENTIALLY, so under full-suite
+    // load (1.5 shared CPUs) one iteration could exceed the window and
+    // the popup's ack was missed. Injection is now the critical path:
+    // new pages are injected BEFORE the network sweep, and per-page
+    // inject+patch runs in parallel, so the critical path is listPages
+    // + one inject instead of a sequential chain. The network sweep
+    // still runs every iteration (transient POSTs), just not first.
     const pollPages = async () => {
       const pages = await client.listPages();
-      await pollNetwork();
       for (const p of pages) {
         if (!seenUrls.has(p.pageId)) {
           seenUrls.set(p.pageId, p.url);
@@ -353,11 +363,13 @@ async function recordSessionMcp({ url, mcpSteps = [], timeoutMs = 60000, staticS
           seenUrls.set(p.pageId, p.url);
           navigations.push({ url: redactUrl(p.url), name: null, at: Date.now() });
         }
-        if (p.url && p.url.startsWith('http')) {
-          try { await inject(p.pageId); } catch { /* page gone */ }
-          try { await client.evaluate(p.pageId, asFn('window.__pmPatchFrames ? window.__pmPatchFrames() : 0')); } catch { /* page gone / no frames */ }
-        }
       }
+      const patchPage = async (p) => {
+        if (!p.url || !p.url.startsWith('http')) return;
+        try { await inject(p.pageId); } catch { /* page gone */ }
+        try { await client.evaluate(p.pageId, asFn('window.__pmPatchFrames ? window.__pmPatchFrames() : 0')); } catch { /* page gone / no frames */ }
+      };
+      await Promise.all([pollNetwork(), ...pages.map(patchPage)]);
       return pages;
     };
     for (const step of mcpSteps) {
@@ -366,7 +378,7 @@ async function recordSessionMcp({ url, mcpSteps = [], timeoutMs = 60000, staticS
         const deadline = Date.now() + step.waitMs;
         while (Date.now() < deadline) {
           await pollPages();
-          await new Promise((r) => setTimeout(r, 100));
+          await new Promise((r) => setTimeout(r, 50));
         }
       } else {
         await pollPages();

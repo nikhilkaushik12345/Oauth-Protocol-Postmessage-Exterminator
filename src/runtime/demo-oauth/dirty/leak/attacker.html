@@ -21,6 +21,10 @@ document.getElementById('start').addEventListener('click', () => {
   // is the synthetic placeholder.
   var code = new URLSearchParams(location.search).get('canary') || 'SYNTHETIC_CODE';
   const popup = window.open('/dirty/leak/error.html?code=' + encodeURIComponent(code) + '&state=ATTACKER_STATE', 'oauth', 'width=500,height=600');
-  setTimeout(() => { if (popup) popup.postMessage({ type: 'sdk-load-embed' }, '*'); }, 1200);
+  // v14: was 1200 ms — same widening as the safe flow (see
+  // dirty/safe/attacker.html): the popup's echo is only observable
+  // once the MCP recorder has injected into it, and under full-suite
+  // load one poll iteration could exceed 1200 ms. Flow identical.
+  setTimeout(() => { if (popup) popup.postMessage({ type: 'sdk-load-embed' }, '*'); }, 1800);
 });
 </script></body></html>
