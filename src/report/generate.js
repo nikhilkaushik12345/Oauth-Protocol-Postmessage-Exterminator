@@ -25,6 +25,25 @@ const SAMPLE_FIXTURES = [
 // each guard/sink/string to the right listener, not its neighbour.
 const GRAPH_FIXTURE = '42-two-listeners.js';
 
+// v14 — interactive taint graphs: hand-labelled taint fixtures with real
+// leaks, analysed live at report time. Each graph is source -> hops ->
+// sink -> leak, with file:line locations from the analyser.
+const TAINT_FIXTURES = [
+  '01-wildcard-send.js',
+  '03-unguarded-receipt.js',
+];
+
+// v14 — recorded runtime tracer sessions (scripts/record-demo-sessions.js).
+// The report never launches a browser; it reads the recorded file.
+const DEMO_SESSIONS_FILE = path.join('src', 'runtime', 'demo-sessions.json');
+
+// v14 — checklist target: the dirty-leak demo dir (same target the taint
+// tests evaluate), so present/absent statuses are real scan evidence.
+const CHECKLIST_DIR = path.join('src', 'runtime', 'demo-oauth', 'dirty', 'leak');
+
+// v14 — cross-check numbers, read live from the file, never re-typed.
+const CROSS_CHECK_FILE = path.join('docs', 'cross-check-v13.json');
+
 function readJson(filePath) {
   try {
     return { ok: true, data: JSON.parse(fs.readFileSync(filePath, 'utf8')) };
@@ -85,7 +104,118 @@ function buildReportData(root) {
     eventGraphError = String(err.message || err);
   }
 
-  return { root, results, gap, knowledge, manifest, samples, eventGraph, eventGraphError, generatedAt: new Date().toISOString() };
+  // ---- v14: interactive taint graphs (live analyzeFile on taint fixtures)
+  const taintFixtures = TAINT_FIXTURES.map((file) => {
+    const full = path.join(root, 'fixtures', 'taint', file);
+    if (!fs.existsSync(full)) return { file, ok: false, error: 'fixture file not found' };
+    try {
+      const r = analyzeFile(full);
+      if (!r.taint || !r.taint.graph) return { file, ok: false, error: 'no taint graph in analysis result' };
+      return { file, ok: true, model: buildTaintGraphModel(r.taint, file) };
+    } catch (err) {
+      return { file, ok: false, error: String(err.message || err) };
+    }
+  });
+
+  // ---- v14: recorded runtime tracer sessions (real tracer output)
+  const sessions = readJson(path.join(root, DEMO_SESSIONS_FILE));
+
+  // ---- v14: derived research checklist on the dirty-leak demo dir
+  let checklist = null;
+  let checklistError = null;
+  try {
+    const { scanDirectory } = require('../scan');
+    const { evaluateChecklist } = require('../checklist');
+    const { buildFullMatrix } = require('../matrix');
+    const scan = scanDirectory(path.join(root, CHECKLIST_DIR));
+    checklist = evaluateChecklist({ scan, matrix: buildFullMatrix() });
+  } catch (err) {
+    checklistError = String(err.message || err);
+  }
+
+  // ---- v14: external-tool cross-check numbers (v13 file, read live)
+  const crossCheck = readJson(path.join(root, CROSS_CHECK_FILE));
+
+  return { root, results, gap, knowledge, manifest, samples, eventGraph, eventGraphError, generatedAt: new Date().toISOString(), taintFixtures, sessions, checklist, checklistError, crossCheck };
+}
+
+// ---- v14: taint-graph model (shared by the renderer and the tests) ----
+// A leak's `path` entries carry `loc` (not `location`); hop nodes carry
+// `location`. Match on kind + start line/column so a click on a leak can
+// highlight exactly its hop path. Receipt leaks (unguarded-listener /
+// weak-validation receipt) have an empty path and attach straight to the
+// source node via the RECEIPT_IS_LEAK edge instead.
+function locKey(loc) {
+  if (!loc || !loc.start) return null;
+  return `${loc.start.line}:${loc.start.column}`;
+}
+
+function leakPathNodeIds(taint, leak) {
+  const ids = new Set();
+  const nodes = (taint.graph && taint.graph.nodes) || [];
+  const hops = nodes.filter((n) => n.kind === 'hop');
+  for (const step of leak.path || []) {
+    const key = locKey(step.loc || step.location);
+    const hop = hops.find((h) => h.hopKind === step.kind && locKey(h.location) === key);
+    if (hop) ids.add(hop.id);
+  }
+  // The sink node shares the leak's location for sink leaks.
+  const leakKey = locKey(leak.location);
+  const sink = nodes.find((n) => n.kind === 'sink' && locKey(n.location) === leakKey);
+  if (sink) ids.add(sink.id);
+  // Receipt leaks attach to the source node (RECEIPT_IS_LEAK edge).
+  if ((leak.path || []).length === 0 && nodes.length) ids.add(nodes[0].id);
+  // The leak node itself.
+  const leakNode = nodes.find((n) => n.kind === 'leak' && n.leakKind === leak.kind && locKey(n.location) === leakKey);
+  if (leakNode) ids.add(leakNode.id);
+  else {
+    const anyLeak = nodes.find((n) => n.kind === 'leak' && n.leakKind === leak.kind);
+    if (anyLeak) ids.add(anyLeak.id);
+  }
+  return [...ids];
+}
+
+function fmtLoc(file, loc) {
+  if (!loc || !loc.start) return `${file}:?:?`;
+  return `${file}:${loc.start.line}:${loc.start.column}`;
+}
+
+// Build the renderable model for one analysed taint fixture: graph nodes
+// and edges straight from analyzeTaint, plus per-leak hop paths with
+// file:line per hop (rendered server-side, so the path is in the static
+// HTML as well as in the interactive SVG).
+function buildTaintGraphModel(taint, file) {
+  const leaks = (taint.leaks || []).map((l) => {
+    const pathSteps = (l.path || []).map((step) => ({
+      kind: step.kind,
+      var: step.var || null,
+      loc: fmtLoc(file, step.loc || step.location),
+    }));
+    return {
+      kind: l.kind,
+      labels: l.labels || [],
+      loc: fmtLoc(file, l.location),
+      path: pathSteps,
+      pathNodeIds: leakPathNodeIds(taint, l),
+    };
+  });
+  return {
+    file,
+    summary: taint.summary || { sources: 0, hops: 0, sinks: 0, leaks: 0 },
+    nodes: taint.graph.nodes,
+    edges: taint.graph.edges,
+    leaks,
+    hops: (taint.hops || []).map((h) => ({
+      kind: h.kind, var: h.var || null, labels: h.labels || [],
+      from: h.from || null, loc: fmtLoc(file, h.location),
+    })),
+    sources: (taint.sources || []).map((s) => ({
+      kind: s.kind, label: s.label, detail: s.detail || null, loc: fmtLoc(file, s.location),
+    })),
+    sinks: (taint.sinks || []).map((s) => ({
+      sink: s.sink, labels: s.labels || [], snippet: s.snippet || null, loc: fmtLoc(file, s.location),
+    })),
+  };
 }
 
 // One real communication path: fixture 01's sender -> parent window -> listener ->
@@ -270,6 +400,281 @@ function renderFindings(data) {
   return `<section><h2>Finding detail (live analysis)</h2>${blocks.join('')}</section>`;
 }
 
+// ---- v14: interactive taint graph ----
+// The SVG is built client-side from the embedded analyser output (no
+// external JS, no CDN). The leak hop path is ALSO rendered server-side
+// below the graph, so the file:line path is in the static HTML.
+function renderTaintGraph(data) {
+  const blocks = [];
+  for (const tf of data.taintFixtures) {
+    if (!tf.ok) {
+      blocks.push(`<article><h3>${esc(tf.file)}</h3><p class="empty">Taint graph unavailable — ${esc(tf.error)}. No graph is drawn from missing data.</p></article>`);
+      continue;
+    }
+    const m = tf.model;
+    const json = JSON.stringify(m).replace(/</g, '\\u003c');
+    const leakList = m.leaks.length
+      ? `<h4>Leaks — click a leak node in the graph to highlight its hop path</h4><ul>${m.leaks.map((l, i) => `<li><strong>${esc(l.kind)}</strong> [${esc(l.labels.join(', '))}] at <code>${esc(l.loc)}</code>${l.path.length ? `<br>hop path: ${l.path.map((s) => `${esc(s.kind)}${s.var ? ` ${esc(s.var)}` : ''} @ <code>${esc(s.loc)}</code>`).join(' → ')}` : '<br>hop path: (receipt leak — attaches straight to the source node, no hops)'}</li>`).join('')}</ul>`
+      : '<p>No leaks in this fixture.</p>';
+    blocks.push(`<article><h3>${esc(tf.file)}</h3>
+<p>Sources ${fmt(m.summary.sources)}, hops ${fmt(m.summary.hops)}, sinks ${fmt(m.summary.sinks)}, leaks ${fmt(m.summary.leaks)} — live <code>analyzeFile()</code> output, not a drawn diagram.</p>
+<div class="taint-graph" data-fixture="${esc(tf.file)}">
+<div class="graph-toolbar"><button type="button" class="graph-reset">Reset highlight</button><span class="graph-detail">Click a node for detail; click a leak to highlight its full hop path.</span></div>
+<svg class="taint-svg" role="img" aria-label="Taint graph for ${esc(tf.file)}"></svg>
+<script type="application/json" class="taint-data">${json}</script>
+</div>
+${leakList}</article>`);
+  }
+  return `<section><h2>Taint graph (interactive)</h2>
+<p>Nodes are sources, hops, sinks and leaks from the live taint analysis; edges are the analyser's recorded flow order. Clicking a leak highlights its full hop path, with file:line per hop.</p>
+${blocks.join('')}</section>`;
+}
+
+// ---- v14: runtime tracer timeline ----
+function timelineDetail(e) {
+  if (e.kind === 'send') return `targetOrigin ${e.targetOrigin || '?'}${e.targetOriginWildcard ? ' (WILDCARD)' : ''} keys=${((e.data && e.data.keys) || []).join(',') || 'none'}`;
+  if (e.kind === 'invoke') return `origin=${e.origin || '?'} validation=${e.validation || 'unknown'} keys=${((e.data && e.data.keys) || []).join(',') || 'none'}`;
+  if (e.kind === 'register') return `message listener${e.via ? ` via ${e.via}` : ''}`;
+  if (e.kind === 'taint-sink') return `${e.sinkKind || 'sink'}${e.thirdParty ? ' (third-party)' : ''}`;
+  if (e.kind === 'popup') return `${e.url || ''} (opener ${e.openerUrl || ''})`;
+  if (e.kind === 'frame') return `${e.url || ''}${e.name ? ` name=${e.name}` : ''}`;
+  if (e.kind === 'navigation') return `${e.url || ''}`;
+  if (e.kind === 'network-post') return `${e.method || 'POST'} ${e.url || ''}${e.status != null ? ` [${e.status}]` : ''}`;
+  return e.kind;
+}
+
+function renderTimeline(data) {
+  const s = data.sessions;
+  if (!s.ok) {
+    return `<section><h2>Timeline (runtime tracer)</h2>
+<p class="empty">No recorded tracer sessions — <code>src/runtime/demo-sessions.json</code> is missing (${esc(s.error)}). Run <code>npm run record:demo</code> to record the demo flows through the live tracer. No timeline is shown because none was recorded.</p></section>`;
+  }
+  const flows = s.data.flows || {};
+  const names = Object.keys(flows);
+  if (!names.length) {
+    return `<section><h2>Timeline (runtime tracer)</h2><p class="empty">Recorded sessions file exists but holds no flows (${esc(s.data.generatedAt || 'unknown date')}). Run <code>npm run record:demo</code> to re-record.</p></section>`;
+  }
+  const kinds = ['send', 'invoke', 'register', 'taint-sink', 'popup', 'frame', 'navigation', 'network-post'];
+  const blocks = names.map((name) => {
+    const f = flows[name];
+    const sum = f.summary || {};
+    const rows = (f.timeline || []).map((e) => `<tr data-kind="${esc(e.kind)}"><td>${fmt(e.seq)}</td><td>+${fmt(e.tMs)}ms</td><td>${esc(e.kind)}</td><td>${esc(timelineDetail(e))}</td><td>${esc((e.taint || []).join(', '))}</td><td>${esc(e.frameUrl || e.url || '')}</td></tr>`).join('');
+    return `<article><h3>Flow: ${esc(name)}</h3>
+<p>Recorded ${esc(s.data.generatedAt || 'unknown')} via ${esc(f.provider || 'cdp')} — sends ${fmt(sum.sends)}, invokes ${fmt(sum.invokes)}, listeners ${fmt(sum.listenersRegistered)}, popups ${fmt(sum.popups)}, network posts ${fmt(sum.networkPosts)}, session observed: ${f.sessionObserved ? 'yes' : 'no'}.</p>
+<div class="filter-bar" data-filter-group="timeline-${esc(name)}"><button type="button" data-filter="all" class="filter-btn active">All</button>${kinds.map((k) => `<button type="button" data-filter="${k}" class="filter-btn">${k}</button>`).join('')}</div>
+<table class="timeline-table"><tr><th>#</th><th>Time</th><th>Event</th><th>Detail</th><th>Taint labels</th><th>Frame / URL</th></tr>${rows}</table></article>`;
+  });
+  return `<section><h2>Timeline (runtime tracer)</h2>
+<p>Runtime tracer events in order (sends, listener invocations, registrations, navigations, popups, network posts) from real recorded tracer output on the demo flows — localhost only, synthetic credentials, values redacted at record time. Use the filter buttons to isolate one event kind.</p>
+${blocks.join('')}</section>`;
+}
+
+// ---- v14: derived research checklist ----
+function renderChecklist(data) {
+  if (!data.checklist) {
+    return `<section><h2>Research checklist (Dirty Dance, DD-01..DD-14)</h2>
+<p class="empty">Checklist unavailable — ${esc(data.checklistError || 'no checklist computed')}. The checklist is derived live from the engine (scan of ${esc(CHECKLIST_DIR)} + the static dance-break matrix); a failed scan is shown here, never as invented statuses.</p></section>`;
+  }
+  const c = data.checklist;
+  const present = c.items.filter((i) => i.presentInTarget).length;
+  const absent = c.items.length - present;
+  const partial = c.items.filter((i) => i.coverage === 'partial').length;
+  const rows = c.items.map((it) => {
+    const status = it.presentInTarget ? 'present' : 'absent';
+    const evidence = [
+      `fixtures: ${it.evidenceFixtures.join(', ') || 'none'}`,
+      it.evidenceDemo ? `demo: ${it.evidenceDemo}` : null,
+      ...(it.evidence || []),
+      `matrix: ${it.matrixCoverage.count}/${it.matrixCoverage.total} combos${it.matrixCoverage.combos.length ? ` (e.g. ${it.matrixCoverage.combos.slice(0, 3).join(', ')})` : ''}${it.matrixCoverage.note ? ` — ${it.matrixCoverage.note}` : ''}`,
+      it.canaryEvidence === null ? 'canary: n/a for this item'
+        : !c.summary.canaryObserved ? 'canary: not observed in this run'
+        : (it.canaryEvidence || []).length ? `canary: ${it.canaryEvidence.join('; ')}` : 'canary: no observation for this item',
+    ].filter(Boolean);
+    return `<tr data-status="${status}" data-coverage="${esc(it.coverage)}"><td>${esc(it.id)}</td><td>${esc(it.title)}<br><span class="muted">${esc(it.research)}</span></td><td>${status}</td><td>${esc(it.coverage)}${it.coverageGap ? `<br><span class="muted">GAP: ${esc(it.coverageGap)}</span>` : ''}</td><td><ul>${evidence.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></td></tr>`;
+  }).join('');
+  return `<section><h2>Research checklist (Dirty Dance, DD-01..DD-14)</h2>
+<p>${fmt(present)}/${fmt(c.items.length)} items present in the dirty-leak demo target; coverage full=${fmt(c.summary.fullCoverage)} partial=${fmt(c.summary.partialCoverage)}; matrix ${fmt(c.summary.matrixTotal)} combos (${fmt(c.summary.matrixLeak)} leak), ${fmt(c.summary.itemsWithMatrixCoverage)}/${fmt(c.items.length)} items cite matrix combos; canary ${c.summary.canaryObserved ? 'observed' : 'not observed in this run'}. Each item maps a published technique onto universal-engine capabilities — the engine is the tool, the checklist is the proof it covers the research.</p>
+<div class="filter-bar" data-filter-group="checklist"><button type="button" data-filter="all" class="filter-btn active">All (${fmt(c.items.length)})</button><button type="button" data-filter="present" class="filter-btn">Present (${fmt(present)})</button><button type="button" data-filter="absent" class="filter-btn">Absent (${fmt(absent)})</button><button type="button" data-filter="partial" class="filter-btn">Partial coverage (${fmt(partial)})</button></div>
+<table class="checklist-table"><tr><th>ID</th><th>Technique</th><th>Status in target</th><th>Coverage</th><th>Evidence and matrix / canary citations</th></tr>${rows}</table>
+<p class="note">PKCE/state: ${esc(c.pkceState.verdict)} — ${esc((c.pkceState.evidence || []).join('; '))}</p></section>`;
+}
+
+// ---- v14: external-tool cross-check (v13 numbers, read from the file) ----
+function renderCrossCheck(data) {
+  const cc = data.crossCheck;
+  if (!cc.ok) {
+    return `<section><h2>Cross-check (external tools)</h2>
+<p class="empty">Cross-check numbers unavailable — <code>docs/cross-check-v13.json</code> is missing (${esc(cc.error)}). No external-tool numbers are shown because none were read.</p></section>`;
+  }
+  const d = cc.data;
+  const cq = d.codeql || {};
+  const sg = d.semgrep || {};
+  const kh = cq.knownHistory || {};
+  const notes = [];
+  if (kh.fixture74Note) notes.push(kh.fixture74Note);
+  if (kh.setMapSwitchNote) notes.push(kh.setMapSwitchNote);
+  if (kh.unknownAbstainedNote) notes.push(`${kh.unknownAbstainedNote} (${(kh.unknownAbstainedFixtures || []).join(', ')})`);
+  if (cq.missedUnguardedNote) notes.push(`${cq.missedUnguardedNote} (${(cq.missedUnguardedFixtures || []).join(', ')})`);
+  if (cq.postMessageStarNote) notes.push(cq.postMessageStarNote);
+  if (sg.innerHTML && sg.innerHTML.guardedOnlyNote) notes.push(`Semgrep innerHTML locator: ${sg.innerHTML.guardedOnlyNote}`);
+  return `<section><h2>Cross-check (external tools)</h2>
+<p>CodeQL and Semgrep run over the same synthetic corpus (v${esc(d.version || '?')}, ${esc(d.date || 'undated')}) — read live from <code>docs/cross-check-v13.json</code>, never re-typed. ${esc(d.scope || '')}</p>
+<table>
+<tr><th>Tool</th><th>Findings</th><th>Headline</th></tr>
+<tr><td>CodeQL (MissingOriginCheck + PostMessageStar)</td><td>${fmt(cq.findings)}</td><td>MissingOriginCheck ${fmt(cq.missingOriginCheck)}, PostMessageStar ${fmt(cq.postMessageStar)}, origin-accessed-no-validation ${fmt(cq.originAccessedNoValidation)}, missed unguarded ${fmt(cq.missedUnguarded)}, agree-no-origin ${fmt(cq.agreeNoOrigin)}</td></tr>
+<tr><td>Semgrep (postMessage rules)</td><td>${fmt(sg.findings)}</td><td>innerHTML locator findings ${fmt(sg.innerHTML && sg.innerHTML.findings)}, agreeing fixtures ${fmt(sg.innerHTML && sg.innerHTML.agreeFindings)}</td></tr>
+</table>
+${notes.length ? `<h4>Divergences, accounted</h4><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+<p class="note">Corpus at cross-check time: ${esc(d.corpus && d.corpus.analyser ? d.corpus.analyser : 'see docs/cross-check-v13.json')}.</p></section>`;
+}
+
+// ---- v14: the single inline script for all interactive widgets ----
+// Plain JS, no external dependencies, must work from file://. Written
+// with string concatenation only: this block sits inside a template
+// literal in this file, so it must contain no backtick and no ${ sequence.
+function renderInteractiveJs() {
+  return '<script>\n'
+    + '(function () {\n'
+    + '  var NS = "http://www.w3.org/2000/svg";\n'
+    + '  function el(tag, attrs) {\n'
+    + '    var n = document.createElementNS(NS, tag);\n'
+    + '    for (var k in attrs) n.setAttribute(k, attrs[k]);\n'
+    + '    return n;\n'
+    + '  }\n'
+    + '  function nodeLabel(n) {\n'
+    + '    if (n.kind === "source") return "SOURCE " + (n.label || "");\n'
+    + '    if (n.kind === "hop") return "hop: " + (n.hopKind || "") + (n.labels && n.labels.length ? " [" + n.labels.join(",") + "]" : "");\n'
+    + '    if (n.kind === "sink") return "SINK " + (n.sink || "");\n'
+    + '    if (n.kind === "leak") return "LEAK " + (n.leakKind || "");\n'
+    + '    return n.kind;\n'
+    + '  }\n'
+    + '  function nodeSub(n) {\n'
+    + '    var loc = n.location;\n'
+    + '    if (loc && loc.start) return "line " + loc.start.line + ":" + loc.start.column;\n'
+    + '    return "";\n'
+    + '  }\n'
+    + '  function nodeFill(n) {\n'
+    + '    if (n.kind === "source") return "#dbeafe";\n'
+    + '    if (n.kind === "hop") return "#fef3c7";\n'
+    + '    if (n.kind === "sink") return "#ede9fe";\n'
+    + '    if (n.kind === "leak") return "#fecaca";\n'
+    + '    return "#eee";\n'
+    + '  }\n'
+    + '  function renderGraph(box) {\n'
+    + '    var dataEl = box.querySelector(".taint-data");\n'
+    + '    if (!dataEl) return;\n'
+    + '    var model = JSON.parse(dataEl.textContent);\n'
+    + '    var svg = box.querySelector(".taint-svg");\n'
+    + '    var cols = { source: 8, hop: 200, sink: 392, leak: 584 };\n'
+    + '    var W = 172, H = 46, GAP = 12;\n'
+    + '    var rows = { source: 0, hop: 0, sink: 0, leak: 0 };\n'
+    + '    var pos = {};\n'
+    + '    var maxY = 0;\n'
+    + '    model.nodes.forEach(function (n) {\n'
+    + '      var y = 8 + rows[n.kind] * (H + GAP);\n'
+    + '      rows[n.kind]++;\n'
+    + '      pos[n.id] = { x: cols[n.kind], y: y };\n'
+    + '      if (y + H > maxY) maxY = y + H;\n'
+    + '    });\n'
+    + '    svg.setAttribute("viewBox", "0 0 764 " + (maxY + 8));\n'
+    + '    svg.setAttribute("width", "100%");\n'
+    + '    var edgeEls = {};\n'
+    + '    model.edges.forEach(function (e, i) {\n'
+    + '      var a = pos[e.from], b = pos[e.to];\n'
+    + '      if (!a || !b) return;\n'
+    + '      var line = el("line", { x1: a.x + W, y1: a.y + H / 2, x2: b.x, y2: b.y + H / 2, stroke: "#94a3b8", "stroke-width": "1.5" });\n'
+    + '      line.setAttribute("data-edge", i);\n'
+    + '      line.setAttribute("data-from", e.from);\n'
+    + '      line.setAttribute("data-to", e.to);\n'
+    + '      svg.appendChild(line);\n'
+    + '      edgeEls[i] = line;\n'
+    + '    });\n'
+    + '    var nodeEls = {};\n'
+    + '    model.nodes.forEach(function (n) {\n'
+    + '      var p = pos[n.id];\n'
+    + '      var g = el("g", { "class": "taint-node", "data-node": n.id, "data-kind": n.kind, tabindex: "0" });\n'
+    + '      g.style.cursor = "pointer";\n'
+    + '      var rect = el("rect", { x: p.x, y: p.y, width: W, height: H, rx: "6", fill: nodeFill(n), stroke: "#64748b", "stroke-width": "1.5" });\n'
+    + '      g.appendChild(rect);\n'
+    + '      var t1 = el("text", { x: p.x + 8, y: p.y + 19, "font-size": "12", "font-weight": "600", fill: "#111" });\n'
+    + '      t1.textContent = nodeLabel(n).slice(0, 26);\n'
+    + '      g.appendChild(t1);\n'
+    + '      var t2 = el("text", { x: p.x + 8, y: p.y + 36, "font-size": "11", fill: "#475569" });\n'
+    + '      t2.textContent = nodeSub(n);\n'
+    + '      g.appendChild(t2);\n'
+    + '      var title = document.createElementNS(NS, "title");\n'
+    + '      title.textContent = nodeLabel(n) + " " + nodeSub(n);\n'
+    + '      g.appendChild(title);\n'
+    + '      g.addEventListener("click", function () { onNodeClick(box, model, n, nodeEls, edgeEls); });\n'
+    + '      svg.appendChild(g);\n'
+    + '      nodeEls[n.id] = g;\n'
+    + '    });\n'
+    + '    var reset = box.querySelector(".graph-reset");\n'
+    + '    if (reset) reset.addEventListener("click", function () { clearHighlight(box, nodeEls, edgeEls); });\n'
+    + '  }\n'
+    + '  function clearHighlight(box, nodeEls, edgeEls) {\n'
+    + '    Object.keys(nodeEls).forEach(function (id) { nodeEls[id].style.opacity = "1"; nodeEls[id].querySelector("rect").setAttribute("stroke-width", "1.5"); });\n'
+    + '    Object.keys(edgeEls).forEach(function (i) { edgeEls[i].setAttribute("stroke", "#94a3b8"); edgeEls[i].setAttribute("stroke-width", "1.5"); });\n'
+    + '    var d = box.querySelector(".graph-detail");\n'
+    + '    if (d) d.textContent = "Click a node for detail; click a leak to highlight its full hop path.";\n'
+    + '  }\n'
+    + '  function onNodeClick(box, model, n, nodeEls, edgeEls) {\n'
+    + '    var detail = box.querySelector(".graph-detail");\n'
+    + '    if (n.kind === "leak") {\n'
+    + '      var leak = null;\n'
+    + '      model.leaks.forEach(function (l) { if (l.kind === n.leakKind) leak = l; });\n'
+    + '      if (!leak) return;\n'
+    + '      var keep = {};\n'
+    + '      leak.pathNodeIds.forEach(function (id) { keep[id] = true; });\n'
+    + '      Object.keys(nodeEls).forEach(function (id) {\n'
+    + '        var on = !!keep[id];\n'
+    + '        nodeEls[id].style.opacity = on ? "1" : "0.25";\n'
+    + '        nodeEls[id].querySelector("rect").setAttribute("stroke-width", on ? "3" : "1.5");\n'
+    + '      });\n'
+    + '      Object.keys(edgeEls).forEach(function (i) {\n'
+    + '        var e = edgeEls[i];\n'
+    + '        var hot = keep[e.getAttribute("data-from")] && keep[e.getAttribute("data-to")];\n'
+    + '        e.setAttribute("stroke", hot ? "#dc2626" : "#cbd5e1");\n'
+    + '        e.setAttribute("stroke-width", hot ? "3" : "1.5");\n'
+    + '      });\n'
+    + '      var hops = leak.path.length ? leak.path.map(function (s) { return s.kind + (s.var ? " " + s.var : "") + " @ " + s.loc; }).join(" -> ") : "(receipt leak: source node itself is the leak)";\n'
+    + '      if (detail) detail.textContent = "LEAK " + leak.kind + " [" + leak.labels.join(",") + "] at " + leak.loc + " — hop path: " + hops;\n'
+    + '    } else {\n'
+    + '      clearHighlight(box, nodeEls, edgeEls);\n'
+    + '      if (detail) detail.textContent = nodeLabel(n) + " " + nodeSub(n);\n'
+    + '    }\n'
+    + '  }\n'
+    + '  function initFilters() {\n'
+    + '    document.querySelectorAll(".filter-bar").forEach(function (bar) {\n'
+    + '      var group = bar.getAttribute("data-filter-group");\n'
+    + '      bar.querySelectorAll(".filter-btn").forEach(function (btn) {\n'
+    + '        btn.addEventListener("click", function () {\n'
+    + '          bar.querySelectorAll(".filter-btn").forEach(function (b) { b.classList.remove("active"); });\n'
+    + '          btn.classList.add("active");\n'
+    + '          var f = btn.getAttribute("data-filter");\n'
+    + '          var scope = bar.closest("section") || document;\n'
+    + '          if (group && group.indexOf("timeline-") === 0) {\n'
+    + '            var article = bar.closest("article");\n'
+    + '            if (!article) return;\n'
+    + '            article.querySelectorAll(".timeline-table tr[data-kind]").forEach(function (row) {\n'
+    + '              row.style.display = (f === "all" || row.getAttribute("data-kind") === f) ? "" : "none";\n'
+    + '            });\n'
+    + '          } else {\n'
+    + '            scope.querySelectorAll(".checklist-table tr[data-status]").forEach(function (row) {\n'
+    + '              var show = f === "all" || row.getAttribute("data-status") === f || (f === "partial" && row.getAttribute("data-coverage") === "partial");\n'
+    + '              row.style.display = show ? "" : "none";\n'
+    + '            });\n'
+    + '          }\n'
+    + '        });\n'
+    + '      });\n'
+    + '    });\n'
+    + '  }\n'
+    + '  document.querySelectorAll(".taint-graph").forEach(renderGraph);\n'
+    + '  initFilters();\n'
+    + '})();\n'
+    + '</script>';
+}
+
 function renderHtml(data) {
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -283,17 +688,32 @@ th{background:#eee}.empty{background:#fff3cd;padding:.5em}.note{color:#555;font-
 .event-graph details{margin:.5em 0;border:1px solid #ccc;padding:.5em}
 .event-graph summary{cursor:pointer;font-weight:600}
 .event-graph h4{margin:.8em 0 .2em}
+.taint-graph{border:1px solid #ccc;padding:.5em;margin:.5em 0}
+.taint-svg{display:block;background:#fff}
+.taint-node:focus{outline:2px solid #2563eb}
+.graph-toolbar{margin-bottom:.4em}
+.graph-detail{display:block;font-size:.9em;color:#334155;margin:.4em 0}
+.filter-bar{margin:.5em 0}
+.filter-btn{margin-right:.4em;padding:.25em .7em;border:1px solid #94a3b8;background:#f1f5f9;cursor:pointer;border-radius:4px}
+.filter-btn.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.muted{color:#555;font-size:.9em}
+button{font:inherit}
 </style></head><body>
 <h1>OAuth postMessage platform — analysis report</h1>
 <p>Generated ${esc(data.generatedAt)} from real project data. Synthetic fixtures only; no live sites, no real tokens.</p>
 ${renderOverview(data)}
 ${renderCommunication(data)}
+${renderTaintGraph(data)}
+${renderTimeline(data)}
+${renderChecklist(data)}
+${renderCrossCheck(data)}
 ${renderEventGraph(data)}
 ${renderListeners(data)}
 ${renderOrigin(data)}
 ${renderResearch(data)}
 ${renderFindings(data)}
-<footer><p class="note">Sources: benchmark/results.json, src/harness/gap-report.json, knowledge/knowledge.json, fixtures/manifest.json, live analyzeFile() on ${esc(SAMPLE_FIXTURES.join(', '))}, live event-breaker graph on ${esc(GRAPH_FIXTURE)}. Missing sources are shown as empty states, never as invented numbers.</p></footer>
+${renderInteractiveJs()}
+<footer><p class="note">Sources: benchmark/results.json, src/harness/gap-report.json, knowledge/knowledge.json, fixtures/manifest.json, live analyzeFile() on ${esc(SAMPLE_FIXTURES.join(', '))}, live event-breaker graph on ${esc(GRAPH_FIXTURE)}, live taint graphs on ${esc(TAINT_FIXTURES.join(', '))}, recorded tracer sessions in src/runtime/demo-sessions.json (scripts/record-demo-sessions.js), live derived checklist on ${esc(CHECKLIST_DIR)}, cross-check numbers from docs/cross-check-v13.json. Missing sources are shown as empty states, never as invented numbers.</p></footer>
 </body></html>`;
 }
 
@@ -322,4 +742,4 @@ if (require.main === module) {
   console.log(`Live samples analysed: ${data.samples.filter((s) => s.ok).length}/${data.samples.length}`);
 }
 
-module.exports = { generateReport, buildReportData, SAMPLE_FIXTURES };
+module.exports = { generateReport, buildReportData, SAMPLE_FIXTURES, TAINT_FIXTURES, buildTaintGraphModel, leakPathNodeIds };

@@ -31,7 +31,7 @@ function listJsFiles(dir) {
       if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith('.js')) out.push(p);
+      else if (/\.(js|mjs|cjs|jsx|ts|tsx)$/.test(e.name)) out.push(p);
     }
   };
   walk(dir);
@@ -154,7 +154,7 @@ function buildModuleGraph(dir) {
       ImportDeclaration(pathNode) {
         const n = pathNode.node;
         const from = n.source.value;
-        const fromFile = path.resolve(path.dirname(fp), from.endsWith('.js') ? from : `${from}.js`);
+        const fromFile = path.resolve(path.dirname(fp), /\.(js|mjs|cjs|jsx|ts|tsx)$/.test(from) ? from : `${from}.js`);
         for (const s of n.specifiers || []) {
           if (s.type === 'ImportSpecifier') imps.set(s.local.name, { fromFile, exportedName: s.imported.name });
           if (s.type === 'ImportDefaultSpecifier') imps.set(s.local.name, { fromFile, exportedName: 'default' });

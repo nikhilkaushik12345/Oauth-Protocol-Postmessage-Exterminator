@@ -1,0 +1,2 @@
+"Missing origin verification in `postMessage` handler","Missing origin verification in a `postMessage` handler allows any windows to send arbitrary data to the handler.","warning","Postmessage handler has no origin check.","/sdk-worker-channel/bundle.js","1","181","1","181"
+"Missing origin verification in `postMessage` handler","Missing origin verification in a `postMessage` handler allows any windows to send arbitrary data to the handler.","warning","Postmessage handler has no origin check.","/sdk-worker-channel/worker.js","4","35","4","39"

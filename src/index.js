@@ -192,6 +192,20 @@ async function main() {
     for (const n of r.checkedNoPath) console.log(`  no-path ${n.kind}: ${n.reason}`);
     return;
   }
+  if (cmd === 'scoped-taint' && arg) {
+    // NOTE (v7 lesson): parse [arg, ...rest] together — a flag in first
+    // position after the command lands in `arg`, not `rest`.
+    const flags = parseFlags([arg, ...rest].filter(Boolean));
+    const target = (arg && !arg.startsWith('--')) ? arg : rest.find((x) => !x.startsWith('--'));
+    const { analyzeScopedTaint, formatScopedTaint } = require('./scoped-taint');
+    const abs = path.resolve(target);
+    const result = fs.existsSync(abs) && fs.statSync(abs).isDirectory()
+      ? analyzeScopedTaint({ dir: abs })
+      : analyzeScopedTaint({ file: abs });
+    if (flags.json) { console.log(JSON.stringify(result, null, 2)); return; }
+    console.log(formatScopedTaint(result));
+    return;
+  }
   if (cmd === 'rank') {
     require('./rank/evaluate').runRankEvaluation();
     return;
@@ -303,7 +317,7 @@ async function main() {
     }
     return;
   }
-  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|crosswindow|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary] | matrix [--full] [--provider mcp|cdp|auto] [--json] | canary <dirty-leak|dirty-safe|all> [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
+  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|crosswindow|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary] | matrix [--full] [--provider mcp|cdp|auto] [--json] | canary <dirty-leak|dirty-safe|all> [--json] | scoped-taint <dir-or-file> [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
   process.exitCode = 2;
 }
 if (require.main === module) main();

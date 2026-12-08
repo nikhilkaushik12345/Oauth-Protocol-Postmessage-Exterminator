@@ -16292,8 +16292,149 @@
       ],
       "senderTargetOrigins": [],
       "notes": "v12 generated: shape=svelte-onmount validation=none-no-origin sink=fetch data=aliased"
+    },
+    {
+      "file": "391-scoped-function-call.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint: code passed to local helper forward() that posts it wildcard to the opener (function scope -> popup scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "392-scoped-closure-capture.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint: code captured by a setTimeout closure that fetches it to a third party (closure scope -> network scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "393-scoped-storage-roundtrip.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint: code round-trips through localStorage in one file, then leaves via wildcard postMessage (storage scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "394-scoped-network-fetch.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint: code leaves directly over the network via fetch to a third party (network scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "395-scoped-window-parent.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint: code posted to the parent window (window scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "396-scoped-validated-boundary.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint NEGATIVE: exact-origin validated and static targetOrigin before crossing to the parent — token stops at the boundary, no leak",
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "397-scoped-local-only.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint NEGATIVE: code only compared locally, no sink — contained, zero cross-scope hops",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [],
+      "senders": 0
+    },
+    {
+      "file": "398-scoped-iframe-frame.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint: code posted into a child iframe via contentWindow (iframe scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "senders": 1
+    },
+    {
+      "file": "399-scoped-popup-opener.js",
+      "listeners": 1,
+      "notes": "v14 scoped taint: popup page forwards the code to its opener (popup scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "senders": 1
+    },
+    {
+      "listeners": 1,
+      "notes": "v14 scoped taint: code passed to imported forward() in code.js, which posts it wildcard (module scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "project": "400-scoped-module",
+      "senderTargetOrigins": [
+        "WILDCARD"
+      ],
+      "senders": 1
+    },
+    {
+      "listeners": 2,
+      "notes": "v14 scoped taint: code posted to a Web Worker (worker.js), which fetches it to a third party (worker scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "project": "401-scoped-worker",
+      "senderTargetOrigins": [
+        "UNKNOWN"
+      ],
+      "senders": 1
+    },
+    {
+      "listeners": 2,
+      "notes": "v14 scoped taint: code posted to the registered service worker (sw.js), which fetches it to a third party (service-worker scope)",
+      "originStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "project": "402-scoped-service-worker",
+      "senderTargetOrigins": [
+        "UNKNOWN"
+      ],
+      "senders": 1
     }
+
   ],
   "notes": "All fixtures are synthetic. No real tokens, codes, or credentials. Expected values are ground truth for the benchmark runner.",
-  "version": "13.0.0"
+  "version": "14.0.0"
 }

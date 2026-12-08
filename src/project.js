@@ -140,7 +140,7 @@ function buildImportEdges({ dir, graph, perFileImports, listeners, senders }) {
   const relOf = (abs) => path.relative(dir, abs);
   const resolveTarget = (fromAbs, specifier) => {
     const base = path.resolve(path.dirname(fromAbs), specifier);
-    const candidates = [base, `${base}.js`, path.join(base, 'index.js')];
+    const candidates = [base, `${base}.js`, `${base}.mjs`, `${base}.cjs`, `${base}.jsx`, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.js'), path.join(base, 'index.jsx'), path.join(base, 'index.ts'), path.join(base, 'index.tsx')];
     for (const c of candidates) {
       if (graph.files.includes(c)) return c;
     }

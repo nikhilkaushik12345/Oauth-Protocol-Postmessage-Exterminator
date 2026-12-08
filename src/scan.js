@@ -26,7 +26,12 @@ const { extractScripts, extractReferrerPolicy } = require('./html');
 const { checkTargetAllowed, ScanRefusedError } = require('./allowlist');
 
 const SCANNER_VERSION = '6.0.0';
-const JS_EXTS = new Set(['.js', '.mjs', '.cjs']);
+// v14: .jsx/.tsx/.ts added — the proof run (docs/proof-run-v14.md)
+// showed scanDirectory saw 0 files in the React .jsx sources, so the
+// platform missed every listener/sender there while Semgrep found the
+// wildcard sends. The Babel parser already enables the jsx + typescript
+// plugins (src/parser.js); only file collection excluded the extensions.
+const JS_EXTS = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx']);
 const HTML_EXTS = new Set(['.html', '.htm']);
 const SKIP_DIRS = new Set(['node_modules', '.git']);
 
@@ -58,7 +63,7 @@ function collectSources(dir) {
 function resolveSpecifier(fromFile, specifier, byPath) {
   if (!specifier || !specifier.startsWith('.')) return null;
   const base = path.resolve(path.dirname(fromFile), specifier);
-  for (const cand of [base, `${base}.js`, `${base}.mjs`, `${base}.cjs`, path.join(base, 'index.js')]) {
+  for (const cand of [base, `${base}.js`, `${base}.mjs`, `${base}.cjs`, `${base}.jsx`, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.js'), path.join(base, 'index.jsx'), path.join(base, 'index.ts'), path.join(base, 'index.tsx')]) {
     if (byPath.has(cand)) return byPath.get(cand);
   }
   return null;

@@ -1,0 +1,161 @@
+{
+  "fixtures": [
+    {
+      "blocked": 0,
+      "contained": false,
+      "file": "391-scoped-function-call.js",
+      "transitions": [
+        {
+          "mechanism": "call-arg",
+          "toScope": "function:forward"
+        },
+        {
+          "mechanism": "postMessage",
+          "toScope": "popup"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "file": "392-scoped-closure-capture.js",
+      "transitions": [
+        {
+          "mechanism": "closure-capture",
+          "toScope": "closure:<anonymous>"
+        },
+        {
+          "mechanism": "fetch",
+          "toScope": "network"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "file": "393-scoped-storage-roundtrip.js",
+      "transitions": [
+        {
+          "mechanism": "storage-write",
+          "toScope": "storage"
+        },
+        {
+          "mechanism": "storage-read",
+          "toScope": "function:<anonymous>"
+        },
+        {
+          "mechanism": "postMessage",
+          "toScope": "popup"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "file": "394-scoped-network-fetch.js",
+      "transitions": [
+        {
+          "mechanism": "fetch",
+          "toScope": "network"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "file": "395-scoped-window-parent.js",
+      "transitions": [
+        {
+          "mechanism": "postMessage",
+          "toScope": "window:parent"
+        }
+      ]
+    },
+    {
+      "blocked": 1,
+      "contained": false,
+      "file": "396-scoped-validated-boundary.js",
+      "transitions": [
+        {
+          "mechanism": "postMessage",
+          "toScope": "window:parent"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": true,
+      "file": "397-scoped-local-only.js",
+      "transitions": []
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "file": "398-scoped-iframe-frame.js",
+      "transitions": [
+        {
+          "mechanism": "postMessage",
+          "toScope": "iframe"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "file": "399-scoped-popup-opener.js",
+      "transitions": [
+        {
+          "mechanism": "postMessage",
+          "toScope": "popup"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "project": "400-scoped-module",
+      "transitions": [
+        {
+          "mechanism": "import-call",
+          "toScope": "module:code.js"
+        },
+        {
+          "mechanism": "postMessage",
+          "toScope": "popup"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "project": "401-scoped-worker",
+      "transitions": [
+        {
+          "mechanism": "worker-postMessage",
+          "toScope": "worker:worker.js"
+        },
+        {
+          "mechanism": "fetch",
+          "toScope": "network"
+        }
+      ]
+    },
+    {
+      "blocked": 0,
+      "contained": false,
+      "project": "402-scoped-service-worker",
+      "transitions": [
+        {
+          "mechanism": "service-worker-postMessage",
+          "toScope": "service-worker:sw.js"
+        },
+        {
+          "mechanism": "fetch",
+          "toScope": "network"
+        }
+      ]
+    }
+  ],
+  "notes": "Scoped-taint expectations (v14). Each entry names the scope transitions the scoped tracer must report for that fixture/project, plus whether the token is blocked at a boundary or contained (no cross-scope hop). Transitions are matched on (mechanism, toScope). The standard listener/sender/state ground truth for these fixtures lives in fixtures/manifest.json; this file holds only the scoped layer.",
+  "version": "14.0.0"
+}

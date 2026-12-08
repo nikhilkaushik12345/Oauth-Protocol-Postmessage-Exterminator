@@ -1,0 +1,510 @@
+{
+  "codeql": {
+    "command": "bash scripts/proof-run-codeql.sh (database from /tmp/proof-run-v14/bundles, both queries, CSV in docs/proof-run-v14-codeql/results.csv)",
+    "findingsTotal": 2,
+    "perTarget": {
+      "337-real-bundle-react": {
+        "missingOriginCheck": 0,
+        "postMessageStar": 0
+      },
+      "338-real-bundle-vue": {
+        "missingOriginCheck": 0,
+        "postMessageStar": 0
+      },
+      "339-real-bundle-sdk": {
+        "missingOriginCheck": 0,
+        "postMessageStar": 0
+      },
+      "react-popup-leak": {
+        "missingOriginCheck": 0,
+        "postMessageStar": 0
+      },
+      "sdk-worker-channel": {
+        "missingOriginCheck": 2,
+        "notes": "bundle.js:1:181 main-page listener; worker.js:4:35 worker listener",
+        "postMessageStar": 0
+      },
+      "vue-iframe-storage": {
+        "missingOriginCheck": 0,
+        "postMessageStar": 0
+      }
+    },
+    "queries": [
+      "javascript/ql/src/Security/CWE-020/MissingOriginCheck.ql",
+      "javascript/ql/src/Security/CWE-201/PostMessageStar.ql"
+    ],
+    "version": "2.27.6"
+  },
+  "domInvader": "NOT RUN \u2014 no headless mode. The platform canary tracer (CDP, on the demo flows) is the documented reference, as in v13. No DOM Invader result is claimed.",
+  "generatedAt": "2026-12-08T06:13:41.571Z",
+  "method": "each tool evaluated on the minified bundle; ground truth hand-labelled from readable source before any tool ran",
+  "platformSourceAfterJsxFix": {
+    "note": "After the v14 JSX/TSX collection fix (src/scan.js JS_EXTS + modules.js + project.js + scoped-taint.js), platform on the READABLE sources: 337 src L=1 S=1 leaks 0; react-popup-leak src L=1 S=2 leaks url-echo-send+wildcard-send. Before the fix both React sources scored 0 files / 0 listeners / 0 senders (the proof run exposed the gap; see PHASE_REPORT v14).",
+    "react337Source": {
+      "leaks": {},
+      "listeners": 1,
+      "senders": 1
+    },
+    "reactPopupLeakSource": {
+      "leaks": {
+        "url-echo-send": 1,
+        "wildcard-send": 1
+      },
+      "listeners": 1,
+      "senders": 2
+    }
+  },
+  "semgrep": {
+    "perTarget": {
+      "337-real-bundle-react": 0,
+      "338-real-bundle-vue": 0,
+      "339-real-bundle-sdk": 0,
+      "react-popup-leak": 2,
+      "sdk-worker-channel": 0,
+      "vue-iframe-storage": 1
+    },
+    "rules": "semgrep/rules/postmessage.yml (2 rules: postmessage-wildcard-target-origin, postmessage-missing-origin-check-before-innerhtml)",
+    "version": "1.188.0"
+  },
+  "targets": {
+    "337-real-bundle-react": {
+      "groundTruth": {
+        "dir": "337-real-bundle-react",
+        "kind": "existing bundle",
+        "leaks": [],
+        "listeners": 2,
+        "notes": "React Router callback app: exact-origin app listener (innerHTML sink, guarded) + addressed opener post of the code; PLUS the React scheduler MessageChannel listener/sender bundled into the artifact (port1.onmessage + port2.postMessage(null), no origin concept). No leak in app code; the platform reports 19 taint claims on the bundle, all framework-internal sinks (console/storage/dom-sink) \u2014 recorded as false positives vs app-code ground truth.",
+        "senders": 2
+      },
+      "platformBundle": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 19,
+        "leaks": {
+          "console": 13,
+          "dom-sink": 3,
+          "storage": 2,
+          "untrusted-origin-send": 1
+        },
+        "listeners": 2,
+        "senderOrigins": [
+          "UNKNOWN",
+          "STATIC"
+        ],
+        "senderWindows": [
+          "variable-popup-or-window",
+          "opener"
+        ],
+        "senders": 2,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED",
+          "EXACT_ORIGIN_VALIDATION"
+        ]
+      },
+      "platformSource": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 0,
+        "leaks": {},
+        "listeners": 0,
+        "senderOrigins": [],
+        "senderWindows": [],
+        "senders": 0,
+        "states": []
+      },
+      "semgrepBundle": {
+        "byFile": {},
+        "byRule": {},
+        "findings": 0,
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "byFile": {},
+        "byRule": {},
+        "findings": 0,
+        "version": "1.188.0"
+      }
+    },
+    "338-real-bundle-vue": {
+      "groundTruth": {
+        "dir": "338-real-bundle-vue",
+        "kind": "existing bundle",
+        "leaks": [],
+        "listeners": 1,
+        "notes": "Vue mounted listener: exact-origin (innerHTML sink, guarded), addressed parent post. No leak.",
+        "senders": 1
+      },
+      "platformBundle": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 0,
+        "leaks": {},
+        "listeners": 1,
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "parent"
+        ],
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION"
+        ]
+      },
+      "platformSource": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 0,
+        "leaks": {},
+        "listeners": 1,
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "parent"
+        ],
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION"
+        ]
+      },
+      "semgrepBundle": {
+        "byFile": {},
+        "byRule": {},
+        "findings": 0,
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "byFile": {},
+        "byRule": {},
+        "findings": 0,
+        "version": "1.188.0"
+      }
+    },
+    "339-real-bundle-sdk": {
+      "groundTruth": {
+        "dir": "339-real-bundle-sdk",
+        "kind": "existing bundle",
+        "leaks": [],
+        "listeners": 2,
+        "notes": "SDK bus: exact-origin window listener forwards into a bus; the bus subscriber is counted as a second listener (inherits the emitter validation), addressed opener post. No leak.",
+        "senders": 1
+      },
+      "platformBundle": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 0,
+        "leaks": {},
+        "listeners": 2,
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "opener"
+        ],
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION",
+          "EXACT_ORIGIN_VALIDATION"
+        ]
+      },
+      "platformSource": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 0,
+        "leaks": {},
+        "listeners": 2,
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "opener"
+        ],
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION",
+          "EXACT_ORIGIN_VALIDATION"
+        ]
+      },
+      "semgrepBundle": {
+        "byFile": {},
+        "byRule": {},
+        "findings": 0,
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "byFile": {},
+        "byRule": {},
+        "findings": 0,
+        "version": "1.188.0"
+      }
+    },
+    "react-popup-leak": {
+      "groundTruth": {
+        "dir": "react-popup-leak",
+        "kind": "new app",
+        "leaks": [
+          "unguarded-listener-receipt",
+          "url-echo-send",
+          "wildcard-send"
+        ],
+        "listeners": 1,
+        "notes": "React popup: unguarded listener echoes location.href to the opener wildcard; callback-param code forwarded wildcard.",
+        "senders": 2
+      },
+      "platformBundle": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 13,
+        "leaks": {
+          "console": 7,
+          "dom-sink": 4,
+          "url-echo-send": 1,
+          "wildcard-send": 1
+        },
+        "listeners": 2,
+        "senderOrigins": [
+          "UNKNOWN",
+          "WILDCARD",
+          "WILDCARD"
+        ],
+        "senderWindows": [
+          "variable-popup-or-window",
+          "opener",
+          "opener"
+        ],
+        "senders": 3,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED",
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ]
+      },
+      "platformSource": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 0,
+        "leaks": {},
+        "listeners": 0,
+        "senderOrigins": [],
+        "senderWindows": [],
+        "senders": 0,
+        "states": []
+      },
+      "semgrepBundle": {
+        "byFile": {
+          "bundle.js": 2
+        },
+        "byRule": {
+          "semgrep.rules.postmessage-wildcard-target-origin": 2
+        },
+        "findings": 2,
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "byFile": {
+          "main.jsx": 2
+        },
+        "byRule": {
+          "semgrep.rules.postmessage-wildcard-target-origin": 2
+        },
+        "findings": 2,
+        "version": "1.188.0"
+      }
+    },
+    "sdk-worker-channel": {
+      "groundTruth": {
+        "dir": "sdk-worker-channel",
+        "kind": "new app",
+        "leaks": [
+          "network-exfiltration",
+          "unguarded-listener-receipt"
+        ],
+        "listeners": 2,
+        "notes": "Plain SDK + Worker: main page receives the code unguarded and posts it to the worker; the worker fetches it to a third party.",
+        "senders": 1
+      },
+      "platformBundle": {
+        "crossWindowLeaks": 1,
+        "leakTotal": 4,
+        "leaks": {
+          "network-exfiltration": 1,
+          "unguarded-listener-receipt": 2,
+          "untrusted-origin-send": 1
+        },
+        "listeners": 2,
+        "senderOrigins": [
+          "UNKNOWN"
+        ],
+        "senderWindows": [
+          "variable-popup-or-window"
+        ],
+        "senders": 1,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED",
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ]
+      },
+      "platformSource": {
+        "crossWindowLeaks": 1,
+        "leakTotal": 4,
+        "leaks": {
+          "network-exfiltration": 1,
+          "unguarded-listener-receipt": 2,
+          "untrusted-origin-send": 1
+        },
+        "listeners": 2,
+        "senderOrigins": [
+          "UNKNOWN"
+        ],
+        "senderWindows": [
+          "variable-popup-or-window"
+        ],
+        "senders": 1,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED",
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ]
+      },
+      "semgrepBundle": {
+        "byFile": {},
+        "byRule": {},
+        "findings": 0,
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "byFile": {},
+        "byRule": {},
+        "findings": 0,
+        "version": "1.188.0"
+      }
+    },
+    "vue-iframe-storage": {
+      "groundTruth": {
+        "dir": "vue-iframe-storage",
+        "kind": "new app",
+        "leaks": [
+          "storage",
+          "wildcard-send"
+        ],
+        "listeners": 1,
+        "notes": "Vue iframe embed: code from the URL persisted to localStorage and forwarded to the parent wildcard; BroadcastChannel receiver with no origin check.",
+        "senders": 1
+      },
+      "platformBundle": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 6,
+        "leaks": {
+          "console": 2,
+          "dom-sink": 2,
+          "storage": 1,
+          "wildcard-send": 1
+        },
+        "listeners": 1,
+        "senderOrigins": [
+          "WILDCARD"
+        ],
+        "senderWindows": [
+          "parent"
+        ],
+        "senders": 1,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ]
+      },
+      "platformSource": {
+        "crossWindowLeaks": 0,
+        "leakTotal": 2,
+        "leaks": {
+          "storage": 1,
+          "wildcard-send": 1
+        },
+        "listeners": 1,
+        "senderOrigins": [
+          "WILDCARD"
+        ],
+        "senderWindows": [
+          "parent"
+        ],
+        "senders": 1,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ]
+      },
+      "semgrepBundle": {
+        "byFile": {
+          "bundle.js": 1
+        },
+        "byRule": {
+          "semgrep.rules.postmessage-wildcard-target-origin": 1
+        },
+        "findings": 1,
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "byFile": {
+          "main.js": 1
+        },
+        "byRule": {
+          "semgrep.rules.postmessage-wildcard-target-origin": 1
+        },
+        "findings": 1,
+        "version": "1.188.0"
+      }
+    }
+  },
+  "version": "14.0.0",
+  "webcrack": {
+    "method": "webcrack CLI on each staged bundle.js (+ worker.js for sdk-worker-channel); platform analyzeProject + scanDirectory re-run on the deobfuscated output",
+    "outcome": "measured detection gain 0 on all 6 targets \u2014 identical listeners/senders/leaks on every target; NOT integrated as a pre-stage; devDependency uninstalled after measurement",
+    "perTarget": {
+      "337-real-bundle-react": {
+        "delta": "none",
+        "leaks": {
+          "console": 13,
+          "dom-sink": 3,
+          "storage": 2,
+          "untrusted-origin-send": 1
+        },
+        "listeners": 2,
+        "senders": 2
+      },
+      "338-real-bundle-vue": {
+        "delta": "none",
+        "leaks": {},
+        "listeners": 1,
+        "senders": 1
+      },
+      "339-real-bundle-sdk": {
+        "delta": "none",
+        "leaks": {},
+        "listeners": 2,
+        "senders": 1
+      },
+      "react-popup-leak": {
+        "delta": "none",
+        "leaks": {
+          "console": 7,
+          "dom-sink": 4,
+          "url-echo-send": 1,
+          "wildcard-send": 1
+        },
+        "listeners": 2,
+        "senders": 3
+      },
+      "sdk-worker-channel": {
+        "delta": "none (after re-running with worker.js included; first attempt omitted worker.js and lost the network-exfiltration finding \u2014 an artifact of the invocation, not of webcrack)",
+        "leaks": {
+          "network-exfiltration": 1,
+          "unguarded-listener-receipt": 2,
+          "untrusted-origin-send": 1
+        },
+        "listeners": 2,
+        "senders": 1
+      },
+      "vue-iframe-storage": {
+        "delta": "none",
+        "leaks": {
+          "console": 2,
+          "dom-sink": 2,
+          "storage": 1,
+          "wildcard-send": 1
+        },
+        "listeners": 1,
+        "senders": 1
+      }
+    },
+    "version": "2.16.0"
+  }
+}

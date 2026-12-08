@@ -78,7 +78,7 @@ test('v12 generator: committed generated/ matches a fresh generation exactly', (
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
   const genEntries = manifest.fixtures.filter((fx) => (fx.file || '').startsWith('generated/'));
   assert.equal(genEntries.length, 1088, `manifest must hold 1088 generated entries, got ${genEntries.length}`);
-  assert.equal(manifest.fixtures.length, 1477, `manifest total must be 1477, got ${manifest.fixtures.length}`); // v13: 1463 + 14 pinning fixtures (377-390)
+  assert.equal(manifest.fixtures.length, 1489, `manifest total must be 1489, got ${manifest.fixtures.length}`); // v13: 1463 + 14 pinning fixtures (377-390); v14: + 12 scoped-taint fixtures (391-402)
   for (const fx of genEntries) assert.ok(fs.existsSync(FX(fx.file)), `${fx.file} exists`);
 });
 

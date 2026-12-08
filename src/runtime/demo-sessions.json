@@ -1,0 +1,444 @@
+{
+  "generatedAt": "2026-12-08T06:03:43.601Z",
+  "generator": "scripts/record-demo-sessions.js (v14)",
+  "provider": "cdp",
+  "flows": {
+    "taint-leak": {
+      "flow": "taint-leak",
+      "provider": "cdp",
+      "baseUrl": "http://127.0.0.1:46433",
+      "sessionObserved": true,
+      "expected": {
+        "sends": 2,
+        "invokes": 2,
+        "listenersRegistered": 1,
+        "networkPosts": 0,
+        "staticLeaks": 4,
+        "runtimeLeaks": 5
+      },
+      "summary": {
+        "sends": 2,
+        "invokes": 2,
+        "listenersRegistered": 1,
+        "wildcardSends": 2,
+        "popups": 0,
+        "frames": 1,
+        "navigations": 2,
+        "networkPosts": 0,
+        "canary": {
+          "observed": false,
+          "events": 0,
+          "sinkKinds": [],
+          "sinks": [],
+          "sends": [],
+          "receipts": [],
+          "windows": [],
+          "firstHitMs": null,
+          "lastHitMs": null
+        },
+        "taint": {
+          "labels": [
+            "id_token",
+            "nonce"
+          ],
+          "events": 5,
+          "sinks": 1,
+          "taintedSends": 2,
+          "taintedInvokes": 2
+        },
+        "originChecks": {
+          "passed": 0,
+          "failed": 0,
+          "unvalidated": 2,
+          "unknown": 0
+        },
+        "durationMs": 2213
+      },
+      "timeline": [
+        {
+          "seq": 1,
+          "tMs": 822,
+          "kind": "navigation",
+          "at": 1796709830008,
+          "url": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "frameName": null
+        },
+        {
+          "seq": 2,
+          "tMs": 1136,
+          "kind": "register",
+          "url": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "at": 1796709830322,
+          "frameUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "pageUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "taint": []
+        },
+        {
+          "seq": 3,
+          "tMs": 1193,
+          "kind": "frame",
+          "at": 1796709830379,
+          "url": "http://127.0.0.1:46433/taint/leak/widget.html",
+          "name": "gis",
+          "parentUrl": "http://127.0.0.1:46433/taint/leak/parent.html"
+        },
+        {
+          "seq": 4,
+          "tMs": 1193,
+          "kind": "navigation",
+          "at": 1796709830379,
+          "url": "http://127.0.0.1:46433/taint/leak/widget.html",
+          "frameName": "gis"
+        },
+        {
+          "seq": 5,
+          "tMs": 2207,
+          "kind": "send",
+          "targetOrigin": "*",
+          "data": {
+            "type": "object",
+            "keys": [
+              "type",
+              "id_token",
+              "nonce"
+            ],
+            "keyTypes": {
+              "type": "string",
+              "id_token": "string",
+              "nonce": "string"
+            }
+          },
+          "taint": [
+            "id_token",
+            "nonce"
+          ],
+          "url": "http://127.0.0.1:46433/taint/leak/widget.html",
+          "at": 1796709831393,
+          "frameUrl": "http://127.0.0.1:46433/taint/leak/widget.html",
+          "pageUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "targetOriginWildcard": true
+        },
+        {
+          "seq": 6,
+          "tMs": 2209,
+          "kind": "invoke",
+          "origin": "http://127.0.0.1:46433",
+          "data": {
+            "type": "object",
+            "keys": [
+              "type",
+              "id_token",
+              "nonce"
+            ],
+            "keyTypes": {
+              "type": "string",
+              "id_token": "string",
+              "nonce": "string"
+            }
+          },
+          "taint": [
+            "id_token",
+            "nonce"
+          ],
+          "url": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "at": 1796709831395,
+          "frameUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "pageUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "validation": "unvalidated",
+          "validationReason": "listener never reads event.origin"
+        },
+        {
+          "seq": 7,
+          "tMs": 2209,
+          "kind": "taint-sink",
+          "sinkKind": "localStorage",
+          "taint": [
+            "id_token"
+          ],
+          "url": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "at": 1796709831395,
+          "key": "demo-token",
+          "frameUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "pageUrl": "http://127.0.0.1:46433/taint/leak/parent.html"
+        },
+        {
+          "seq": 8,
+          "tMs": 2213,
+          "kind": "send",
+          "targetOrigin": "*",
+          "data": {
+            "type": "object",
+            "keys": [
+              "type",
+              "id_token"
+            ],
+            "keyTypes": {
+              "type": "string",
+              "id_token": "string"
+            }
+          },
+          "taint": [
+            "id_token"
+          ],
+          "url": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "at": 1796709831399,
+          "frameUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "pageUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "targetOriginWildcard": true
+        },
+        {
+          "seq": 9,
+          "tMs": 2213,
+          "kind": "invoke",
+          "origin": "http://127.0.0.1:46433",
+          "data": {
+            "type": "object",
+            "keys": [
+              "type",
+              "id_token"
+            ],
+            "keyTypes": {
+              "type": "string",
+              "id_token": "string"
+            }
+          },
+          "taint": [
+            "id_token"
+          ],
+          "url": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "at": 1796709831399,
+          "frameUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "pageUrl": "http://127.0.0.1:46433/taint/leak/parent.html",
+          "validation": "unvalidated",
+          "validationReason": "listener never reads event.origin"
+        }
+      ]
+    },
+    "popup": {
+      "flow": "popup",
+      "provider": "cdp",
+      "baseUrl": "http://127.0.0.1:37283",
+      "sessionObserved": true,
+      "expected": {
+        "sends": 2,
+        "invokes": 2,
+        "listenersRegistered": 2,
+        "popups": 1,
+        "networkPosts": 1
+      },
+      "summary": {
+        "sends": 2,
+        "invokes": 2,
+        "listenersRegistered": 2,
+        "wildcardSends": 0,
+        "popups": 1,
+        "frames": 0,
+        "navigations": 2,
+        "networkPosts": 1,
+        "canary": {
+          "observed": false,
+          "events": 0,
+          "sinkKinds": [],
+          "sinks": [],
+          "sends": [],
+          "receipts": [],
+          "windows": [],
+          "firstHitMs": null,
+          "lastHitMs": null
+        },
+        "taint": {
+          "labels": [
+            "code",
+            "state"
+          ],
+          "events": 3,
+          "sinks": 1,
+          "taintedSends": 1,
+          "taintedInvokes": 1
+        },
+        "originChecks": {
+          "passed": 2,
+          "failed": 0,
+          "unvalidated": 0,
+          "unknown": 0
+        },
+        "durationMs": 2006
+      },
+      "timeline": [
+        {
+          "seq": 1,
+          "tMs": 407,
+          "kind": "navigation",
+          "at": 1796709834317,
+          "url": "http://127.0.0.1:37283/popup/parent.html",
+          "frameName": null
+        },
+        {
+          "seq": 2,
+          "tMs": 678,
+          "kind": "register",
+          "url": "http://127.0.0.1:37283/popup/parent.html",
+          "at": 1796709834588,
+          "frameUrl": "http://127.0.0.1:37283/popup/parent.html",
+          "pageUrl": "http://127.0.0.1:37283/popup/parent.html",
+          "taint": []
+        },
+        {
+          "seq": 3,
+          "tMs": 903,
+          "kind": "popup",
+          "at": 1796709834813,
+          "url": "http://127.0.0.1:37283/popup/popup.html",
+          "openerUrl": "http://127.0.0.1:37283/popup/parent.html"
+        },
+        {
+          "seq": 4,
+          "tMs": 975,
+          "kind": "navigation",
+          "at": 1796709834885,
+          "url": "http://127.0.0.1:37283/popup/popup.html",
+          "frameName": null
+        },
+        {
+          "seq": 5,
+          "tMs": 1976,
+          "kind": "register",
+          "url": "http://127.0.0.1:37283/popup/popup.html",
+          "at": 1796709835886,
+          "frameUrl": "http://127.0.0.1:37283/popup/popup.html",
+          "pageUrl": "http://127.0.0.1:37283/popup/popup.html",
+          "taint": []
+        },
+        {
+          "seq": 6,
+          "tMs": 1977,
+          "kind": "send",
+          "targetOrigin": "http://127.0.0.1:37283",
+          "data": {
+            "type": "object",
+            "keys": [
+              "type",
+              "code",
+              "state"
+            ],
+            "keyTypes": {
+              "type": "string",
+              "code": "string",
+              "state": "string"
+            }
+          },
+          "taint": [
+            "code",
+            "state"
+          ],
+          "url": "http://127.0.0.1:37283/popup/popup.html",
+          "at": 1796709835887,
+          "frameUrl": "http://127.0.0.1:37283/popup/popup.html",
+          "pageUrl": "http://127.0.0.1:37283/popup/parent.html",
+          "targetOriginWildcard": false
+        },
+        {
+          "seq": 7,
+          "tMs": 1977,
+          "kind": "invoke",
+          "origin": "http://127.0.0.1:37283",
+          "data": {
+            "type": "object",
+            "keys": [
+              "type",
+              "code",
+              "state"
+            ],
+            "keyTypes": {
+              "type": "string",
+              "code": "string",
+              "state": "string"
+            }
+          },
+          "taint": [
+            "code",
+            "state"
+          ],
+          "url": "http://127.0.0.1:37283/popup/parent.html",
+          "at": 1796709835887,
+          "frameUrl": "http://127.0.0.1:37283/popup/parent.html",
+          "pageUrl": "http://127.0.0.1:37283/popup/parent.html",
+          "validation": "passed",
+          "validationReason": "origin http://127.0.0.1:37283 is in the validated set (http://127.0.0.1:37283)"
+        },
+        {
+          "seq": 8,
+          "tMs": 1980,
+          "kind": "taint-sink",
+          "sinkKind": "fetch",
+          "taint": [
+            "code"
+          ],
+          "url": "http://127.0.0.1:37283/popup/parent.html",
+          "at": 1796709835890,
+          "thirdParty": false,
+          "fetchUrl": "/token",
+          "frameUrl": "http://127.0.0.1:37283/popup/parent.html",
+          "pageUrl": "http://127.0.0.1:37283/popup/parent.html"
+        },
+        {
+          "seq": 9,
+          "tMs": 1988,
+          "kind": "network-post",
+          "at": 1796709835898,
+          "url": "http://127.0.0.1:37283/token",
+          "method": "POST",
+          "status": 200,
+          "setCookie": null
+        },
+        {
+          "seq": 10,
+          "tMs": 2003,
+          "kind": "send",
+          "targetOrigin": "http://127.0.0.1:37283",
+          "data": {
+            "type": "object",
+            "keys": [
+              "type",
+              "status"
+            ],
+            "keyTypes": {
+              "type": "string",
+              "status": "string"
+            }
+          },
+          "taint": [],
+          "url": "http://127.0.0.1:37283/popup/parent.html",
+          "at": 1796709835913,
+          "frameUrl": "http://127.0.0.1:37283/popup/parent.html",
+          "pageUrl": "http://127.0.0.1:37283/popup/popup.html",
+          "targetOriginWildcard": false
+        },
+        {
+          "seq": 11,
+          "tMs": 2006,
+          "kind": "invoke",
+          "origin": "http://127.0.0.1:37283",
+          "data": {
+            "type": "object",
+            "keys": [
+              "type",
+              "status"
+            ],
+            "keyTypes": {
+              "type": "string",
+              "status": "string"
+            }
+          },
+          "taint": [],
+          "url": "http://127.0.0.1:37283/popup/popup.html",
+          "at": 1796709835916,
+          "frameUrl": "http://127.0.0.1:37283/popup/popup.html",
+          "pageUrl": "http://127.0.0.1:37283/popup/popup.html",
+          "validation": "passed",
+          "validationReason": "origin http://127.0.0.1:37283 is in the validated set (http://127.0.0.1:37283)"
+        }
+      ]
+    }
+  }
+}

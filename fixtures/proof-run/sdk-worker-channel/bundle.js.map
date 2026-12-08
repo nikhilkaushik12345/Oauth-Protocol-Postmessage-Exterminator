@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": ["src/index.js"],
+  "mappings": "qGAAA,IAAAA,EAAAC,EAAA,KAQA,IAAMC,EAAS,IAAI,OAAO,aAAa,EAEvC,OAAO,iBAAiB,UAAYC,GAAU,CAC5C,IAAMC,EAAOD,EAAM,KAAK,KACxBD,EAAO,YAAY,CAAE,KAAME,CAAK,CAAC,CACnC,CAAC",
+  "names": ["require_index", "__commonJSMin", "worker", "event", "code"]
+}

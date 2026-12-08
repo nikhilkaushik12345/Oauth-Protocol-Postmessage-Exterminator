@@ -1,0 +1,137 @@
+# Proof run v14 — held-out real bundles, head-to-head
+
+Date: 2026-12-08. Platform v14.0.0. Machine numbers in
+`proof-run-v14.json` (this file is the human-readable summary; the JSON is
+the record). No home advantage: every tool was evaluated on the **minified
+bundle** (the shipped artifact), never on the readable source. Ground truth
+(`fixtures/proof-run/ground-truth.json`) was hand-labelled from the readable
+sources **before any tool ran** on the bundles.
+
+## Targets (6)
+
+| Target | What it is | Truth L / S | True leaks |
+|---|---|---|---|
+| 337-real-bundle-react | React Router callback app (existing bundle) | 2 / 2 (app + React scheduler MessageChannel) | none (guarded) |
+| 338-real-bundle-vue | Vue mounted listener (existing bundle) | 1 / 1 | none (guarded) |
+| 339-real-bundle-sdk | SDK bus forwarder (existing bundle) | 2 / 1 (window listener + bus subscriber) | none (guarded) |
+| react-popup-leak | NEW React popup: unguarded listener echoes `location.href` wildcard; code forwarded wildcard | 1 / 2 (+ scheduler: bundle 2 / 3) | url-echo-send, wildcard-send, unguarded-listener-receipt |
+| vue-iframe-storage | NEW Vue iframe embed: code to localStorage + parent wildcard; BroadcastChannel receiver, no origin check | 1 / 1 | storage, wildcard-send |
+| sdk-worker-channel | NEW plain SDK + Worker: code received unguarded, posted to a Worker, fetched to a third party | 2 / 1 | network-exfiltration, unguarded-listener-receipt |
+
+The three new apps were built locally with esbuild (same settings as
+`scripts/build-real-bundles.js`; builder `scripts/build-proof-run.js`).
+Sources use only React/Vue (MIT, already devDependencies) and synthetic
+OAuth code — no real IdP, no real tokens, no live calls.
+
+## Tool versions
+
+- Platform: v14.0.0 (this tree).
+- Semgrep 1.188.0, repo rules `semgrep/rules/postmessage.yml` (2 rules:
+  `postmessage-wildcard-target-origin`,
+  `postmessage-missing-origin-check-before-innerhtml`).
+- CodeQL 2.27.6, queries `MissingOriginCheck` (CWE-020) +
+  `PostMessageStar` (CWE-201); database built from the 6 staged bundle
+  dirs only (`bash scripts/proof-run-codeql.sh`, CSV in
+  `proof-run-v14-codeql/results.csv`).
+- webcrack 2.16.0 (installed, measured, then uninstalled — see below).
+- DOM Invader: **not run** — no headless mode. The platform's canary
+  tracer (CDP, on the demo flows) is the documented reference, as in v13.
+  No DOM Invader result is claimed.
+
+## Results per target (on the bundle)
+
+| Target | Platform L/S | Platform true leaks found | Platform extra (FP) leaks | Semgrep findings | CodeQL findings |
+|---|---|---|---|---|---|
+| 337 | 2 / 2 | — (none to find) | 19 (console 13, dom-sink 3, storage 2, untrusted-origin-send 1) | 0 | 0 |
+| 338 | 1 / 1 | — | 0 | 0 | 0 |
+| 339 | 2 / 1 | — | 0 | 0 | 0 |
+| react-popup-leak | 2 / 3 | url-echo-send 1, wildcard-send 1 | 11 (console 7, dom-sink 4) | 2 (wildcard) | 0 |
+| vue-iframe-storage | 1 / 1 | storage 1, wildcard-send 1 | 4 (console 2, dom-sink 2) | 1 (wildcard) | 0 |
+| sdk-worker-channel | 2 / 1 | network-exfiltration 1, unguarded-receipt 2, untrusted-origin-send 1 | 0 | 0 | 2 (MissingOriginCheck: main listener + worker listener) |
+
+## Wins and losses, honestly
+
+**Platform WINS**
+- Found the true leaks on all 3 leaky targets (2/2 leak kinds on
+  react-popup-leak, 2/2 on vue-iframe-storage, 2/2 on
+  sdk-worker-channel), including the worker network exfiltration that
+  neither Semgrep nor CodeQL's two queries model at all.
+- Listener/sender detection correct on all 6 bundles, including the
+  React scheduler MessageChannel pair and the SDK bus subscriber that
+  the other tools do not count.
+- On the readable sources (after the JSX fix below) the platform is
+  exact on every target: 337 src L=1 S=1, 0 leaks; react-popup-leak src
+  L=1 S=2, url-echo-send + wildcard-send.
+
+**Platform LOSES**
+- **Framework-internal noise.** On real bundles the taint engine flags
+  sinks inside bundled library code as leaks: 19 extra claims on 337
+  (console/storage/dom-sink from React/React-Router internals), 11 on
+  react-popup-leak, 4 on vue-iframe-storage. Against app-code ground
+  truth these are false positives. The platform does not currently
+  distinguish app code from bundled library code. Semgrep and CodeQL
+  reported 0 false positives on these targets — but at the cost of the
+  misses below.
+- **JSX/TSX sources were invisible (fixed in v14).** The proof run
+  exposed that `scanDirectory` only collected `.js/.mjs/.cjs`, so both
+  React sources scored 0 files / 0 listeners / 0 senders while Semgrep
+  found the 2 wildcard sends in the react-popup-leak source. The Babel
+  parser already enabled the jsx + typescript plugins; only file
+  collection excluded the extensions. Fixed in v14 (`src/scan.js`
+  `JS_EXTS`, `src/modules.js`, `src/project.js`,
+  `src/scoped-taint.js`), pinned by 3 tests in `tests/v14.test.js`
+  (18/18 green). This is a v14 fix the proof run earned, not a
+  pre-existing claim.
+
+**Semgrep WINS / LOSES**
+- Win: found both wildcard sends on react-popup-leak and the wildcard
+  send on vue-iframe-storage, on bundle and source alike; 0 false
+  positives.
+- Loss: 0 findings on sdk-worker-channel — its rules model window
+  `postMessage` only, so the worker exfiltration and the unguarded
+  worker listener are invisible to it. Its
+  `missing-origin-check-before-innerhtml` rule also misses the
+  BroadcastChannel receiver in vue-iframe-storage (channel.onmessage,
+  not a window handler).
+
+**CodeQL WINS / LOSES**
+- Win: flagged both unguarded listeners on sdk-worker-channel
+  (bundle.js:1:181, worker.js:4:35) — the only tool besides the platform
+  to flag any listener there; 0 false positives.
+- Loss: 0 findings on both framework bundles (react-popup-leak,
+  vue-iframe-storage). Its models do not resolve the handlers/sends
+  inside minified React/Vue output — the same failure mode as v13's
+  337 miss. It finds nothing the platform misses, and misses 2 of the
+  3 leaky targets outright.
+
+## webcrack integration (survey candidate #4)
+
+webcrack 2.16.0 installed and ran on all 6 bundles. Measured detection
+gain: **0 on every target** — listeners, senders, and leak counts on the
+deobfuscated output are identical to the raw bundle on all 6 targets
+(sdk-worker-channel needed its worker.js deobfuscated too; the first
+attempt omitted it and lost the network-exfiltration finding — an
+artifact of the invocation, corrected and re-measured identical).
+The bundles are minified, not obfuscated, so this does not generalise to
+obfuscated targets. Verdict: **not integrated as a pre-stage**; the
+devDependency was uninstalled after measurement. Re-measure on an
+obfuscated target in v15 if one is available.
+
+Other survey candidates: FrogPost is extension-bound with no CLI
+(oracle only, not runnable headless here); fransr/postMessage-tracker is
+a design reference (licence unverified); PMHook has no repo. None
+qualified for integration; see `docs/research/tool-survey.md`.
+
+## Bottom line
+
+On held-out real bundles the platform finds leaks the other tools miss
+(worker exfiltration, framework-bundle wildcard sends) and counts
+listeners/senders the others do not model — but it pays for that reach
+with framework-internal false-positive leak claims (19 / 11 / 4 on the
+three framework bundles) that Semgrep and CodeQL do not produce. The
+honest ranking on this corpus: platform best recall, worst precision on
+real bundles; Semgrep best precision on wildcard sends, blind to workers
+and channels; CodeQL best precision on plain-JS listeners, blind inside
+minified framework bundles. The v15 work this implies: separate app code
+from bundled library code in taint reporting (the biggest precision win
+available), and keep the JSX/TSX fix that the proof run forced.
