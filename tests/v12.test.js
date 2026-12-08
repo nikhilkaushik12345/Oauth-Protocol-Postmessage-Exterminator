@@ -383,10 +383,16 @@ const provisioned = embRank.weightsPresent(embRank.defaultModelDir()) &&
 test('v12 embedding opt-in: reproduces the v11 numbers when provisioned', { skip: !provisioned }, async () => {
   const r = await embRank.evaluateEmbeddingRanker({ generated: false });
   assert.equal(r.available, true, 'provisioned weights must load');
-  assert.equal(r.entries, 233, 'hand-written entry set is 233 (232 in v11 + fixture 376)');
-  assert.equal(r.looCorrect, '199/233', 'LOO correct count reproduces v11 (199)');
-  assert.equal(r.heldOutCorrect, '42/47', 'held-out correct count reproduces v11 (42/47)');
-  assert.ok(Math.abs(r.cvMean - 0.863) < 0.005, `CV mean ${r.cvMean} must match the v12 hand-written run 0.863 (v11: 0.867, delta is fixture 376)`);
+  // v13 update (disclosed, same pattern as v8-v12): the hand-written set
+  // grew 233 -> 247 with the 14 pinning fixtures (377-390), so the
+  // embedding numbers were RE-MEASURED, not assumed. LOO 0.854 (199/233)
+  // -> 0.858 (212/247), held-out 0.894 (42/47) -> 0.880 (44/50), CV
+  // 0.863 unchanged. The 14 new fixtures are polarity/switch shapes;
+  // the embedding ranker barely moves on them, as expected.
+  assert.equal(r.entries, 247, 'hand-written entry set is 247 (233 in v12 + 14 v13 fixtures)');
+  assert.equal(r.looCorrect, '212/247', 'LOO correct count re-measured for v13 (212)');
+  assert.equal(r.heldOutCorrect, '44/50', 'held-out correct count re-measured for v13 (44/50)');
+  assert.ok(Math.abs(r.cvMean - 0.863) < 0.005, `CV mean ${r.cvMean} must match the v13 hand-written run 0.863`);
 });
 
 // ---- 7. Feedback bulk loader ----
@@ -456,9 +462,12 @@ test('v12 rank:report: committed report.json pins the v12 numbers — updated by
   assert.equal(report.errorFamilies.totalErrors, 1);
   assert.deepEqual(Object.keys(report.errorFamilies.byFamily).sort(), ['switch']);
   // Embedding opt-in numbers, as committed by npm run rank:embedding.
+  // v13 re-measured (disclosed): hand-written LOO 199/233 -> 212/247,
+  // held-out 42/47 -> 44/50; full corpus LOO 1155/1321 -> 1168/1335,
+  // held-out 245/265 -> 247/267. CVs unchanged (0.863 / 0.912).
   const optIn = report.largerModelDecision.embeddingOptIn;
-  assert.equal(optIn.handwritten.looCorrect, '199/233');
-  assert.equal(optIn.handwritten.heldOutCorrect, '42/47');
-  assert.equal(optIn.fullCorpus.looCorrect, '1155/1321');
-  assert.equal(optIn.fullCorpus.heldOutCorrect, '245/265');
+  assert.equal(optIn.handwritten.looCorrect, '212/247');
+  assert.equal(optIn.handwritten.heldOutCorrect, '44/50');
+  assert.equal(optIn.fullCorpus.looCorrect, '1168/1335');
+  assert.equal(optIn.fullCorpus.heldOutCorrect, '247/267');
 });

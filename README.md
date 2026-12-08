@@ -1,32 +1,34 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v12.0.0** — scale, done honestly: a parameterised fixture generator
-grows the corpus 375 → 1463 (1088 generated variants, ground truth from
-construction parameters, generator itself tested); a cross-run disk
-cache (content-hash + analyser fingerprint) and worker_threads
-parallelism (identity-proven, but measured NOT faster on this 1.5-CPU
-VM — 4979 ms vs 2757 ms scan cold — so no speedup is claimed);
-whole-app scale fixes with a 600-file synthetic app (3.82 ms/file
-cold) and a perf-budget test (cold mean 2.29 ms/file vs the 5.06
-budget); the v11 error families attacked deterministically — finer
-validation kinds (event.origin vs location.origin is now EXACT) and
-the origin-read fact on bus listeners (inheritedValidations) shrink
-ranker errors 14 in 4 families → 5 in 2; the embedding question
-answered as an opt-in, not a vendoring — `bash
-scripts/provision-embedding.sh` provisions the public MiniLM weights
-once, `npm run rank:embedding` reproduces v11 (LOO 0.854 / held-out
-0.894 / CV 0.863 hand-written; full corpus 0.874 / 0.925 / 0.911) and
-the default ranker is unchanged without them; the feedback loop takes
-bulk decisions with provenance (6 real entries, delta +0.002). The
-verdict stays HYPOTHESIS_ONLY throughout.
+**v13.0.0** — guard polarity, done honestly: the validation-to-operation
+linker is now polarity-aware (a sink inside `if (origin !== X)` or after
+`if (origin === X) return;` is unguarded, not guarded — the pre-v13
+linker had both backwards), switch-case validations link with
+fall-through tracking, `&&` and ternary guards link, and position
+comparisons are column-aware so minified one-line code links; cross-file
+bus subscribers' operations now link to the emitter's validation; 14
+pinning fixtures (377–390) and a reclassification of 170 (its
+`:443` return-guard can never pass); the raw lexical ranker gains 14
+validation-construct features (includes/startsWith/indexOf/.test/new
+URL/helper-call) that lift it 0.549 → 0.963 on the seeded splits —
+measured, not assumed, and the MLP still trails it, so it stays
+unadopted; Semgrep (426 findings) and CodeQL (775 findings, first-ever
+PostMessageStar hits on 340/342) re-run on the 1477 corpus with full
+divergence accounting — **platform-miss 0 on both tools** — and the
+DOM Invader / FrogPost / FancyTracker / Posta / PMHook comparison is
+documented-only, honestly labelled. The ranker is down to 1 error (94,
+analyser-correct, reported not tuned away); the 5 gap fixtures stay
+UNKNOWN.
 Synthetic fixtures + localhost runtime only. No live Gmail login, no real OAuth consent,
 no real codes/tokens/cookies, no unauthorized live-site testing.
 Secrets are redacted by default (keys / types / hashes only).
 Non-localhost URLs are refused unless explicitly allowlisted.
 
-Verified 2026-12-08: `npm test` 265/265, benchmark 1463/1463 fixtures,
-listener/sender precision/recall 1.000, origin accuracy 1.000,
-resolution 0.996. See `PHASE_REPORT.md` for the v12 section.
+Verified 2026-12-08: `npm test` 278/278, benchmark 1477/1477 fixtures,
+listener/sender precision/recall 1.000 (tp=1412/748), origin accuracy
+1.000, resolution 0.996, NO_REGRESSION; `npm run rank` held-out 1.000
+(283/283), CV 0.999; `rank:report` main NB seeded 0.999, raw NB 0.963,
+1 error (94). See `PHASE_REPORT.md` for the v13 section.
 
 ## v12.0.0 — fixture generator (375 → 1463), disk cache, parallel workers, embedding opt-in, feedback bulk loader
 
