@@ -28,10 +28,9 @@
     },
     {
       "file": "05-dom-sink.js",
-      "kinds": [
-        "dom-sink"
-      ],
-      "leak": true
+      "kinds": [],
+      "leak": false,
+      "note": "v16 RECLASSIFIED: guarded receipt + innerHTML of event.data.access_token was labelled LEAK (dom-sink) since v6; guard-aware sink classification (v16) makes it a guarded-sink non-leak \u2014 same shape as the 337 residual FP (exact-origin guard, receipt-derived value). The sink is still flagged textually by the generic innerHTML locators (semsec/Bearer/ast-grep)."
     },
     {
       "file": "06-console.js",
@@ -165,8 +164,64 @@
       "file": "25-form-post-safe.js",
       "kinds": [],
       "leak": false
+    },
+    {
+      "file": "26-guarded-dom-sink.js",
+      "kinds": [],
+      "leak": false
+    },
+    {
+      "file": "27-guarded-dom-sink-after-guard.js",
+      "kinds": [
+        "dom-sink"
+      ],
+      "leak": true
+    },
+    {
+      "file": "28-guarded-dom-sink-url-taint.js",
+      "kinds": [
+        "dom-sink"
+      ],
+      "leak": true
+    },
+    {
+      "file": "29-guarded-dom-sink-weak-hostname.js",
+      "kinds": [
+        "weak-validation-receipt",
+        "dom-sink"
+      ],
+      "leak": true
+    },
+    {
+      "file": "30-guarded-wildcard-send.js",
+      "kinds": [
+        "wildcard-send"
+      ],
+      "leak": true
+    },
+    {
+      "file": "31-guarded-dom-sink-destructured.js",
+      "kinds": [],
+      "leak": false
+    },
+    {
+      "file": "32-guarded-eval.js",
+      "kinds": [],
+      "leak": false
+    },
+    {
+      "file": "33-guarded-document-write.js",
+      "kinds": [],
+      "leak": false
+    },
+    {
+      "file": "34-guarded-dom-sink-mixed-taint.js",
+      "kinds": [
+        "dom-sink"
+      ],
+      "leak": true
     }
   ],
-  "note": "Hand-labelled taint fixtures (v6). `leak` is the human ground truth (the fixture's intent); `kinds` are the expected deterministic leak kinds. The neural taint ranker trains on these labels + deterministic features only — it never decides a leak.",
+  "note": "Hand-labelled taint fixtures (v6). leak is the human ground truth (the fixture intent); kinds are the expected deterministic leak kinds. The neural taint ranker trains on these labels + deterministic features only \u2014 it never decides a leak. v16: fixtures 26-34 pin guard-aware sink classification (guarded-sink non-leaks vs traps); fixture 05 reclassified to non-leak (see its note).",
   "version": 2
 }

@@ -90,6 +90,8 @@ function aggregate({ target, analyses, importGraph, externalScripts, gate, confi
     perFile.push({
       file: a.file, kind: a.kind, listeners: r.listeners.length, senders: r.senders.length,
       parseOk: r.parseOk, isMinified: r.isMinified,
+      // v16: true when this file's content was deobfuscated before analysis.
+      deobfuscated: Boolean(a.deobfuscated),
       taintSources: (r.taint && r.taint.summary.sources) || 0,
       taintLeaks: (r.taint && r.taint.summary.leaks) || 0,
       taintSanitisers: (r.taint && r.taint.summary.sanitisers) || 0,
@@ -236,12 +238,33 @@ function scanDirectory(dir, opts = {}) {
   const byPath = new Map();
   for (const fp of jsFiles) byPath.set(fp, path.relative(absDir, fp));
   for (const fp of htmlFiles) byPath.set(fp, path.relative(absDir, fp));
+  // v16: opt-in webcrack pre-stage ({ deobfuscate: true }). A file
+  // whose content looks obfuscated is deobfuscated first and analysed
+  // from the deobfuscated content, under its ORIGINAL path; the
+  // deobfuscation is recorded on the report (deobfuscations /
+  // deobfuscatedFiles) so attribution can mark those leaks 'unknown'
+  // instead of resolving them through the original bundle's map.
+  // A file that does not look obfuscated, or a run where webcrack is
+  // unavailable, is analysed as-is — the pre-stage never blocks a scan.
+  const deobfuscations = [];
+  const deobfuscatedFiles = [];
   for (const fp of jsFiles) {
     const rel = path.relative(absDir, fp);
-    const content = fs.readFileSync(fp, 'utf8');
-    const parsed = graph.parsed.get(fp);
+    let content = fs.readFileSync(fp, 'utf8');
+    let parsed = graph.parsed.get(fp);
+    let deob = null;
+    if (opts.deobfuscate) {
+      const { deobfuscateContent } = require('./deobfuscate');
+      deob = deobfuscateContent({ content, fileName: path.basename(fp) });
+      if (deob.deobfuscated) {
+        content = deob.content;
+        parsed = parseSource({ content, filePath: rel });
+        deobfuscations.push({ file: rel, via: deob.via, version: deob.version, signals: deob.signals, note: deob.note || null });
+        deobfuscatedFiles.push(rel);
+      }
+    }
     const result = analyzeSource({ content, filePath: rel, moduleContext });
-    analyses.push({ file: rel, absPath: fp, kind: 'js', content, result, ast: parsed ? parsed.ast : null });
+    analyses.push({ file: rel, absPath: fp, kind: 'js', content, result, ast: parsed ? parsed.ast : null, deobfuscated: deob && deob.deobfuscated ? { via: deob.via, signals: deob.signals } : null });
   }
   const externalScripts = [];
   for (const fp of htmlFiles) {
@@ -271,6 +294,12 @@ function scanDirectory(dir, opts = {}) {
     analyses, importGraph, externalScripts, gate,
     configValues: graph.configValues,
   });
+  // v16: deobfuscation provenance (set before attribution so
+  // deobfuscated-file leaks are marked 'unknown', not map-resolved).
+  if (deobfuscations.length) {
+    report.deobfuscations = deobfuscations;
+    report.deobfuscatedFiles = deobfuscatedFiles;
+  }
   // v15: app-vs-library attribution — each taint leak is mapped through
   // the analysed file's sibling source map (when one exists) to its
   // original source, so framework-internal sinks are reported distinctly
@@ -350,6 +379,7 @@ function scanFile(file, opts = {}) {
   const gate = { allowed: true, reason: 'local file scan — no network target' };
   const ext = path.extname(abs).toLowerCase();
   const analyses = [];
+  let deob = null; // v16: webcrack pre-stage result for this file, if any
   if (HTML_EXTS.has(ext)) {
     const html = fs.readFileSync(abs, 'utf8');
     const pageReferrerPolicy = extractReferrerPolicy(html);
@@ -361,14 +391,25 @@ function scanFile(file, opts = {}) {
     }
     if (!analyses.length) analyses.push({ file: path.basename(abs), absPath: abs, kind: 'html', content: html, result: analyzeSource({ content: '', filePath: path.basename(abs) }), ast: null });
   } else {
-    const content = fs.readFileSync(abs, 'utf8');
+    let content = fs.readFileSync(abs, 'utf8');
+    if (opts.deobfuscate) {
+      const { deobfuscateContent } = require('./deobfuscate');
+      deob = deobfuscateContent({ content, fileName: path.basename(abs) });
+      if (deob.deobfuscated) content = deob.content;
+    }
     const parsed = parseSource({ content, filePath: path.basename(abs) });
     const result = analyzeSource({ content, filePath: path.basename(abs) });
-    analyses.push({ file: path.basename(abs), absPath: abs, kind: 'js', content, result, ast: parsed.ast });
+    analyses.push({ file: path.basename(abs), absPath: abs, kind: 'js', content, result, ast: parsed.ast, deobfuscated: deob && deob.deobfuscated ? { via: deob.via, signals: deob.signals } : null });
   }
   const byPath = new Map([[abs, path.basename(abs)]]);
   const importGraph = buildImportGraph(analyses, byPath);
   const report = aggregate({ target: { kind: 'file', path: abs }, analyses, importGraph, externalScripts: [], gate });
+  // v16: deobfuscation provenance (set before attribution so a
+  // deobfuscated file's leaks are marked 'unknown', not map-resolved).
+  if (deob && deob.deobfuscated) {
+    report.deobfuscations = [{ file: path.basename(abs), via: deob.via, version: deob.version, signals: deob.signals, note: deob.note || null }];
+    report.deobfuscatedFiles = [path.basename(abs)];
+  }
   attributeLeaks(report, path.dirname(abs)); // v15: app-vs-library attribution
   return report;
 }
@@ -465,6 +506,13 @@ function formatScanSummary(r) {
   if (r.taintAttribution) {
     const a = r.taintAttribution;
     lines.push(`  taint attribution (v15 — source-mapped origin): app=${a.app} library=${a.library} unknown-origin=${a.unknown} (library leaks are framework-internal sinks, reported distinctly — see the [library] tags below)`);
+  }
+  if ((r.deobfuscations || []).length) {
+    // v16: deobfuscated files are analysed from webcrack output under
+    // their original path; their leaks are origin 'unknown' (the
+    // original bundle's source map does not apply to deobfuscated
+    // positions).
+    for (const d of r.deobfuscations) lines.push(`  deobfuscated: ${d.file} via ${d.via} (${d.signals.join(', ')})${d.note ? ` — ${d.note}` : ''}`);
   }
   for (const l of r.taintLeaks || []) lines.push(`  LEAK ${l.kind} [${(l.labels || []).join(',')}] ${l.file} — ${l.reason}${l.origin ? ` [${l.origin}${l.originSource ? `: ${l.originSource}` : ''}]` : ''}`);
   if ((r.taintReviewQueue || []).length) {

@@ -397,10 +397,11 @@ test('v12 embedding opt-in: reproduces the v11 numbers when provisioned', { skip
 });
 
 // ---- 7. Feedback bulk loader ----
-test('v12 feedback bulk: ships the 6 real decisions only, with provenance; bad entries rejected', () => {
+test('v12 feedback bulk: ships the 15 real decisions only, with provenance; bad entries rejected', () => {
   const { entries, rejected, total } = loadFeedbackBulk(path.join(ROOT, 'src', 'rank', 'feedback-bulk.json'));
-  assert.equal(total, 6, 'bulk file ships exactly 6 decisions — none fabricated');
-  assert.equal(entries.length, 6);
+  // v16: 6 -> 15 (FB-007..FB-015, recorded reviews only — none fabricated).
+  assert.equal(total, 15, 'bulk file ships exactly 15 decisions — none fabricated');
+  assert.equal(entries.length, 15);
   assert.equal(rejected.length, 0);
   for (const e of entries) assert.deepEqual(validateFeedbackEntry(e), { ok: true, reasons: [] });
   assert.deepEqual(validateFeedbackEntry({ id: 'X', fixture: '06-hostname-only.js' }).ok, false);
@@ -414,7 +415,7 @@ test('v12 feedback bulk: ships the 6 real decisions only, with provenance; bad e
   fs.rmSync(bad, { force: true });
 });
 
-test('v12 feedback bulk: learning report applies the 6 decisions with provenance', () => {
+test('v12 feedback bulk: learning report applies the 15 decisions with provenance', () => {
   const index = buildFixtureIndex();
   const { entries } = loadFeedbackBulk(path.join(ROOT, 'src', 'rank', 'feedback-bulk.json'));
   const report = learnFromFeedback({
@@ -422,16 +423,16 @@ test('v12 feedback bulk: learning report applies the 6 decisions with provenance
     trainFn: (es) => train(es),
     evaluateFn: (m, es) => evaluate(m, es),
   });
-  assert.equal(report.applied, 6, 'all 6 bulk decisions apply');
+  assert.equal(report.applied, 15, 'all 15 bulk decisions apply');
   assert.equal(report.rejected, 0);
   assert.ok(report.evalSetSize > 0, 'evaluation set excludes feedback fixtures');
   assert.ok(typeof report.delta === 'number', 'delta is measured, not claimed');
 });
 
 // ---- 8. rank:report pins (committed artifact, cheap read — no re-run) ----
-test('v12 rank:report: committed report.json pins the v12 numbers — updated by v14 to the v14 numbers, by v15 to 15.0.0 (version bump only, disclosed, same pattern as v8–v13)', () => {
+test('v12 rank:report: committed report.json pins the v12 numbers — updated by v14 to the v14 numbers, by v15 to 15.0.0 (version bump only, disclosed, same pattern as v8–v13), by v16 to 16.0.0 (version bump + feedback 6 -> 15, delta +0.001)', () => {
   const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'rank', 'report.json'), 'utf8'));
-  assert.equal(report.version, '15.0.0'); // v15: version bump only; measured numbers unchanged from v14
+  assert.equal(report.version, '16.0.0'); // v16: version bump; feedback numbers changed by the reviewer-set growth, pinned below
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   // Main NB seeded mean 0.926 (v11) -> 0.994 (v12) -> 0.999 (v13): the
   // v13 guard-linking fixes (switch/&&/ternary/bus/indexOf) give the
@@ -451,10 +452,15 @@ test('v12 rank:report: committed report.json pins the v12 numbers — updated by
   // 6 decisions now move 0 entries on the larger eval set (base
   // 1419/1420 is already near the ceiling). The bulk loader is
   // unchanged; the reviewer set is still 6.
-  assert.equal(report.feedbackLearning.applied, 6);
-  assert.equal(report.feedbackLearning.baseCorrect, '1419/1420');
-  assert.equal(report.feedbackLearning.feedbackCorrect, '1419/1420');
-  assert.ok(Math.abs(report.feedbackLearning.delta - 0) < 1e-9, `feedback delta ${report.feedbackLearning.delta}`);
+  // v16: reviewer set 6 -> 15 (FB-007..FB-015, recorded reviews only);
+  // delta finally moves: +0.001 (1406/1411 -> 1408/1411, eval n=1411).
+  // Two entries move — a real, small movement, not a tuned one: the
+  // single remaining ranker error (47-ternary-guard) is unchanged.
+  assert.equal(report.feedbackLearning.applied, 15);
+  assert.equal(report.feedbackLearning.evalSetSize, 1411);
+  assert.equal(report.feedbackLearning.baseCorrect, '1406/1411');
+  assert.equal(report.feedbackLearning.feedbackCorrect, '1408/1411');
+  assert.ok(Math.abs(report.feedbackLearning.delta - 2 / 1411) < 1e-9, `feedback delta ${report.feedbackLearning.delta}`);
   // Error families 14 in 4 (v11) -> 5 in 2 (v12) -> 1 in 1 (v13, family
   // 'switch', fixture 94) -> 1 in 1 (v14, family 'other', fixture 47):
   // the 12 new fixtures reshuffle the seeded splits (a pure function of

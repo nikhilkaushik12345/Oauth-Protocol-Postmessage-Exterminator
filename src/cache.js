@@ -22,7 +22,18 @@
 // relabelled under the requested filePath (v15 relabelResult — the
 // stored result's nested paths name the file it was first analysed
 // under, and two byte-identical files share one entry; before v15 only
-// the top-level filePath was rewritten). Disable with
+// the top-level filePath was rewritten). v16: the stored entry itself
+// is now PATH-NEUTRAL — diskPut / the memory cache store the result
+// with every stored-path reference replaced by CACHE_PATH_SENTINEL,
+// and the sentinel is relabelled to the requested path on read. The
+// defect v15 papered over at read time (a stored entry naming file A
+// served for file B) cannot recur: no real path is ever written into
+// a cache entry. The sentinel starts with NUL, which POSIX forbids in
+// a real path, so it can never collide with one; it survives JSON
+// (encoded as \u0000). Entries written before v16 (real paths stored)
+// still read back correctly — relabelCachedResult relabels from
+// whatever the entry stores — and the analyser fingerprint
+// invalidates them on the first v16 run anyway. Disable with
 // OAUTH_DISABLE_DISK_CACHE=1 (used by perf.js so cold timings stay
 // cold) or OAUTH_DISK_CACHE_DIR=<dir> to point it elsewhere (used by
 // tests).
@@ -32,6 +43,32 @@ const crypto = require('crypto');
 
 const MAX_ENTRIES = 2000;
 const PRUNE_TO = 1500;
+
+// v16 — path-neutral cache storage. The placeholder written into a
+// cached result in place of the analysed file's path. NUL-prefixed:
+// it can never be a real filesystem path (POSIX forbids NUL in paths)
+// and it round-trips through JSON as \u0000.
+const CACHE_PATH_SENTINEL = '\u0000oauth-cache-file';
+
+// v16 — neutralise a result for storage: every stored-path reference
+// becomes the sentinel, via the same shape-aware relabel v15 added
+// for reads (never a generic deep walk — taint hops carry live AST
+// refs). Results without a string filePath (e.g. the v12 marker
+// round-trip test) pass through untouched. Idempotent: neutralising
+// an already-neutral result returns it untouched (from === to).
+function neutralizeForCache(result) {
+  if (!result || typeof result !== 'object' || typeof result.filePath !== 'string') return result;
+  return relabelResult(result, result.filePath, CACHE_PATH_SENTINEL);
+}
+
+// v16 — relabel a stored (path-neutral, or legacy real-path) entry
+// under the requested filePath. The stored filePath is the from-side:
+// the sentinel for v16 entries, the first-analysed file's real path
+// for pre-v16 entries.
+function relabelCachedResult(stored, requestedPath) {
+  if (!stored || typeof stored !== 'object' || typeof stored.filePath !== 'string') return stored;
+  return relabelResult(stored, stored.filePath, requestedPath);
+}
 
 let diskEnabled = process.env.OAUTH_DISABLE_DISK_CACHE !== '1';
 let fingerprintCache = null;
@@ -103,7 +140,9 @@ function diskPut(key, result) {
   if (!diskEnabled) return false;
   const dir = cacheDir();
   try { fs.mkdirSync(dir, { recursive: true }); } catch { return false; }
-  const entry = { key: String(key), fingerprint: analyzerFingerprint(), result };
+  // v16: the entry is stored path-neutral (see neutralizeForCache) —
+  // no real file path is ever written into the cache.
+  const entry = { key: String(key), fingerprint: analyzerFingerprint(), result: neutralizeForCache(result) };
   const finalPath = entryPath(key);
   const tmpPath = `${finalPath}.${process.pid}.tmp`;
   try {
@@ -239,5 +278,5 @@ function relabelResult(result, fromPath, toPath) {
 module.exports = {
   cacheDir, analyzerFingerprint, diskGet, diskPut, clearDiskCache,
   setDiskCacheEnabled, isDiskCacheEnabled, entryPath, MAX_ENTRIES, PRUNE_TO,
-  relabelResult,
+  relabelResult, CACHE_PATH_SENTINEL, neutralizeForCache, relabelCachedResult,
 };

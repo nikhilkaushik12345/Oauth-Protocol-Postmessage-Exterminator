@@ -173,6 +173,26 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
     }
   });
 
+  // v16: names bound inside the callback (parameters, locals) shadow
+  // the file-level string consts — a parameter named TRUSTED is not
+  // the module const TRUSTED, and resolving through it would claim an
+  // exact check for a dynamic value. The const-origin resolution below
+  // only fires for names with no local binding.
+  const localNames = new Set();
+  walk(fnNode, (n) => {
+    if (n.type === 'FunctionDeclaration' || n.type === 'FunctionExpression' ||
+        n.type === 'ArrowFunctionExpression' || n.type === 'ClassMethod' ||
+        n.type === 'ObjectMethod') {
+      for (const p of n.params || []) {
+        if (p.type === 'Identifier') localNames.add(p.name);
+        else if (p.type === 'ObjectPattern') for (const pr of p.properties || []) if (pr.value && pr.value.type === 'Identifier') localNames.add(pr.value.name);
+        else if (p.type === 'ArrayPattern') for (const el of p.elements || []) if (el && el.type === 'Identifier') localNames.add(el.name);
+      }
+    }
+    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier') localNames.add(n.id.name);
+    if (n.type === 'FunctionDeclaration' && n.id) localNames.add(n.id.name);
+  });
+
   walk(fnNode, (n, parent) => {
     // --- binary origin comparison ---
     if (n.type === 'BinaryExpression' && ['===', '!==', '==', '!='].includes(n.operator)) {
@@ -180,7 +200,22 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
       if (leftOrigin || rightOrigin) {
         const other = leftOrigin ? n.right : n.left;
         const otherStr = exprStr(other);
-        const isFullUrl = /^['"]https?:\/\/[^'"]+['"]$/.test(otherStr) || (other.type === 'StringLiteral' && /^https?:\/\//.test(other.value));
+        // v16: a const-bound origin (`const TRUSTED =
+        // 'https://app.example.com'; if (event.origin !== TRUSTED)
+        // return;`) is an exact comparison, not a partial one — resolve
+        // the other side through the file-level string consts (the same
+        // resolver the regex branch already uses). Without this, the
+        // most common real-world guard shape misclassifies as
+        // PARTIAL_VALIDATION, which also defeats guard-aware sink
+        // classification (v16 taint.js), since that rule only fires on
+        // strong states. Only a resolved STRING counts, and only when
+        // the name has no local binding (see localNames above): an
+        // unresolvable identifier stays PARTIAL, never guessed.
+        // Standing limitation, shared with the regex resolver: a `let`
+        // rebound after declaration would still resolve to its
+        // initial value — the consts map records no reassignment.
+        const resolvedOther = (other.type === 'Identifier' && !localNames.has(other.name)) ? resolveStringExpr(other) : null;
+        const isFullUrl = /^['"]https?:\/\/[^'"]+['"]$/.test(otherStr) || (other.type === 'StringLiteral' && /^https?:\/\//.test(other.value)) || (typeof resolvedOther === 'string' && /^https?:\/\//.test(resolvedOther));
         const originSide = leftOrigin ? n.left : n.right;
         const isHostnameOnly = /hostname/.test(otherStr) || (other.type === 'MemberExpression' && /hostname/.test(exprStr(other))) ||
           (originSide && originSide.type === 'Identifier' && hostnameVars.has(originSide.name)) ||
@@ -222,7 +257,7 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
         else if (isFullUrl && n.operator === '===') kind = 'EXACT_ORIGIN_VALIDATION';
         else if (isHostnameOnly) kind = 'HOSTNAME_ONLY_VALIDATION';
         else if (/new URL/.test(otherStr) || /\.origin$/.test(otherStr)) kind = 'URL_COMPONENT_VALIDATION';
-        else if (other.type === 'StringLiteral') kind = 'EXACT_ORIGIN_VALIDATION';
+        else if (other.type === 'StringLiteral' || typeof resolvedOther === 'string') kind = 'EXACT_ORIGIN_VALIDATION';
         addValidation({ kind, expression: exprStr(n), operator: n.operator, checkedValue: otherStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
       }
     }

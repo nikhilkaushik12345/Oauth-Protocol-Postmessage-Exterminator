@@ -1100,6 +1100,150 @@ function classifySinkLeak({ sink, originAnalysis, content }) {
   }
 }
 
+// ---- v16: guard-aware sink classification ----
+// A DOM sink (innerHTML / document.write / eval) inside a listener
+// whose receipt is STRONGLY validated (exact origin, allowlist, URL
+// component, anchored regex) and whose execution is gated by that
+// validation (validationLinked) is not an attacker-reachable sink:
+// only the trusted origin's messages can deliver the data, so
+// attacker-controlled markup cannot reach it. It is reported as a
+// `guarded-sink` NON-LEAK (still visible, with its guard evidence),
+// never silently dropped. Four conditions keep it sound:
+//   (1) the sink is validation-linked — the control-flow analysis
+//       says it executes only after / inside the validation (the
+//       polarity-aware linker, src/dataflow.js);
+//   (2) the sink lies inside the listener's callback (location
+//       containment, column-aware — a line-only match is not enough
+//       on minified one-line code, where library and app code share
+//       a line);
+//   (3) the listener's origin state is strong (INDIRECT excluded —
+//       helper strength unconfirmed; PARTIAL / HOSTNAME_ONLY
+//       excluded — weak; REGEX only when anchored);
+//   (4) the sink's tainted value is receipt-derived: the operand is
+//       rooted at `<eventParam>.data`, or is a variable bound from
+//       `<eventParam>.data` (destructuring / assignment hop), and the
+//       operand mentions no other taint carrier (location, storage,
+//       cookie, callback params, window.name). A guard does NOT
+//       protect a value that came from the URL (taint fixture 28),
+//       a weak validation (fixture 29), or a send target (fixture
+//       30: a wildcard post inside a guarded listener stays a leak —
+//       the guard gates receipt, not the recipient).
+// Sinks other than DOM sinks are never suppressed: a receipt guard
+// does not cure storage persistence, console logging, a network
+// destination, or a send. Consequence, disclosed: taint fixture 05
+// (guarded receipt + innerHTML of event.data.access_token, labelled
+// LEAK since v6) reclassifies to guarded-sink — it is the same shape
+// as the 337 residual FP, and the v6 label predates guard-aware
+// classification. The sink is still flagged textually by the generic
+// innerHTML locators (semsec / Bearer / ast-grep cross-check legs).
+const STRONG_RECEIPT_STATES = new Set([
+  'EXACT_ORIGIN_VALIDATION',
+  'ALLOWLIST_VALIDATION',
+  'URL_COMPONENT_VALIDATION',
+]);
+// Taint carriers other than the message receipt: a sink operand that
+// mentions one of these is not receipt-only, and the receipt guard
+// does not protect it.
+const NON_RECEIPT_CARRIER_RES = [
+  /\blocation\b/,
+  /\bdocument\.URL\b/,
+  /\bwindow\.name\b/,
+  /\blocalStorage\b/,
+  /\bsessionStorage\b/,
+  /\bdocument\.cookie\b/,
+  /\bURLSearchParams\b/,
+  /\.get\s*\(/,
+];
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// The listener whose callback AST contains the sink location
+// (column-aware: a minified one-line file puts library code and app
+// code on the same line, so a line-only match is not enough).
+// Returns null when no listener callback contains the sink — the sink
+// is then outside any listener and no receipt guard can protect it.
+function listenerContainingSink(listeners, location) {
+  if (!location || !location.start) return null;
+  const pos = location.start;
+  for (const l of listeners || []) {
+    const cb = l._callbackNode;
+    if (!cb || !cb.loc) continue;
+    const s = cb.loc.start;
+    const e = cb.loc.end;
+    const afterStart = pos.line > s.line || (pos.line === s.line && pos.column >= s.column);
+    const beforeEnd = pos.line < e.line || (pos.line === e.line && pos.column <= e.column);
+    if (afterStart && beforeEnd) return l;
+  }
+  return null;
+}
+
+// Find an AssignmentExpression / CallExpression AST node by its start
+// location (the sink location recorded by the tracer).
+function findSinkNode(ast, location) {
+  if (!ast || !location || !location.start) return null;
+  let found = null;
+  walk(ast, (n) => {
+    if (found) return;
+    if ((n.type === 'AssignmentExpression' || n.type === 'CallExpression') && n.loc &&
+        n.loc.start.line === location.start.line && n.loc.start.column === location.start.column) {
+      found = n;
+    }
+  });
+  return found;
+}
+
+// Is the sink's tainted value receipt-derived — i.e. does it come from
+// this listener's event.data and from nothing else? Direct reads
+// (`event.data.code`, `event.data` wholesale) and variables bound
+// from event.data (destructuring / assignment hops) count. Anything
+// that also mentions a non-receipt carrier (location, storage,
+// cookie, callback params, window.name) does not.
+// Limitation, recorded: for a bare-identifier operand the check
+// trusts the recorded hop binding; a variable bound from two sources
+// in different branches is resolved by the tracer's first-binding
+// rule, not re-proven here.
+function sinkValueIsReceiptDerived({ ast, sink, listener, pathHops }) {
+  const eventParam = listener && listener.eventParam;
+  if (!eventParam) return { derived: false, reason: 'listener has no recorded event parameter' };
+  const node = findSinkNode(ast, sink.location);
+  if (!node) return { derived: false, reason: 'sink AST node not found by location' };
+  const operand = node.type === 'AssignmentExpression' ? node.right : (node.arguments && node.arguments[0]);
+  if (!operand) return { derived: false, reason: 'sink has no value operand' };
+  const text = exprStr(operand);
+  for (const re of NON_RECEIPT_CARRIER_RES) {
+    if (re.test(text)) return { derived: false, reason: `sink operand also reads a non-receipt carrier (${re.source})` };
+  }
+  const receiptRead = new RegExp(`\\b${escapeRegExp(eventParam)}\\.data\\b`);
+  if (receiptRead.test(text)) return { derived: true, reason: `sink operand reads ${eventParam}.data` };
+  if (operand.type === 'Identifier') {
+    const fromRe = new RegExp(`^\\s*${escapeRegExp(eventParam)}\\.data(\\.|$)`);
+    const hop = (pathHops || []).find((h) => h.var === operand.name && h.from && fromRe.test(h.from));
+    if (hop) return { derived: true, reason: `sink operand ${operand.name} is bound from ${eventParam}.data (${hop.kind} hop)` };
+  }
+  return { derived: false, reason: 'sink operand is not rooted at the listener event data' };
+}
+
+// Guard-aware classification for a DOM sink the classifier called a
+// leak. Returns { guarded: true, reason } when the sink is a
+// guarded-sink non-leak, { guarded: false, reason } otherwise.
+function classifyGuardedSink({ sink, ast, analysis, originByListener, pathHops }) {
+  if (!sink.validationLinked) return { guarded: false, reason: 'sink is not validation-linked (no guard gates it)' };
+  const listener = listenerContainingSink((analysis && analysis.listeners) || [], sink.location);
+  if (!listener) return { guarded: false, reason: 'sink is not inside any listener callback' };
+  const oa = originByListener && originByListener.get(listener.id);
+  const state = oa ? oa.state : 'UNKNOWN';
+  let strong = STRONG_RECEIPT_STATES.has(state);
+  if (state === 'REGEX_VALIDATION') {
+    strong = (oa.regexes || []).some((r) => r.anchored);
+  }
+  if (!strong) return { guarded: false, reason: `containing listener origin state ${state} is not a strong receipt validation` };
+  const derived = sinkValueIsReceiptDerived({ ast, sink, listener, pathHops });
+  if (!derived.derived) return { guarded: false, reason: derived.reason };
+  return { guarded: true, reason: `sink is gated by the listener's ${state} receipt validation (${sink.guardKind}) and its value is receipt-derived (${derived.reason}) — attacker-controlled markup cannot reach it` };
+}
+
 // ---- main static entry ----
 // referrerPolicy (v10, optional): a page-level Referrer-Policy, e.g.
 // from an HTML <meta name="referrer"> tag supplied by the caller
@@ -1270,7 +1414,18 @@ function analyzeTaint({ ast, content, filePath = '<inline>', analysis = null, mo
   for (const sk of allSinks) {
     const c = classifySinkLeak({ sink: sk, content });
     if (c.isLeak) {
-      leaks.push({ ...c, file: filePath, path: allHops.filter((h) => h.labels && h.labels.some((l) => (sk.labels || []).includes(l))) });
+      const path = allHops.filter((h) => h.labels && h.labels.some((l) => (sk.labels || []).includes(l)));
+      // v16: guard-aware sink classification — a DOM sink gated by a
+      // strong receipt validation, carrying receipt-derived data only,
+      // is a guarded sink, not a leak (see classifyGuardedSink).
+      if (c.kind === 'dom-sink') {
+        const guarded = classifyGuardedSink({ sink: sk, ast, analysis, originByListener, pathHops: path });
+        if (guarded.guarded) {
+          nonLeaks.push({ ...c, isLeak: false, kind: 'guarded-sink', resolution: 'CONFIRMED', reason: guarded.reason, file: filePath, guardKind: sk.guardKind, validationLinked: sk.validationLinked });
+          continue;
+        }
+      }
+      leaks.push({ ...c, file: filePath, path });
     } else {
       nonLeaks.push({ ...c, file: filePath });
     }
@@ -1551,7 +1706,8 @@ function stitchTaint({ staticTaint = null, timeline = [], staticScan = null } = 
 
 module.exports = {
   TAINT_KEYS, PROFILE_FIELDS, labelForKey, isTaintKey, isWeakReceipt,
-  analyzeTaint, classifySinkLeak, classifyTargetOriginNode, sinkOfNode,
+  analyzeTaint, classifySinkLeak, classifyGuardedSink, sinkValueIsReceiptDerived,
+  listenerContainingSink, classifyTargetOriginNode, sinkOfNode,
   detectRuntimeLeaks, stitchTaint, findSources, traceTaintFromSeed,
   collectChannelCtx, isSanitiserCall, referrerPolicySuppresses, absoluteHostOf,
 };

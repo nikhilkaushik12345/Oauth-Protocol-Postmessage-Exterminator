@@ -1,6 +1,40 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v15.0.0** — final hardening: taint reporting now separates app code
+**Repository (decided 2026-12-08, not yet created on GitHub):** **OAuth Protocol PostMessage Exterminator** — slug `oauth-protocol-postmessage-exterminator`, owner `nikhilkaushik12345`, intended remote `https://github.com/nikhilkaushik12345/oauth-protocol-postmessage-exterminator`. No remote is configured yet and nothing has been pushed: GitHub App creation failed 403 (Resource not accessible by integration), so the user must create the empty repository at github.com/new first, then tell us — only then do we add the remote and push. See `docs/release.md`.
+
+**v16.0.0** — guard-aware sink classification kills the last app-code
+false positive (`src/taint.js` — a DOM sink inside a strongly-guarded
+listener with a receipt-derived value is now a `guarded-sink` non-leak,
+never dropped): proof-run FP leaks 34 → 0 with zero true leaks lost
+(see `docs/proof-run-v16.md`; 337: 19 → 18 library + 0 app); the disk
+cache is now path-neutral at the store itself (`src/cache.js` sentinel
+`'\u0000oauth-cache-file'` — identical-content files with different
+paths no longer leak nested filePaths from the first-analysed file);
+webcrack is measured on a genuinely obfuscated target and integrated
+as an opt-in pre-stage (`scan --deobfuscate`, `deobfuscate` command —
+gain +2 listeners / +2 senders / +4 leaks, 0 → full ground truth, see
+`docs/webcrack-v16.json`); the reviewer-feedback set grows 6 → 15 real
+decisions (fixture 47, allowlist siblings 91/92/94, the 5 gap fixtures)
+and delta finally moves +0.001 (1406/1411 → 1408/1411); quote
+discipline is audited against locally-held RFC/draft texts
+(`scripts/quote-audit.js` — 75 verified, 0 failed): K-348 corrected to
+RFC 10017 §6.3.3.2 / draft-17 §7.3.2 with a verbatim quote, K-121's
+wildcard prohibition sharpened to RFC 9700 §4.17.2, K-516 unquoted.
+Synthetic fixtures + localhost runtime only. No live Gmail login, no real OAuth consent,
+no real codes/tokens/cookies, no unauthorized live-site testing.
+Secrets are redacted by default (keys / types / hashes only).
+Non-localhost URLs are refused unless explicitly allowlisted.
+
+Verified 2026-12-08: `npm test` 335 tests — 331 pass, 0 fail, 4 skipped
+(the optional-binary live tests — ast-grep / Bearer / Semgrep / CodeQL
+binaries are not present on this VM after a restart; the committed-record
+tests still pass), benchmark 1489/1489 fixtures, listener/sender
+precision/recall 1.000 (tp=1426/757), origin accuracy 1.000, resolution
+0.996, NO_REGRESSION; `npm run rank` held-out 1.000 (286/286), CV 0.999;
+`rank:report` main NB seeded 0.999, raw NB 0.954, feedback delta +0.001,
+1 error (47, analyser-correct). See `PHASE_REPORT.md` for the v16 section.
+
+## v15.0.0 — final hardening: taint reporting now separates app code
 from bundled library code (`src/attribution.js` — each leak resolves
 through the bundle's source map to its original source; library leaks
 are reported distinctly, never dropped), cutting framework-internal

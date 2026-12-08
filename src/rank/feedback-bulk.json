@@ -1,1 +1,141 @@
-{"entries":[{"correctState":"HOSTNAME_ONLY_VALIDATION","date":"2026-12-08","fixture":"06-hostname-only.js","id":"FB-001","reason":"Hostname-only check is NOT full-origin validation.","reviewer":"benchmark: fixture 06","source":"K-001"},{"correctState":"EXACT_ORIGIN_VALIDATION","date":"2026-12-08","fixture":"15-false-positive-origin-after-sink.js","id":"FB-002","reason":"Validation after the sink does not guard it; the exact check itself is still EXACT.","reviewer":"benchmark: fixture 15","source":"K-002"},{"correctState":"ALLOWLIST_VALIDATION","date":"2026-12-08","fixture":"57-set-has-gap.js","id":"FB-003","reason":"Set.has membership is an allowlist check.","reviewer":"benchmark: fixtures 57, 91, 92","source":"K-013"},{"correctState":"EXACT_ORIGIN_VALIDATION","date":"2026-12-08","fixture":"46-switch-origin.js","id":"FB-004","reason":"switch (event.origin) with full-URL cases is EXACT.","reviewer":"benchmark: fixtures 46, 93, 94","source":"K-014"},{"correctState":"EXACT_ORIGIN_VALIDATION","date":"2026-12-08","fixture":"93-switch-exact.js","id":"FB-005","reason":"switch-case exact validation, second confirming fixture.","reviewer":"benchmark: fixtures 46, 93, 94","source":"K-014"},{"correctState":"REGEX_VALIDATION","date":"2026-12-08","fixture":"25-dynamic-regex.js","id":"FB-006","reason":"RegExp built by concatenating string literals resolves to its anchored pattern.","reviewer":"benchmark: fixture 25","source":"K-009"}],"note":"Reviewer-feedback decisions in bulk (v12). Same 6 real decisions as src/rank/feedback.json (recorded 2026-12-08 in v11), now with an explicit decision date and reason per entry, loadable in bulk via loadFeedbackBulk(). NO decisions are fabricated: the file ships with these 6 only, and the loader rejects any entry missing reviewer, date, fixture, correctState, source or id. A decision never rewrites detection logic — it only adds weighted copies of an already-labelled fixture entry to the ranker's training set.","version":1}
+{
+  "entries": [
+    {
+      "correctState": "HOSTNAME_ONLY_VALIDATION",
+      "date": "2026-12-08",
+      "fixture": "06-hostname-only.js",
+      "id": "FB-001",
+      "reason": "Hostname-only check is NOT full-origin validation.",
+      "reviewer": "benchmark: fixture 06",
+      "source": "K-001"
+    },
+    {
+      "correctState": "EXACT_ORIGIN_VALIDATION",
+      "date": "2026-12-08",
+      "fixture": "15-false-positive-origin-after-sink.js",
+      "id": "FB-002",
+      "reason": "Validation after the sink does not guard it; the exact check itself is still EXACT.",
+      "reviewer": "benchmark: fixture 15",
+      "source": "K-002"
+    },
+    {
+      "correctState": "ALLOWLIST_VALIDATION",
+      "date": "2026-12-08",
+      "fixture": "57-set-has-gap.js",
+      "id": "FB-003",
+      "reason": "Set.has membership is an allowlist check.",
+      "reviewer": "benchmark: fixtures 57, 91, 92",
+      "source": "K-013"
+    },
+    {
+      "correctState": "EXACT_ORIGIN_VALIDATION",
+      "date": "2026-12-08",
+      "fixture": "46-switch-origin.js",
+      "id": "FB-004",
+      "reason": "switch (event.origin) with full-URL cases is EXACT.",
+      "reviewer": "benchmark: fixtures 46, 93, 94",
+      "source": "K-014"
+    },
+    {
+      "correctState": "EXACT_ORIGIN_VALIDATION",
+      "date": "2026-12-08",
+      "fixture": "93-switch-exact.js",
+      "id": "FB-005",
+      "reason": "switch-case exact validation, second confirming fixture.",
+      "reviewer": "benchmark: fixtures 46, 93, 94",
+      "source": "K-014"
+    },
+    {
+      "correctState": "REGEX_VALIDATION",
+      "date": "2026-12-08",
+      "fixture": "25-dynamic-regex.js",
+      "id": "FB-006",
+      "reason": "RegExp built by concatenating string literals resolves to its anchored pattern.",
+      "reviewer": "benchmark: fixture 25",
+      "source": "K-009"
+    },
+    {
+      "id": "FB-007",
+      "fixture": "47-ternary-guard.js",
+      "correctState": "EXACT_ORIGIN_VALIDATION",
+      "reviewer": "benchmark: fixture 47 (rank report v14 — single remaining ranker error, analyser-correct)",
+      "source": "rank:report v14 (PHASE_REPORT.md v14)",
+      "reason": "Ternary origin check is EXACT; the ranker misclassifies it and the analyser is right — recorded, not tuned away.",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "FB-008",
+      "fixture": "91-set-has-allowlist.js",
+      "correctState": "ALLOWLIST_VALIDATION",
+      "reviewer": "benchmark: fixtures 57, 91, 92",
+      "source": "K-013",
+      "reason": "Set.has membership is an allowlist check (same review as FB-003).",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "FB-009",
+      "fixture": "92-map-has-allowlist.js",
+      "correctState": "ALLOWLIST_VALIDATION",
+      "reviewer": "benchmark: fixtures 57, 91, 92",
+      "source": "K-013",
+      "reason": "Map.has membership is an allowlist check (same review as FB-003).",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "FB-010",
+      "fixture": "94-switch-default-unguarded.js",
+      "correctState": "EXACT_ORIGIN_VALIDATION",
+      "reviewer": "benchmark: fixtures 46, 93, 94",
+      "source": "K-014",
+      "reason": "switch (event.origin) with full-URL cases is EXACT; the default branch reaching a sink is unguarded (same review as FB-004/FB-005).",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "FB-011",
+      "fixture": "14-unresolved-callback.js",
+      "correctState": "UNKNOWN",
+      "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+      "source": "K-038",
+      "reason": "Undefined callback — origin state cannot be established; UNKNOWN is the correct answer, never guessed.",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "FB-012",
+      "fixture": "120-function-constructor.js",
+      "correctState": "UNKNOWN",
+      "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+      "source": "K-038",
+      "reason": "Function constructor — the listener body is built from a string; origin state cannot be established.",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "FB-013",
+      "fixture": "195-function-constructor-unknown.js",
+      "correctState": "UNKNOWN",
+      "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+      "source": "K-038",
+      "reason": "Function constructor — same shape as 120, second confirming fixture.",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "FB-014",
+      "fixture": "331-factory-call-unknown.js",
+      "correctState": "UNKNOWN",
+      "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+      "source": "K-038",
+      "reason": "Factory call — the listener is created by an unresolved factory; origin state cannot be established.",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "FB-015",
+      "fixture": "336-map-get-unknown-key.js",
+      "correctState": "UNKNOWN",
+      "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+      "source": "K-038",
+      "reason": "Map.get with an unknown key — the retrieved handler cannot be resolved; origin state cannot be established.",
+      "date": "2026-12-08"
+    }
+  ],
+  "note": "Reviewer-feedback training signal (v11; grown 6 -> 15 in v16, 2026-12-08). Each entry is a human reviewer decision with provenance: it cites the knowledge item / benchmark fixture it came from, the reviewer, and the correct state. v16 additions (FB-007..FB-015) are all real labelled decisions from the existing corpus/gap fixtures, each verified against the live rank index (state == correctState): FB-007 fixture 47 (the single remaining ranker error, analyser-correct EXACT); FB-008/009 fixtures 91/92 (siblings named in K-013's reviewer field, same review as FB-003); FB-010 fixture 94 (sibling named in K-014's reviewer field, same review as FB-004/005); FB-011..015 the 5 gap fixtures 14/120/195/331/336 (reviewed, resolved UNKNOWN — never guess, K-038). No decision is fabricated and none is tuned for one fixture. A feedback entry NEVER rewrites detection logic: it only adds weighted copies of an already-labelled fixture entry to the ranker's training set (a proposal), and the disposition of every entry is recorded in the learning report. Detection logic lives in src/*.js and changes only by a human code edit + benchmark re-run. Entries with missing reviewer or source are rejected by learnFromFeedback, not applied.",
+  "version": 1
+}

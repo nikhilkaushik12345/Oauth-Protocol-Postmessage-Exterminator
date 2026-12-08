@@ -1,0 +1,135 @@
+{
+  "version": 16,
+  "generated": "2026-12-08T15:17:57.676Z",
+  "target": "fixtures/proof-run/webcrack-obfuscated/bundle.obfuscated.js",
+  "obfuscator": "javascript-obfuscator 4.1.0 (string-array + base64 + control-flow flattening + hex identifiers)",
+  "webcrack": {
+    "version": "2.16.0",
+    "via": "npx:webcrack@2.16.0",
+    "outputFile": "/home/hatch/workspace/oauth-postmessage-platform/fixtures/proof-run/webcrack-obfuscated/deobfuscated/deobfuscated.js"
+  },
+  "groundTruth": {
+    "listeners": 2,
+    "senders": 2,
+    "leakKinds": [
+      "unguarded-listener-receipt",
+      "dom-sink",
+      "storage",
+      "wildcard-send"
+    ],
+    "originStates": [
+      "EXACT_ORIGIN_VALIDATION",
+      "NO_ORIGIN_ACCESS_OBSERVED"
+    ],
+    "nonLeakKinds": [
+      "guarded-receipt",
+      "guarded-sink"
+    ]
+  },
+  "platformOnObfuscated": {
+    "listeners": 0,
+    "senders": 0,
+    "leaks": [],
+    "leakCount": 0,
+    "nonLeaks": [],
+    "originStates": []
+  },
+  "platformOnWebcrack": {
+    "listeners": 2,
+    "senders": 2,
+    "leaks": [
+      "unguarded-listener-receipt",
+      "dom-sink",
+      "storage",
+      "wildcard-send"
+    ],
+    "leakCount": 4,
+    "nonLeaks": [
+      "guarded-receipt",
+      "guarded-sink"
+    ],
+    "originStates": [
+      "EXACT_ORIGIN_VALIDATION",
+      "NO_ORIGIN_ACCESS_OBSERVED"
+    ]
+  },
+  "platformOnOriginalBundle": {
+    "listeners": 2,
+    "senders": 2,
+    "leaks": [
+      "unguarded-listener-receipt",
+      "dom-sink",
+      "storage",
+      "wildcard-send"
+    ],
+    "leakCount": 4,
+    "nonLeaks": [
+      "guarded-receipt",
+      "guarded-sink"
+    ],
+    "originStates": [
+      "EXACT_ORIGIN_VALIDATION",
+      "NO_ORIGIN_ACCESS_OBSERVED"
+    ]
+  },
+  "scanIntegration": {
+    "withFlag": {
+      "listeners": 2,
+      "senders": 2,
+      "leaks": 4,
+      "leakKinds": [
+        "unguarded-listener-receipt",
+        "dom-sink",
+        "storage",
+        "wildcard-send"
+      ],
+      "attribution": {
+        "app": 0,
+        "library": 0,
+        "unknown": 4,
+        "total": 4,
+        "byKind": {
+          "unguarded-listener-receipt": {
+            "app": 0,
+            "library": 0,
+            "unknown": 1,
+            "total": 1
+          },
+          "dom-sink": {
+            "app": 0,
+            "library": 0,
+            "unknown": 1,
+            "total": 1
+          },
+          "storage": {
+            "app": 0,
+            "library": 0,
+            "unknown": 1,
+            "total": 1
+          },
+          "wildcard-send": {
+            "app": 0,
+            "library": 0,
+            "unknown": 1,
+            "total": 1
+          }
+        }
+      },
+      "deobfuscatedFiles": [
+        "bundle.obfuscated.js"
+      ]
+    },
+    "withoutFlag": {
+      "listeners": 0,
+      "senders": 0,
+      "leaks": 0
+    }
+  },
+  "gain": {
+    "listeners": 2,
+    "senders": 2,
+    "leaks": 4
+  },
+  "integrated": true,
+  "note": "v16: gain +2 listeners / +2 senders / +4 leaks (0 -> full ground truth), so webcrack is integrated as an OPT-IN pre-stage (scan --deobfuscate / deobfuscate command). Contrast v14: gain 0 on the 6 minified-but-not-obfuscated proof-run bundles, not integrated. Attribution for the deobfuscated file is unknown by design (original bundle map does not apply to deobfuscated positions)."
+}

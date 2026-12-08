@@ -149,7 +149,7 @@ unnumbered for the coordinator, plus duplicates noted against K-001–K-242.
     iframe) that must communicate the authorization result to the main window
     "using techniques like the postMessage API" (L3157). No `targetOrigin`
     string, no `*` rule, and no example code appear anywhere in the RFC.
-  - **Redirect URIs (§6.3.3.2.1, L3109–L3111):** if ASs "restrict redirect
+  - **Redirect URIs (§6.3.3.2 Client Impersonation — v16 correction 2026-12-08: the MAY-accept sentence lives in §6.3.3.2, not §6.3.3.2.1; §6.3.3.2.1 is the redirect-URI registration rule that follows it — verified against knowledge/sources/rfc10017.txt):** if ASs "restrict redirect
     URIs to a fixed set of absolute HTTPS URIs that prevent the use of
     wildcard domains, wildcard paths, or wildcard query string components,
     this exact match of registered absolute HTTPS URIs MAY be accepted …
@@ -281,7 +281,7 @@ unnumbered for the coordinator, plus duplicates noted against K-001–K-242.
     fragment]"; loopback redirect URIs require "an exact match" (L1832);
     §7 (L4940): where a client "uses an absolute https URI as a redirect URI,
     an exact match may be [accepted as proof of client identity]" — the same
-    silent-approval rule as RFC 10017 §6.3.3.2.1.
+    silent-approval rule as RFC 10017 §6.3.3.2 (v16 correction: was §6.3.3.2.1 — the sentence lives in §6.3.3.2 Client Impersonation).
   - **Refresh tokens (§4.3.1, L3678–L3862):** "or use refresh token rotation
     as described in Section 4.3.1"; rotation defined at L3774 ("_Refresh token
     rotation:_ the authorization server issues a new [refresh token with each
@@ -888,7 +888,7 @@ knowledge; they are NOT re-proposed below.
 | K-321 | RFC 10017 §5.2.1: refresh-token rotation is ineffective against persistent token theft — the attacker keeps refreshing for as long as the browser is online. Rotation helps only single-execution theft; it is not containment. | B1 |
 | K-322 | RFC 10017 §7.4: the Service Worker OAuth pattern fails its own second security requirement — same-origin JS can unregister the SW and start a fresh flow with no SW attached. Pattern not recommended; SW isolation is not a boundary against JS that can unregister it. | B1 |
 | K-323 | RFC 10017 §8: JavaScript-based persistent token storage is NOT RECOMMENDED; a Service Worker MUST NOT store tokens in persistent storage shared with the main window (Cache/IndexedDB), because that storage is accessible to the main context and defeats the isolation. Storage location is a finding, not just token presence. | B1 |
-| K-324 | RFC 10017 §6.3.3.2.1 / OAuth 2.1 §7 (L4940): exact match of registered absolute HTTPS redirect URIs MAY be accepted as proof of client identity for silently auto-processing a request after a previous client_id approval. A loose match breaks both code delivery AND silent re-approval. | B1/B2 |
+| K-348 | RFC 10017 §6.3.3.2 / OAuth 2.1 draft-17 §7.3.2: exact match of registered absolute HTTPS redirect URIs MAY be accepted as proof of client identity for silently auto-processing a request after a previous client_id approval. A loose match breaks both code delivery AND silent re-approval. (v16 correction: was labelled K-324 in this harvest table and cited §6.3.3.2.1 / §7 — the store's K-324 is the DEXTERJS item from part A; the sentence lives in §6.3.3.2 Client Impersonation and the draft-17 parallel in §7.3.2.) | B1/B2 |
 | K-325 | OAuth 2.1 -17 §4.1: PKCE is mandatory with normative hooks on both sides — `code_challenge` and `code_challenge_method` REQUIRED, AS MUST support them, clients MUST use them, AS MUST associate the challenge with the code, AS MUST reject requests without a challenge, token endpoint MUST reject when none was associated; `plain` removed. Absent `code_challenge` in a 2.1 flow is a spec violation, not a softening. Transaction binding folded in: challenge/nonce MUST be transaction-specific with fresh values per transaction (§7.5.1). | B2 |
 | K-326 | OAuth 2.1 -17 §7.15: AS mix-up has two sanctioned defences — issuer identification (`iss` response parameter, RFC 9207) OR distinct redirect URIs per AS. A client using neither is mix-up-exposed even with exact redirect-URI matching. | B2 |
 | K-327 | BCP update §2.1 Audience Injection: a malicious AS can obtain a client's `private_key_jwt` assertion (signed for an honest AS) and replay it at another AS to impersonate the client. Countermeasures: single audience value, issuer identifier, exact URI of the target endpoint as `aud`, key registered by the client. Client assertions must be audience-bound to one exact endpoint. | B6 |

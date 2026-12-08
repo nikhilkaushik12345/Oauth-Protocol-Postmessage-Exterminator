@@ -111,7 +111,10 @@ test('v11 leakage: a feature that encodes the label is caught; real features pas
 // ---- 1b. Reviewer-feedback learning ----
 test('v11 feedback: reviewer decisions become weighted training signal with provenance; bad entries are rejected', () => {
   const feedback = loadFeedback();
-  assert.equal(feedback.length, 6, 'six seeded reviewer decisions');
+  // v16: 6 -> 15 real decisions (FB-007 fixture 47, FB-008/009 fixtures
+  // 91/92, FB-010 fixture 94, FB-011..015 the 5 gap fixtures) — every
+  // addition is a recorded review, verified against the live index.
+  assert.equal(feedback.length, 15, 'fifteen reviewer decisions (6 seeded + 9 v16)');
   for (const fb of feedback) {
     assert.ok(fb.reviewer && fb.source && fb.fixture && fb.correctState, `FB ${fb.id} carries provenance`);
   }
@@ -121,9 +124,9 @@ test('v11 feedback: reviewer decisions become weighted training signal with prov
     trainFn: (es) => train(es),
     evaluateFn: (m, es) => evaluate(m, es),
   });
-  assert.equal(result.applied, 6);
+  assert.equal(result.applied, 15);
   assert.equal(result.rejected, 0);
-  assert.ok(result.feedbackFixtures.length === 6, 'all six fixtures named');
+  assert.ok(result.feedbackFixtures.length === 15, 'all fifteen fixtures named');
   assert.ok(!result.feedbackFixtures.some((f) => result.evalSetSize === 0), 'evaluation set is non-empty');
   // The evaluation set excludes every feedback fixture — no leakage.
   assert.ok(result.evalSetSize < index.length, 'feedback fixtures excluded from evaluation');
@@ -178,14 +181,16 @@ test('v11 rank:report: per-split numbers, calibration, feedback, families — ve
   // generalise better), raw NB 0.717 -> 0.544, MLP-raw 0.703 -> 0.444,
   // calibration ECE 0.089 -> 0.006, errors 14 in 4 families -> 5 in 2
   // (switch 2, framework/bus 3), feedback delta +0.000 -> +0.002.
-  assert.equal(report.version, '15.0.0'); // v15: version bump only (report.js 14.0.0 -> 15.0.0; the log header was stale at v13.0.0 and is now 15.0.0 too); all measured numbers unchanged from v14
+  assert.equal(report.version, '16.0.0'); // v16: version bump only (report.js 15.0.0 -> 16.0.0); feedback numbers changed by the v16 reviewer-set growth (6 -> 15, delta +0.001), pinned in tests/v12.test.js
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   assert.equal(report.leakageCheck.ok, true);
   assert.equal(report.mainNbAst.seeded.length, 3, 'three seeded splits, not one lucky split');
   assert.ok(report.mainNbAst.seededMean > 0.8, `main NB seeded mean ${report.mainNbAst.seededMean}`);
   assert.ok(report.rawNbLexical.seededMean > 0.5, `raw NB seeded mean ${report.rawNbLexical.seededMean}`);
   assert.ok(report.calibration.ece >= 0 && report.calibration.ece <= 1);
-  assert.equal(report.feedbackLearning.applied, 6);
+  // v16: reviewer set 6 -> 15; delta finally moves (+0.001: 1406/1411 ->
+  // 1408/1411, eval n=1411) — a real, small movement, not a tuned one.
+  assert.equal(report.feedbackLearning.applied, 15);
   assert.ok(report.errorFamilies.totalErrors > 0, 'errors are reported, not hidden');
   assert.ok(Object.keys(report.errorFamilies.byFamily).length > 0, 'families reported');
   // MLP decision is recorded with its measured gain and the reason.

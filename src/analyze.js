@@ -8,7 +8,7 @@ const { discover } = require('./discovery');
 const { analyseOrigin, analyseDataflow } = require('./origin');
 const { EvidenceStore } = require('./evidence');
 const { shortHash } = require('./redact');
-const { diskGet, diskPut, setDiskCacheEnabled, isDiskCacheEnabled, relabelResult } = require('./cache');
+const { diskGet, diskPut, setDiskCacheEnabled, isDiskCacheEnabled, neutralizeForCache, relabelCachedResult } = require('./cache');
 
 const ANALYSIS_VERSION = '2.0.0';
 const cache = new Map(); // hash -> result (in-memory; content-hash keyed)
@@ -36,13 +36,12 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   const cacheKey = `${hash}:${ANALYSIS_VERSION}:${ctxKey}:${referrerPolicy || ''}`;
   if (cache.has(cacheKey)) {
     const hit = cache.get(cacheKey);
-    // The stored result carries the filePath it was first analysed
-    // under; the caller asked for this filePath — identical content
-    // in two files must not report the wrong one. v15: relabel the
-    // NESTED paths too (taint.leaks[].file, lifecycle node ids,
-    // entities[].filePath, ...) — before v15 only the top level was
-    // rewritten and the nested references leaked the first file.
-    return { ...relabelResult(hit, hit.filePath, filePath), cacheHit: true, filePath };
+    // v16: the memory cache stores path-neutral results (see
+    // src/cache.js) — the hit is relabelled from the sentinel (or, for
+    // a pre-v16 in-memory entry, from the first-analysed file's path)
+    // to the requested filePath. Identical content in two files must
+    // not report the wrong one.
+    return { ...relabelCachedResult(hit, filePath), cacheHit: true, filePath };
   }
   // v12: cross-run disk cache (content-hash keyed, invalidated by the
   // analyser fingerprint — see src/cache.js). A disk hit is warmed
@@ -50,9 +49,9 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   const disk = diskGet(cacheKey);
   if (disk) {
     cache.set(cacheKey, disk);
-    // v15: same nested relabel as the memory hit — the disk entry was
-    // stored under the first-analysed file's paths.
-    return { ...relabelResult(disk, disk.filePath, filePath), cacheHit: true, diskCacheHit: true, filePath };
+    // v16: the disk entry is stored path-neutral; relabel the sentinel
+    // to the requested filePath (same helper as the memory hit).
+    return { ...relabelCachedResult(disk, filePath), cacheHit: true, diskCacheHit: true, filePath };
   }
   const parsed = parseSource({ content, filePath });
   const store = new EvidenceStore({ analysisVersion: ANALYSIS_VERSION, sourceRef: filePath });
@@ -66,7 +65,9 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   if (!parsed.ok || !parsed.ast) {
     store.addEvidence({ category: 'STATIC_SOURCE', entityIds: [], location: null, method: 'STATIC_AST', classification: 'STATIC', resolution: 'UNKNOWN', role: 'contradicting', detail: `parse failed: ${parsed.errors.map((e) => e.message).join('; ')}` });
     result.evidence = store.toJSON();
-    cache.set(cacheKey, result);
+    // v16: store path-neutral (the memory cache and diskPut both
+    // neutralise; the returned result keeps its real paths).
+    cache.set(cacheKey, neutralizeForCache(result));
     diskPut(cacheKey, result);
     return result;
   }
@@ -76,6 +77,11 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   }
   // File-level string constants (for dynamic-regex resolution, Phase 2):
   // const ORIGIN_PATTERN = '^https://...$' at module scope.
+  // v16: single-quasi template literals are static strings too
+  // (`const TRUSTED = `https://...``) — collect them as well, so the
+  // const-origin resolver (origin.js) and the regex/import resolvers
+  // see them. Multi-quasi templates (with ${...}) stay uncollected:
+  // they are dynamic, never guessed.
   const stringConsts = new Map();
   {
     const traverseLocal = require('@babel/traverse').default;
@@ -84,6 +90,9 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
         const n = p.node;
         if (n.id && n.id.type === 'Identifier' && n.init && n.init.type === 'StringLiteral') {
           stringConsts.set(n.id.name, n.init.value);
+        } else if (n.id && n.id.type === 'Identifier' && n.init && n.init.type === 'TemplateLiteral' &&
+            n.init.quasis.length === 1 && n.init.expressions.length === 0) {
+          stringConsts.set(n.id.name, n.init.quasis[0].value.cooked);
         }
       },
     });
@@ -260,7 +269,8 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   // v1: no cross-file correlation, record as NOT_ANALYZED.
   const snap = store.toJSON();
   result.evidence = snap.evidence; result.edges = snap.edges; result.entities = snap.entities;
-  cache.set(cacheKey, result);
+  // v16: store path-neutral (see the parse-failed branch above).
+  cache.set(cacheKey, neutralizeForCache(result));
   diskPut(cacheKey, result);
   return result;
 }

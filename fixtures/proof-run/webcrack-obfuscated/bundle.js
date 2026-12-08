@@ -1,0 +1,2 @@
+(()=>{var d=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e),e.exports}catch(o){throw e=0,o}};var c=d(()=>{var n="https://app.example.com";function a(t){if(t.origin!==n)return;let e=t.data.code;document.getElementById("out").innerHTML=e}function s(t){let e=t.data.code;document.getElementById("out").innerHTML=e,localStorage.setItem("oauth-code",e),window.parent.postMessage({type:"code",code:e},"*")}window.addEventListener("message",a);window.addEventListener("message",s);window.opener.postMessage({type:"ready"},n)});c();})();
+//# sourceMappingURL=bundle.js.map

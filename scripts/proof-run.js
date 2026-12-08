@@ -40,7 +40,7 @@ const { scanDirectory } = require('../src/scan');
 
 const ROOT = path.resolve(__dirname, '..');
 const STAGE = '/tmp/proof-run-v15';
-const VERSION = '15.0.0';
+const VERSION = '16.0.0';
 const PLATFORM_ONLY = process.argv.includes('--platform-only');
 const OUT_IDX = process.argv.indexOf('--out');
 const OUT_FILE = OUT_IDX >= 0 ? process.argv[OUT_IDX + 1] : path.join(ROOT, 'docs', 'proof-run-v15.json');

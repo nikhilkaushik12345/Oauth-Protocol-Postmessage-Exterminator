@@ -2,7 +2,8 @@
 'use strict';
 // CLI: node src/index.js analyze <file.js> [--json]
 //      node src/index.js benchmark
-//      node src/index.js scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>]
+//      node src/index.js scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] [--deobfuscate]
+//      node src/index.js deobfuscate <file.js> [--out <dir>] [--json]
 //      node src/index.js demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|crosswindow|all> [--provider mcp|cdp|auto] [--json]
 //      node src/index.js checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary]
 //      node src/index.js matrix [--full] [--provider mcp|cdp|auto] [--json]
@@ -13,11 +14,12 @@ const { analyzeFile } = require('./analyze');
 const { parseAllowlist } = require('./allowlist');
 
 function parseFlags(rest) {
-  const flags = { json: false, out: null, allow: [], provider: 'auto', listener: null, sender: null, html: null, full: false, canary: false, workers: 1 };
+  const flags = { json: false, out: null, allow: [], provider: 'auto', listener: null, sender: null, html: null, full: false, canary: false, workers: 1, deobfuscate: false };
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--json') flags.json = true;
     else if (rest[i] === '--full') flags.full = true;
     else if (rest[i] === '--canary') flags.canary = true;
+    else if (rest[i] === '--deobfuscate') flags.deobfuscate = true;
     else if (rest[i] === '--out') flags.out = rest[++i];
     else if (rest[i] === '--allow') flags.allow = parseAllowlist(rest[++i]);
     else if (rest[i] === '--provider') flags.provider = rest[++i];
@@ -42,14 +44,66 @@ async function main() {
     let result;
     const abs = target ? path.resolve(target) : '';
     if (flags.workers > 1 && abs && fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
+      // v16: the parallel scan does not deobfuscate (serial only) —
+      // say so instead of silently ignoring the flag.
+      if (flags.deobfuscate) console.log('note: --deobfuscate is serial-only; the parallel scan analyses the original files (run without --workers to deobfuscate)');
       result = await scanDirectoryParallel(abs, { allowlist: flags.allow, workers: flags.workers });
     } else {
-      result = await scanTarget(target, { allowlist: flags.allow });
+      result = await scanTarget(target, { allowlist: flags.allow, deobfuscate: flags.deobfuscate });
     }
     if (flags.out) fs.writeFileSync(flags.out, JSON.stringify(result, null, 2));
     if (flags.json) { console.log(JSON.stringify(result, null, 2)); return; }
     console.log(formatScanSummary(result));
     if (flags.out) console.log(`JSON written to ${flags.out}`);
+    return;
+  }
+  if (cmd === 'deobfuscate' && arg) {
+    // v16: one-off webcrack pre-stage — deobfuscate a file and show
+    // what the platform sees before vs after. Never changes the
+    // input file; the output goes to --out (default: <dir>/deobfuscated).
+    const flags = parseFlags(rest);
+    const { looksObfuscated, runWebcrack, isWebcrackAvailable, WEBCRACK_VERSION } = require('./deobfuscate');
+    const abs = path.resolve(arg);
+    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) throw new Error(`deobfuscate: no such file: ${arg}`);
+    const content = fs.readFileSync(abs, 'utf8');
+    const { analyzeSource } = require('./analyze');
+    const before = analyzeSource({ content, filePath: path.basename(abs) });
+    const detected = looksObfuscated(content);
+    const outDir = flags.out ? path.resolve(flags.out) : path.join(path.dirname(abs), 'deobfuscated');
+    const out = {
+      file: abs, webcrack: WEBCRACK_VERSION, looksObfuscated: detected.obfuscated, signals: detected.signals,
+      before: { listeners: before.listeners.length, senders: before.senders.length, leaks: (before.taint.leaks || []).map((l) => l.kind) },
+      deobfuscated: false, after: null, outputDir: null,
+    };
+    if (!detected.obfuscated) {
+      out.reason = 'not obfuscated (no decoder signals) — nothing to deobfuscate';
+    } else if (!isWebcrackAvailable()) {
+      out.reason = 'webcrack is not available (no WEBCRACK_BIN, no webcrack on PATH, no npx)';
+    } else {
+      const run = runWebcrack(abs, outDir);
+      const main = run.files[0];
+      const afterContent = fs.readFileSync(main, 'utf8');
+      const after = analyzeSource({ content: afterContent, filePath: path.basename(abs) });
+      out.deobfuscated = true;
+      out.outputDir = outDir;
+      out.outputFile = main;
+      out.via = run.via;
+      out.extraFiles = run.files.slice(1);
+      out.after = { listeners: after.listeners.length, senders: after.senders.length, leaks: (after.taint.leaks || []).map((l) => l.kind) };
+      out.gain = {
+        listeners: out.after.listeners - out.before.listeners,
+        senders: out.after.senders - out.before.senders,
+        leaks: out.after.leaks.length - out.before.leaks.length,
+      };
+    }
+    if (flags.json) { console.log(JSON.stringify(out, null, 2)); return; }
+    console.log(`Deobfuscate: ${abs} (webcrack ${WEBCRACK_VERSION})`);
+    console.log(`  looks obfuscated: ${detected.obfuscated} (${detected.signals.join(', ') || 'no signals'})`);
+    console.log(`  before: listeners=${out.before.listeners} senders=${out.before.senders} leaks=${out.before.leaks.length} [${out.before.leaks.join(', ')}]`);
+    if (!out.deobfuscated) { console.log(`  not deobfuscated: ${out.reason}`); return; }
+    console.log(`  output: ${out.outputFile} (via ${out.via})`);
+    console.log(`  after: listeners=${out.after.listeners} senders=${out.after.senders} leaks=${out.after.leaks.length} [${out.after.leaks.join(', ')}]`);
+    console.log(`  gain: listeners +${out.gain.listeners}, senders +${out.gain.senders}, leaks +${out.gain.leaks}`);
     return;
   }
   if (cmd === 'taint' && arg) {
@@ -317,7 +371,7 @@ async function main() {
     }
     return;
   }
-  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|crosswindow|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary] | matrix [--full] [--provider mcp|cdp|auto] [--json] | canary <dirty-leak|dirty-safe|all> [--json] | scoped-taint <dir-or-file> [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
+  console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] [--deobfuscate] | deobfuscate <file.js> [--out <dir>] [--json] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|crosswindow|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary] | matrix [--full] [--provider mcp|cdp|auto] [--json] | canary <dirty-leak|dirty-safe|all> [--json] | scoped-taint <dir-or-file> [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
   process.exitCode = 2;
 }
 if (require.main === module) main();

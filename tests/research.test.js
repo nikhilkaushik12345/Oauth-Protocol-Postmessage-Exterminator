@@ -99,21 +99,22 @@ test('Phase 8: knowledge base now holds K-007..K-012 from real fixture behaviour
   assert.equal(items.find((i) => i.id === 'K-001').status, 'CONFIRMED');
 });
 
-test('v15 knowledge: K-121 quotes RFC 10017 §6.3.3.3 verbatim (initiator/receiver origin) and attributes the * prohibition to RFC 9700 §4.17', () => {
+test('v15 knowledge: K-121 quotes RFC 10017 §6.3.3.3 verbatim (initiator/receiver origin) and attributes the * prohibition to RFC 9700 §4.17.2 (v16: sharpened from §4.17)', () => {
   const items = list();
   const k121 = items.find((i) => i.id === 'K-121');
   assert.ok(k121, 'K-121 must exist');
-  assert.equal(k121.version, 2, 'K-121 was corrected in v15 — version must be 2');
+  assert.equal(k121.version, 3, 'K-121 was corrected in v15 (v2) and sharpened in v16 (v3: §4.17 -> §4.17.2)');
   assert.match(k121.pattern, /initiator origin/);
   assert.match(k121.pattern, /receiver origin/);
   assert.match(k121.pattern, /RFC 10017 §6\.3\.3\.3/);
-  assert.match(k121.pattern, /RFC 9700 §4\.17/);
+  assert.match(k121.pattern, /RFC 9700 §4\.17\.2/);
   assert.ok(!/receiving origin/.test(k121.pattern), 'the old "receiving origin" phrasing must not survive as an RFC quote');
   assert.ok(!/initiating origin/.test(k121.pattern), 'the old "initiating origin" paraphrase must not survive');
   // Substance kept: both sides verified separately, which side is reported, never merged.
   assert.match(k121.pattern, /report which side is unverified/);
   assert.match(k121.pattern, /never merge/);
   assert.match(k121.reviewer, /v15 correction C1/);
+  assert.match(k121.reviewer, /v16 correction C3/);
 });
 
 test('v15 knowledge: K-123 cites OAuth 2.1 draft-17 (31 Oct 2026), not draft-15', () => {
@@ -131,7 +132,7 @@ test('v15 knowledge: K-123 cites OAuth 2.1 draft-17 (31 Oct 2026), not draft-15'
   assert.match(k123.pattern, /Implicit and ROPC grants removed/);
 });
 
-test('v15 knowledge (verify-only): K-366 FedCM and K-358 WebAuthn L3 wordings stand; no other item claims a navigator.login surface; K-348 untouched', () => {
+test('v15 knowledge (verify-only): K-366 FedCM and K-358 WebAuthn L3 wordings stand; no other item claims a navigator.login surface; K-348 fixed in v16 (was untouched in v15)', () => {
   const items = list();
   const k366 = items.find((i) => i.id === 'K-366');
   assert.ok(k366, 'K-366 must exist');
@@ -143,13 +144,18 @@ test('v15 knowledge (verify-only): K-366 FedCM and K-358 WebAuthn L3 wordings st
   const k358 = items.find((i) => i.id === 'K-358');
   assert.ok(k358, 'K-358 must exist');
   assert.match(k358.pattern, /\(WebAuthn Level 3, W3C Recommendation 25 Aug 2026\)/);
-  // K-348 is deliberately NOT touched in v15 (see PHASE_REPORT v15
-  // notes): its version stays 1 and its wording is unchanged, even
-  // though the MAY-accept sentence it cites lives in RFC 10017
-  // §6.3.3.2, not §6.3.3.2.1 — that citation note is recorded, not
-  // silently rewritten.
+  // v16: the correction pass the v15 note anticipated — K-348 IS fixed
+  // in v16 with the same RFC-verified method (exact-match search of the
+  // local RFC text): its version is 2, the section is §6.3.3.2 (not
+  // §6.3.3.2.1), the draft citation is §7.3.2 (not §7), and the pattern
+  // quotes the RFC sentence verbatim.
   const k348 = items.find((i) => i.id === 'K-348');
   assert.ok(k348, 'K-348 must exist');
-  assert.equal(k348.version, 1, 'K-348 must stay version 1 in v15');
-  assert.match(k348.pattern, /RFC 10017 §6\.3\.3\.2\.1/);
+  assert.equal(k348.version, 2, 'K-348 corrected in v16 — version must be 2');
+  assert.match(k348.pattern, /RFC 10017 §6\.3\.3\.2 /);
+  assert.ok(!/RFC 10017 §6\.3\.3\.2\.1/.test(k348.pattern), 'the wrong §6.3.3.2.1 section must not survive');
+  assert.match(k348.pattern, /§7\.3\.2/);
+  assert.ok(!/OAuth 2\.1 §7/.test(k348.pattern), 'the bare "OAuth 2.1 §7" citation must not survive (sharpened to §7.3.2)');
+  assert.match(k348.pattern, /this exact match of registered absolute HTTPS URIs MAY be accepted/);
+  assert.match(k348.reviewer, /v16 correction/);
 });

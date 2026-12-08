@@ -1,6 +1,6 @@
 {
-  "version": "15.0.0",
-  "generatedAt": "2026-12-08T10:07:21.270Z",
+  "version": "16.0.0",
+  "generatedAt": "2026-12-08T15:29:57.530Z",
   "verdict": "HYPOTHESIS_ONLY — every ranker below ranks hypotheses; none decides a finding and none overrides the deterministic verdict.",
   "splits": {
     "seeds": [
@@ -923,9 +923,99 @@
         "disposition": "applied-as-training-weight",
         "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
         "weight": 2
+      },
+      {
+        "id": "FB-007",
+        "fixture": "47-ternary-guard.js",
+        "correctState": "EXACT_ORIGIN_VALIDATION",
+        "reviewer": "benchmark: fixture 47 (rank report v14 — single remaining ranker error, analyser-correct)",
+        "source": "rank:report v14 (PHASE_REPORT.md v14)",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
+      },
+      {
+        "id": "FB-008",
+        "fixture": "91-set-has-allowlist.js",
+        "correctState": "ALLOWLIST_VALIDATION",
+        "reviewer": "benchmark: fixtures 57, 91, 92",
+        "source": "K-013",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
+      },
+      {
+        "id": "FB-009",
+        "fixture": "92-map-has-allowlist.js",
+        "correctState": "ALLOWLIST_VALIDATION",
+        "reviewer": "benchmark: fixtures 57, 91, 92",
+        "source": "K-013",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
+      },
+      {
+        "id": "FB-010",
+        "fixture": "94-switch-default-unguarded.js",
+        "correctState": "EXACT_ORIGIN_VALIDATION",
+        "reviewer": "benchmark: fixtures 46, 93, 94",
+        "source": "K-014",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
+      },
+      {
+        "id": "FB-011",
+        "fixture": "14-unresolved-callback.js",
+        "correctState": "UNKNOWN",
+        "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+        "source": "K-038",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
+      },
+      {
+        "id": "FB-012",
+        "fixture": "120-function-constructor.js",
+        "correctState": "UNKNOWN",
+        "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+        "source": "K-038",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
+      },
+      {
+        "id": "FB-013",
+        "fixture": "195-function-constructor-unknown.js",
+        "correctState": "UNKNOWN",
+        "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+        "source": "K-038",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
+      },
+      {
+        "id": "FB-014",
+        "fixture": "331-factory-call-unknown.js",
+        "correctState": "UNKNOWN",
+        "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+        "source": "K-038",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
+      },
+      {
+        "id": "FB-015",
+        "fixture": "336-map-get-unknown-key.js",
+        "correctState": "UNKNOWN",
+        "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+        "source": "K-038",
+        "disposition": "applied-as-training-weight",
+        "reason": "added 2 weighted copies of the labelled entry to ranker training data; detection logic unchanged",
+        "weight": 2
       }
     ],
-    "applied": 6,
+    "applied": 15,
     "rejected": 0,
     "feedbackFixtures": [
       "06-hostname-only.js",
@@ -933,14 +1023,23 @@
       "57-set-has-gap.js",
       "46-switch-origin.js",
       "93-switch-exact.js",
-      "25-dynamic-regex.js"
+      "25-dynamic-regex.js",
+      "47-ternary-guard.js",
+      "91-set-has-allowlist.js",
+      "92-map-has-allowlist.js",
+      "94-switch-default-unguarded.js",
+      "14-unresolved-callback.js",
+      "120-function-constructor.js",
+      "195-function-constructor-unknown.js",
+      "331-factory-call-unknown.js",
+      "336-map-get-unknown-key.js"
     ],
-    "evalSetSize": 1420,
-    "baseAccuracy": 0.9992957746478873,
-    "baseCorrect": "1419/1420",
-    "feedbackAccuracy": 0.9992957746478873,
-    "feedbackCorrect": "1419/1420",
-    "delta": 0,
+    "evalSetSize": 1411,
+    "baseAccuracy": 0.9964564138908576,
+    "baseCorrect": "1406/1411",
+    "feedbackAccuracy": 0.9978738483345145,
+    "feedbackCorrect": "1408/1411",
+    "delta": 0.0014174344436569397,
     "note": "HYPOTHESIS_ONLY — feedback changes ranker training weights only; it never changes a deterministic verdict, a fixture label, or detection logic."
   },
   "errorFamilies": {

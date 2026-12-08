@@ -36,9 +36,15 @@ test('static taint: scan of the fixture dir totals sources/sinks/leaks and ranks
   // (wholesale event.data over-firing, bare-location property reads, and
   // .origin sub-expressions each minted a duplicate source). The verdicts
   // did not move: sinks 22, leaks 20, same leak kinds per fixture.
-  assert.equal(s.totals.taintSources, 32);
-  assert.equal(s.totals.taintSinks, 22);
-  assert.equal(s.totals.taintLeaks, 20);
+  // v16: 32/22/20 -> 43/31/25 — nine new fixtures (26-34, guard-aware
+  // sink classification): +9 sinks (one per fixture), +11 sources
+  // (one receipt per fixture + a url-location source in 28 and 34),
+  // +6 leaks (27/28/29x2/30/34) - 1 (fixture 05 reclassified to a
+  // guarded-sink non-leak). Per-fixture kinds are asserted exactly by
+  // the test above; these totals are the scan-level cross-check.
+  assert.equal(s.totals.taintSources, 43);
+  assert.equal(s.totals.taintSinks, 31);
+  assert.equal(s.totals.taintLeaks, 25);
   assert.ok(s.taintReviewQueue.length >= 1, 'review queue must rank the ambiguous leaks');
   assert.ok(s.taintReviewQueue[0].file.includes('10-ambiguous-dynamic'), `first in review queue: ${s.taintReviewQueue[0].file}`);
   assert.ok(s.taintReviewQueue[0].pLeak > 0.9, `ambiguous leak P(leak)=${s.taintReviewQueue[0].pLeak}`);
@@ -113,7 +119,10 @@ test('runtime taint: LEAK flow (MCP) — same leak counts as CDP', { timeout: 18
 
 test('ranker (hypothesis-only): CV + held-out measured, ambiguous leak tops the review queue', () => {
   const res = runTaintEvaluation();
-  assert.equal(res.entries, 27);
+  // v16: 27 -> 36 entries — the 9 new guard-aware fixtures 26–34
+  // (05 reclassified leak -> safe in the same change; the dataset
+  // grows by the 9 new files, not by relabelling).
+  assert.equal(res.entries, 36);
   assert.ok(res.cvMean >= 0.6, `CV mean ${res.cvMean}`);
   assert.ok(res.heldOut.accuracy >= 0.5, `held-out ${res.heldOut.accuracy}`);
   assert.ok(res.reviewQueue.length >= 1);

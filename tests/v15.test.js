@@ -95,36 +95,42 @@ test('v15 classifyOriginalSource: node_modules / bundler runtime / node: are lib
   assert.equal(classifyOriginalSource('<anonymous>'), 'unknown');
 });
 
-test('v15 attribution: 337 bundle separates 18 library leaks from 1 app leak (v14 reported 19 undifferentiated)', () => {
+test('v15 attribution: 337 bundle separates 18 library leaks from 1 app leak (v14 reported 19 undifferentiated) — updated by v16 to 18 library / 0 app: guard-aware sink classification kills the 1 residual app FP (the guarded-receipt innerHTML sink in main.jsx) and touches no library leak', () => {
   const r = scanDirectory(path.join(ROOT, 'fixtures', '337-real-bundle-react'));
-  assert.equal(r.totals.taintLeaks, 19, 'v14 baseline: 19 leaks on the 337 bundle');
+  assert.equal(r.totals.taintLeaks, 18, 'v16: 19 - 1 guarded app sink = 18');
   assert.deepEqual(
     { app: r.taintAttribution.app, library: r.taintAttribution.library, unknown: r.taintAttribution.unknown, total: r.taintAttribution.total },
-    { app: 1, library: 18, unknown: 0, total: 19 },
+    { app: 0, library: 18, unknown: 0, total: 18 },
   );
   const appLeaks = r.taintLeaks.filter((l) => l.origin === 'app');
-  assert.equal(appLeaks.length, 1);
-  assert.equal(appLeaks[0].kind, 'dom-sink');
-  assert.ok(appLeaks[0].originSource.endsWith('real-bundles-src/react-app/src/main.jsx'), `the one app leak must map to the app source: ${appLeaks[0].originSource}`);
+  assert.equal(appLeaks.length, 0);
+  // The former residual app leak is still visible as a guarded-sink
+  // NON-LEAK on the app file (it is reclassified, never dropped): the
+  // bundle analysis must carry it in nonLeaks with the guard cited.
+  const a = require('../src/analyze').analyzeFile(path.join(ROOT, 'fixtures', '337-real-bundle-react', 'bundle.js'));
+  const guarded = (a.taint.nonLeaks || []).filter((l) => l.kind === 'guarded-sink');
+  assert.ok(guarded.length >= 1, 'the 337 app innerHTML sink must survive as a guarded-sink non-leak');
+  assert.ok(guarded.some((l) => (l.snippet || '').includes('innerHTML')), 'the guarded-sink non-leak must be the innerHTML sink');
+  assert.ok(guarded.every((l) => l.validationLinked === true), 'guarded-sink non-leaks must be validation-linked');
   // Every library leak must name a node_modules original — and the
   // true-leak kinds on the other bundles must stay app (checked in
   // the proof-run re-measurement, docs/proof-run-v15.md).
   for (const l of r.taintLeaks.filter((x) => x.origin === 'library')) {
     assert.ok(l.originSource.includes('node_modules'), `library leak must map into node_modules: ${l.originSource}`);
   }
-  // The residual app leak is the guarded-receipt innerHTML sink in
-  // main.jsx (exact-origin guard, event.data.html) — a taint-engine
-  // precision nuance (sink classification does not consult the
-  // receipt guard), NOT a framework-internal claim. Separation does
-  // not hide it: it is still reported, as app code.
-  assert.equal(r.taintAttribution.byKind['dom-sink'].app, 1);
+  // v16: the residual app leak is gone — the guarded-receipt innerHTML
+  // sink in main.jsx (exact-origin guard, event.data.html) is now a
+  // guarded-sink non-leak, not a dom-sink leak. Separation does not
+  // hide it: it is still reported, as app code, in nonLeaks.
+  assert.equal(r.taintAttribution.byKind['dom-sink'].app, 0);
   assert.equal(r.taintAttribution.byKind['dom-sink'].library, 2);
 });
 
 test('v15 attribution: plain-source dir is all app, nothing unknown', () => {
   const r = scanDirectory(path.join(ROOT, 'fixtures', 'taint'));
-  assert.equal(r.taintAttribution.total, 20);
-  assert.equal(r.taintAttribution.app, 20);
+  // v16: 20 -> 25 (nine new fixtures 26-34: +6 leaks - 1 reclassified 05).
+  assert.equal(r.taintAttribution.total, 25);
+  assert.equal(r.taintAttribution.app, 25);
   assert.equal(r.taintAttribution.library, 0);
   assert.equal(r.taintAttribution.unknown, 0);
 });
@@ -200,11 +206,14 @@ test('v15 sourcemap cache: cached and uncached chain resolution agree on the 337
   // The cache must actually have been used (tracers built once).
   assert.ok(cache.tracerByPath.size >= 1, 'at least one TraceMap must have been cached');
   // attributeLocation through the shared cache agrees with the
-  // uncached resolver on the app sink's position.
-  const r = scanDirectory(dir);
-  const appLeak = r.taintLeaks.find((l) => l.origin === 'app');
-  assert.ok(appLeak, 'the app leak must exist');
-  const a = attributeLocation({ dir, file: 'bundle.js', line: appLeak.location.start.line, column: appLeak.location.start.column, isMinified: true, cache });
+  // uncached resolver on the app sink's position. v16: the app sink
+  // is no longer a LEAK (guard-aware classification makes it a
+  // guarded-sink non-leak), so its position comes from the
+  // analyzeFile nonLeaks instead of the scan's leak list.
+  const aFile = require('../src/analyze').analyzeFile(path.join(dir, 'bundle.js'));
+  const appSink = (aFile.taint.nonLeaks || []).find((l) => l.kind === 'guarded-sink');
+  assert.ok(appSink, 'the app guarded-sink non-leak must exist');
+  const a = attributeLocation({ dir, file: 'bundle.js', line: appSink.location.start.line, column: appSink.location.start.column, isMinified: true, cache });
   assert.equal(a.origin, 'app');
   assert.ok(a.originSource.endsWith('main.jsx'));
 });

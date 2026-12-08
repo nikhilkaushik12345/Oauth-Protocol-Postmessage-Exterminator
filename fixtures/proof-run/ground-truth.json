@@ -1,12 +1,12 @@
 {
-  "notes": "Proof-run ground truth (v14). Labels were read from the readable sources by hand BEFORE any tool ran on the bundles \u2014 the bundles are the held-out targets. Listeners = message-listener registrations in source; senders = postMessage calls in source; leaks = the taint findings the source semantics imply (receipt / wildcard-send / url-echo-send / storage / network-exfiltration). 337-339 ground truth is taken from the v9/v10/v12/v13 analyses of those bundles (guarded/addressed throughout \u2014 no leaks); the three new apps add the unguarded/wildcard/channel/worker shapes 337-339 lack. This file is NOT benchmark ground truth and these targets are NOT in fixtures/manifest.json.",
+  "notes": "Proof-run ground truth (v14). Labels were read from the readable sources by hand BEFORE any tool ran on the bundles — the bundles are the held-out targets. Listeners = message-listener registrations in source; senders = postMessage calls in source; leaks = the taint findings the source semantics imply (receipt / wildcard-send / url-echo-send / storage / network-exfiltration). 337-339 ground truth is taken from the v9/v10/v12/v13 analyses of those bundles (guarded/addressed throughout — no leaks); the three new apps add the unguarded/wildcard/channel/worker shapes 337-339 lack. This file is NOT benchmark ground truth and these targets are NOT in fixtures/manifest.json.",
   "targets": [
     {
       "dir": "337-real-bundle-react",
       "kind": "existing bundle",
       "leaks": [],
       "listeners": 2,
-      "notes": "React Router callback app: exact-origin app listener (innerHTML sink, guarded) + addressed opener post of the code; PLUS the React scheduler MessageChannel listener/sender bundled into the artifact (port1.onmessage + port2.postMessage(null), no origin concept). No leak in app code; the platform reports 19 taint claims on the bundle, all framework-internal sinks (console/storage/dom-sink) \u2014 recorded as false positives vs app-code ground truth.",
+      "notes": "React Router callback app: exact-origin app listener (innerHTML sink, guarded) + addressed opener post of the code; PLUS the React scheduler MessageChannel listener/sender bundled into the artifact (port1.onmessage + port2.postMessage(null), no origin concept). No leak in app code; the platform reports 18 taint claims on the bundle, all framework-internal sinks (console/storage/dom-sink) — recorded as false positives vs app-code ground truth. (v16: was 19 — the 1 app dom-sink claim is now a guarded-sink non-leak under guard-aware sink classification.)",
       "senders": 2
     },
     {

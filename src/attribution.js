@@ -139,6 +139,13 @@ function attributeLeaks(report, dir) {
     if (!listenersById.has(l.id)) listenersById.set(l.id, l);
     else listenersById.set(l.id, null); // ambiguous — do not guess
   }
+  // v16: leaks in deobfuscated files are origin 'unknown' — the
+  // original bundle's source map does not apply to deobfuscated
+  // positions, so resolving through it would misattribute (the map
+  // would return the nearest mapping for an unrelated position).
+  // The file is named in report.deobfuscatedFiles by the scan that
+  // deobfuscated it; without that list nothing is skipped.
+  const deobfuscatedFiles = new Set((report && report.deobfuscatedFiles) || []);
   const listenerLocationFor = (leak) => {
     if (!leak.listenerId) return null;
     const li = listenersByFileId.get(`${leak.file}\0${leak.listenerId}`) || listenersById.get(leak.listenerId);
@@ -150,23 +157,30 @@ function attributeLeaks(report, dir) {
     let loc = leak.location && leak.location.start ? leak.location.start : null;
     if (!loc) loc = listenerLocationFor(leak);
     const pf = byFile.get(leak.file);
-    const a = attributeLocation({
-      dir,
-      file: leak.file,
-      line: loc ? loc.line : null,
-      column: loc ? loc.column : null,
-      isMinified: pf ? Boolean(pf.isMinified) : false,
-      cache, memo,
-    });
-    leak.origin = a.origin;
-    leak.originSource = a.originSource;
-    leak.originReason = a.originReason;
-    if (a.originLine != null) leak.originLine = a.originLine;
-    if (a.originColumn != null) leak.originColumn = a.originColumn;
-    attribution[a.origin] += 1;
+    if (deobfuscatedFiles.has(leak.file)) {
+      leak.origin = 'unknown';
+      leak.originSource = null;
+      leak.originReason = 'deobfuscated input — the original bundle source map does not apply to deobfuscated positions; app vs library is not resolved for this file';
+    } else {
+      const a = attributeLocation({
+        dir,
+        file: leak.file,
+        line: loc ? loc.line : null,
+        column: loc ? loc.column : null,
+        isMinified: pf ? Boolean(pf.isMinified) : false,
+        cache, memo,
+      });
+      leak.origin = a.origin;
+      leak.originSource = a.originSource;
+      leak.originReason = a.originReason;
+      if (a.originLine != null) leak.originLine = a.originLine;
+      if (a.originColumn != null) leak.originColumn = a.originColumn;
+    }
+    const origin = leak.origin;
+    attribution[origin] += 1;
     const kind = leak.kind || 'unknown-kind';
     if (!attribution.byKind[kind]) attribution.byKind[kind] = { app: 0, library: 0, unknown: 0, total: 0 };
-    attribution.byKind[kind][a.origin] += 1;
+    attribution.byKind[kind][origin] += 1;
     attribution.byKind[kind].total += 1;
     // Attribute the hop path too when hops carry locations: a path
     // can cross the app/library boundary (app code -> framework
@@ -174,6 +188,9 @@ function attributeLeaks(report, dir) {
     // Hops without a location stay unannotated (origin 'unknown' is
     // only set where a resolution was attempted and failed — here
     // there is nothing to resolve, so the field is left absent).
+    // v16: hops in deobfuscated files are skipped for the same reason
+    // as the leak itself (positions do not map through the original map).
+    if (deobfuscatedFiles.has(leak.file)) continue;
     for (const hop of leak.path || []) {
       if (!hop || !hop.location || !hop.location.start) continue;
       const ha = attributeLocation({
