@@ -1,0 +1,595 @@
+{
+  "generatedAt": "2026-12-08T07:54:50.207Z",
+  "version": "15.0.0",
+  "platformOnly": false,
+  "method": "each tool evaluated on the minified bundle; ground truth hand-labelled from readable source before any tool ran",
+  "v14BaselineNote": "v14 leakTotal per target (no attribution — every leak undifferentiated) is embedded per target as v14LeakTotal; the v14 file is the historical record",
+  "targets": {
+    "337-real-bundle-react": {
+      "groundTruth": {
+        "dir": "337-real-bundle-react",
+        "kind": "existing bundle",
+        "leaks": [],
+        "listeners": 2,
+        "notes": "React Router callback app: exact-origin app listener (innerHTML sink, guarded) + addressed opener post of the code; PLUS the React scheduler MessageChannel listener/sender bundled into the artifact (port1.onmessage + port2.postMessage(null), no origin concept). No leak in app code; the platform reports 19 taint claims on the bundle, all framework-internal sinks (console/storage/dom-sink) — recorded as false positives vs app-code ground truth.",
+        "senders": 2
+      },
+      "v14LeakTotal": 19,
+      "platformBundle": {
+        "listeners": 2,
+        "senders": 2,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED",
+          "EXACT_ORIGIN_VALIDATION"
+        ],
+        "senderOrigins": [
+          "UNKNOWN",
+          "STATIC"
+        ],
+        "senderWindows": [
+          "variable-popup-or-window",
+          "opener"
+        ],
+        "leaks": {
+          "console": 13,
+          "untrusted-origin-send": 1,
+          "dom-sink": 3,
+          "storage": 2
+        },
+        "leakTotal": 19,
+        "leaksApp": 1,
+        "leaksLibrary": 18,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {
+          "console": {
+            "app": 0,
+            "library": 13,
+            "unknown": 0,
+            "total": 13
+          },
+          "untrusted-origin-send": {
+            "app": 0,
+            "library": 1,
+            "unknown": 0,
+            "total": 1
+          },
+          "dom-sink": {
+            "app": 1,
+            "library": 2,
+            "unknown": 0,
+            "total": 3
+          },
+          "storage": {
+            "app": 0,
+            "library": 2,
+            "unknown": 0,
+            "total": 2
+          }
+        },
+        "crossWindowLeaks": 0
+      },
+      "platformSource": {
+        "listeners": 1,
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION"
+        ],
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "opener"
+        ],
+        "leaks": {},
+        "leakTotal": 0,
+        "leaksApp": 0,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {},
+        "crossWindowLeaks": 0
+      },
+      "semgrepBundle": {
+        "findings": 0,
+        "byRule": {},
+        "byFile": {},
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "findings": 0,
+        "byRule": {},
+        "byFile": {},
+        "version": "1.188.0"
+      }
+    },
+    "338-real-bundle-vue": {
+      "groundTruth": {
+        "dir": "338-real-bundle-vue",
+        "kind": "existing bundle",
+        "leaks": [],
+        "listeners": 1,
+        "notes": "Vue mounted listener: exact-origin (innerHTML sink, guarded), addressed parent post. No leak.",
+        "senders": 1
+      },
+      "v14LeakTotal": 0,
+      "platformBundle": {
+        "listeners": 1,
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION"
+        ],
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "parent"
+        ],
+        "leaks": {},
+        "leakTotal": 0,
+        "leaksApp": 0,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {},
+        "crossWindowLeaks": 0
+      },
+      "platformSource": {
+        "listeners": 1,
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION"
+        ],
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "parent"
+        ],
+        "leaks": {},
+        "leakTotal": 0,
+        "leaksApp": 0,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {},
+        "crossWindowLeaks": 0
+      },
+      "semgrepBundle": {
+        "findings": 0,
+        "byRule": {},
+        "byFile": {},
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "findings": 0,
+        "byRule": {},
+        "byFile": {},
+        "version": "1.188.0"
+      }
+    },
+    "339-real-bundle-sdk": {
+      "groundTruth": {
+        "dir": "339-real-bundle-sdk",
+        "kind": "existing bundle",
+        "leaks": [],
+        "listeners": 2,
+        "notes": "SDK bus: exact-origin window listener forwards into a bus; the bus subscriber is counted as a second listener (inherits the emitter validation), addressed opener post. No leak.",
+        "senders": 1
+      },
+      "v14LeakTotal": 0,
+      "platformBundle": {
+        "listeners": 2,
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION",
+          "EXACT_ORIGIN_VALIDATION"
+        ],
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "opener"
+        ],
+        "leaks": {},
+        "leakTotal": 0,
+        "leaksApp": 0,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {},
+        "crossWindowLeaks": 0
+      },
+      "platformSource": {
+        "listeners": 2,
+        "senders": 1,
+        "states": [
+          "EXACT_ORIGIN_VALIDATION",
+          "EXACT_ORIGIN_VALIDATION"
+        ],
+        "senderOrigins": [
+          "STATIC"
+        ],
+        "senderWindows": [
+          "opener"
+        ],
+        "leaks": {},
+        "leakTotal": 0,
+        "leaksApp": 0,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {},
+        "crossWindowLeaks": 0
+      },
+      "semgrepBundle": {
+        "findings": 0,
+        "byRule": {},
+        "byFile": {},
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "findings": 0,
+        "byRule": {},
+        "byFile": {},
+        "version": "1.188.0"
+      }
+    },
+    "react-popup-leak": {
+      "groundTruth": {
+        "dir": "react-popup-leak",
+        "kind": "new app",
+        "leaks": [
+          "unguarded-listener-receipt",
+          "url-echo-send",
+          "wildcard-send"
+        ],
+        "listeners": 1,
+        "notes": "React popup: unguarded listener echoes location.href to the opener wildcard; callback-param code forwarded wildcard.",
+        "senders": 2
+      },
+      "v14LeakTotal": 13,
+      "platformBundle": {
+        "listeners": 2,
+        "senders": 3,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED",
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ],
+        "senderOrigins": [
+          "UNKNOWN",
+          "WILDCARD",
+          "WILDCARD"
+        ],
+        "senderWindows": [
+          "variable-popup-or-window",
+          "opener",
+          "opener"
+        ],
+        "leaks": {
+          "console": 7,
+          "dom-sink": 4,
+          "url-echo-send": 1,
+          "wildcard-send": 1
+        },
+        "leakTotal": 13,
+        "leaksApp": 2,
+        "leaksLibrary": 11,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {
+          "console": {
+            "app": 0,
+            "library": 7,
+            "unknown": 0,
+            "total": 7
+          },
+          "dom-sink": {
+            "app": 0,
+            "library": 4,
+            "unknown": 0,
+            "total": 4
+          },
+          "url-echo-send": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          },
+          "wildcard-send": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          }
+        },
+        "crossWindowLeaks": 0
+      },
+      "platformSource": {
+        "listeners": 1,
+        "senders": 2,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ],
+        "senderOrigins": [
+          "WILDCARD",
+          "WILDCARD"
+        ],
+        "senderWindows": [
+          "opener",
+          "opener"
+        ],
+        "leaks": {
+          "wildcard-send": 1,
+          "url-echo-send": 1
+        },
+        "leakTotal": 2,
+        "leaksApp": 2,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {
+          "wildcard-send": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          },
+          "url-echo-send": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          }
+        },
+        "crossWindowLeaks": 0
+      },
+      "semgrepBundle": {
+        "findings": 2,
+        "byRule": {
+          "semgrep.rules.postmessage-wildcard-target-origin": 2
+        },
+        "byFile": {
+          "bundle.js": 2
+        },
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "findings": 2,
+        "byRule": {
+          "semgrep.rules.postmessage-wildcard-target-origin": 2
+        },
+        "byFile": {
+          "main.jsx": 2
+        },
+        "version": "1.188.0"
+      }
+    },
+    "vue-iframe-storage": {
+      "groundTruth": {
+        "dir": "vue-iframe-storage",
+        "kind": "new app",
+        "leaks": [
+          "storage",
+          "wildcard-send"
+        ],
+        "listeners": 1,
+        "notes": "Vue iframe embed: code from the URL persisted to localStorage and forwarded to the parent wildcard; BroadcastChannel receiver with no origin check.",
+        "senders": 1
+      },
+      "v14LeakTotal": 6,
+      "platformBundle": {
+        "listeners": 1,
+        "senders": 1,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ],
+        "senderOrigins": [
+          "WILDCARD"
+        ],
+        "senderWindows": [
+          "parent"
+        ],
+        "leaks": {
+          "console": 2,
+          "dom-sink": 2,
+          "storage": 1,
+          "wildcard-send": 1
+        },
+        "leakTotal": 6,
+        "leaksApp": 3,
+        "leaksLibrary": 3,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {
+          "console": {
+            "app": 0,
+            "library": 2,
+            "unknown": 0,
+            "total": 2
+          },
+          "dom-sink": {
+            "app": 1,
+            "library": 1,
+            "unknown": 0,
+            "total": 2
+          },
+          "storage": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          },
+          "wildcard-send": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          }
+        },
+        "crossWindowLeaks": 0
+      },
+      "platformSource": {
+        "listeners": 1,
+        "senders": 1,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ],
+        "senderOrigins": [
+          "WILDCARD"
+        ],
+        "senderWindows": [
+          "parent"
+        ],
+        "leaks": {
+          "storage": 1,
+          "wildcard-send": 1
+        },
+        "leakTotal": 2,
+        "leaksApp": 2,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {
+          "storage": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          },
+          "wildcard-send": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          }
+        },
+        "crossWindowLeaks": 0
+      },
+      "semgrepBundle": {
+        "findings": 1,
+        "byRule": {
+          "semgrep.rules.postmessage-wildcard-target-origin": 1
+        },
+        "byFile": {
+          "bundle.js": 1
+        },
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "findings": 1,
+        "byRule": {
+          "semgrep.rules.postmessage-wildcard-target-origin": 1
+        },
+        "byFile": {
+          "main.js": 1
+        },
+        "version": "1.188.0"
+      }
+    },
+    "sdk-worker-channel": {
+      "groundTruth": {
+        "dir": "sdk-worker-channel",
+        "kind": "new app",
+        "leaks": [
+          "network-exfiltration",
+          "unguarded-listener-receipt"
+        ],
+        "listeners": 2,
+        "notes": "Plain SDK + Worker: main page receives the code unguarded and posts it to the worker; the worker fetches it to a third party.",
+        "senders": 1
+      },
+      "v14LeakTotal": 4,
+      "platformBundle": {
+        "listeners": 2,
+        "senders": 1,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED",
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ],
+        "senderOrigins": [
+          "UNKNOWN"
+        ],
+        "senderWindows": [
+          "variable-popup-or-window"
+        ],
+        "leaks": {
+          "unguarded-listener-receipt": 2,
+          "untrusted-origin-send": 1,
+          "network-exfiltration": 1
+        },
+        "leakTotal": 4,
+        "leaksApp": 4,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {
+          "unguarded-listener-receipt": {
+            "app": 2,
+            "library": 0,
+            "unknown": 0,
+            "total": 2
+          },
+          "untrusted-origin-send": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          },
+          "network-exfiltration": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          }
+        },
+        "crossWindowLeaks": 1
+      },
+      "platformSource": {
+        "listeners": 2,
+        "senders": 1,
+        "states": [
+          "NO_ORIGIN_ACCESS_OBSERVED",
+          "NO_ORIGIN_ACCESS_OBSERVED"
+        ],
+        "senderOrigins": [
+          "UNKNOWN"
+        ],
+        "senderWindows": [
+          "variable-popup-or-window"
+        ],
+        "leaks": {
+          "unguarded-listener-receipt": 2,
+          "untrusted-origin-send": 1,
+          "network-exfiltration": 1
+        },
+        "leakTotal": 4,
+        "leaksApp": 4,
+        "leaksLibrary": 0,
+        "leaksUnknown": 0,
+        "leaksByKindAttribution": {
+          "unguarded-listener-receipt": {
+            "app": 2,
+            "library": 0,
+            "unknown": 0,
+            "total": 2
+          },
+          "untrusted-origin-send": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          },
+          "network-exfiltration": {
+            "app": 1,
+            "library": 0,
+            "unknown": 0,
+            "total": 1
+          }
+        },
+        "crossWindowLeaks": 1
+      },
+      "semgrepBundle": {
+        "findings": 0,
+        "byRule": {},
+        "byFile": {},
+        "version": "1.188.0"
+      },
+      "semgrepSource": {
+        "findings": 0,
+        "byRule": {},
+        "byFile": {},
+        "version": "1.188.0"
+      }
+    }
+  }
+}
