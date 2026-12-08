@@ -1,6 +1,40 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v14.0.0** — scoped taint, report v2, proof run, semsec integration:
+**v15.0.0** — final hardening: taint reporting now separates app code
+from bundled library code (`src/attribution.js` — each leak resolves
+through the bundle's source map to its original source; library leaks
+are reported distinctly, never dropped), cutting framework-internal
+false-positive leaks on the held-out proof-run bundles 34 → 1 with
+zero true leaks lost (see `docs/proof-run-v15.md`); the disk cache no
+longer leaks nested filePaths from the first-analysed identical-content
+file (`src/cache.js` shape-aware relabel, proven 21 → 0 stale
+references); Bearer 2.1.3 and ast-grep 0.51.3 are integrated as JSON
+cross-check legs alongside semsec (`scripts/cross-check-bearer.js`,
+`scripts/cross-check-astgrep.js` — Bearer 1369 findings, innerHTML
+49/50 unguarded sinks; ast-grep 514 findings, wildcard 339/339 after
+a quote-sensitivity fix in the rules); the knowledge store carries two
+RFC-verified corrections (K-121 quotes RFC 10017 §6.3.3.3 verbatim,
+K-123 cites OAuth 2.1 draft-17) with pinning tests; CI runs the full
+gate (test, benchmark, rank, gap, rank:report, perf, proof-run
+platform leg, report); the baseline is promoted to the 1489-fixture
+run. The one residual app-code false positive (a guarded-receipt
+innerHTML sink in the 337 demo app) is reported, not hidden.
+Synthetic fixtures + localhost runtime only. No live Gmail login, no real OAuth consent,
+no real codes/tokens/cookies, no unauthorized live-site testing.
+Secrets are redacted by default (keys / types / hashes only).
+Non-localhost URLs are refused unless explicitly allowlisted.
+
+Verified 2026-12-08: `npm test` 318 tests — 317 pass, 0 fail, 1 skipped
+(the Bearer live smoke test, held by the runtime's approval gate on
+Bearer's api.cycode.com version check; the committed Bearer record
+pins the measured numbers and its test never skips), benchmark
+1489/1489 fixtures, listener/sender precision/recall 1.000
+(tp=1426/757), origin accuracy 1.000, resolution 0.996,
+NO_REGRESSION; `npm run rank` held-out 1.000 (286/286), CV 0.999;
+`rank:report` main NB seeded 0.999, raw NB 0.954, 1 error (47,
+analyser-correct). See `PHASE_REPORT.md` for the v15 section.
+
+## v14.0.0 — scoped taint, report v2, proof run, semsec integration:
 trace the code through every scope it crosses (function, closure,
 module, window, popup, iframe, worker, service-worker, storage,
 network) with a per-scope listener map and a scoped-taint graph
