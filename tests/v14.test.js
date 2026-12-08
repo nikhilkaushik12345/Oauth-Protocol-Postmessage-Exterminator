@@ -327,3 +327,36 @@ test('v14 proof run: .ts/.tsx files are collected and parsed', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// v14 gate fix: worker_threads do not inherit the caller's
+// setDiskCacheEnabled(false), so the v12 serial-vs-parallel identity test
+// failed in the full suite whenever another test file had first cached an
+// identical-content file under a different path (the disk cache is keyed
+// by content hash; fixture 38 and the generated mutation below share one).
+// This test reproduces that collision deterministically: populate the
+// cache via the generated file, then run the parallel analyser on
+// fixture 38 with the disk cache disabled in the caller — without the
+// fix the workers read the cache and the nested filePaths say
+// gen-exact-guardToRegexPartial.js; with it they analyse fresh.
+test('v14 parallel: workers honour a disabled disk cache (content-hash collision)', async () => {
+  const { analyzeFilesParallel } = require('../src/parallel');
+  const { setDiskCacheEnabled, clearCache } = require('../src/analyze');
+  const gen = path.join(ROOT, 'src', 'harness', 'generated', 'gen-exact-guardToRegexPartial.js');
+  const fix38 = path.join(ROOT, 'fixtures', '38-regex-subdomain-trap.js');
+  assert.equal(fs.readFileSync(gen, 'utf8'), fs.readFileSync(fix38, 'utf8'), 'precondition: the two files must share content (else the collision does not exist)');
+  try {
+    setDiskCacheEnabled(true);
+    clearCache();
+    const { analyzeFile } = require('../src/analyze');
+    analyzeFile(gen); // populate the disk-cache entry under the generated path
+    clearCache();
+    setDiskCacheEnabled(false);
+    const out = await analyzeFilesParallel([{ absPath: fix38, filePath: '38-regex-subdomain-trap.js' }], { workers: 2 });
+    assert.equal(out.filter((o) => o.error).length, 0, 'no worker errors');
+    const s = JSON.stringify(out[0].result);
+    assert.ok(!s.includes('gen-exact-guardToRegexPartial.js'), 'nested filePaths must not leak the cached generated-file path');
+    assert.ok(s.includes('38-regex-subdomain-trap.js'), 'nested filePaths must name the analysed file');
+  } finally {
+    setDiskCacheEnabled(true);
+  }
+});

@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-08T05:31:03.808Z",
+  "generatedAt": "2026-12-08T06:33:36.699Z",
   "analysisVersion": "2.0.0",
   "benchmark": {
-    "fixtures": 1477,
-    "passed": 1477,
+    "fixtures": 1489,
+    "passed": 1489,
     "failed": [],
     "listener": {
-      "tp": 1412,
+      "tp": 1426,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "sender": {
-      "tp": 748,
+      "tp": 757,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "originClassificationAccuracy": 1,
-    "originResolutionRate": 0.9964589235127479,
+    "originResolutionRate": 0.9964936886395512,
     "promotion": "NO_REGRESSION"
   },
   "perStateAccuracy": [
@@ -52,7 +52,7 @@
     {
       "state": "NO_ORIGIN_ACCESS_OBSERVED",
       "accuracy": 1,
-      "total": 120
+      "total": 133
     },
     {
       "state": "PARTIAL_VALIDATION",
@@ -72,7 +72,7 @@
     {
       "state": "EXACT_ORIGIN_VALIDATION",
       "accuracy": 1,
-      "total": 382
+      "total": 383
     }
   ],
   "unresolvedQuestions": [

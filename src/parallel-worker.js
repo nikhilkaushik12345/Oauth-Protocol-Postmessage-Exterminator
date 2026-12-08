@@ -13,6 +13,12 @@
 const { parentPort, workerData } = require('worker_threads');
 const fs = require('fs');
 const { analyzeSource } = require('./analyze');
+const { setDiskCacheEnabled } = require('./cache');
+
+// v14: the caller may have disabled the disk cache (see src/parallel.js
+// — worker_threads do not inherit the caller's module-level setting).
+// Honour the propagated flag before analysing anything.
+if (workerData.disableDiskCache) setDiskCacheEnabled(false);
 
 const jobs = workerData.jobs || [];
 const moduleContext = workerData.moduleContext || null;

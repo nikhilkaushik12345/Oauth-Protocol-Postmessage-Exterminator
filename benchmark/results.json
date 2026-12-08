@@ -1,23 +1,23 @@
 {
-  "fixtures": 1477,
-  "passed": 1477,
+  "fixtures": 1489,
+  "passed": 1489,
   "failed": [],
   "listener": {
-    "tp": 1412,
+    "tp": 1426,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "sender": {
-    "tp": 748,
+    "tp": 757,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "originClassificationAccuracy": 1,
-  "originResolutionRate": 0.9964589235127479,
+  "originResolutionRate": 0.9964936886395512,
   "rows": [
     {
       "file": "01-exact-origin.js",
@@ -29159,6 +29159,262 @@
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
       "notes": "v12 generated: shape=svelte-onmount validation=none-no-origin sink=fetch data=aliased",
+      "correlations": 0
+    },
+    {
+      "file": "391-scoped-function-call.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v14 scoped taint: code passed to local helper forward() that posts it wildcard to the opener (function scope -> popup scope)",
+      "correlations": 0
+    },
+    {
+      "file": "392-scoped-closure-capture.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v14 scoped taint: code captured by a setTimeout closure that fetches it to a third party (closure scope -> network scope)",
+      "correlations": 0
+    },
+    {
+      "file": "393-scoped-storage-roundtrip.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v14 scoped taint: code round-trips through localStorage in one file, then leaves via wildcard postMessage (storage scope)",
+      "correlations": 0
+    },
+    {
+      "file": "394-scoped-network-fetch.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v14 scoped taint: code leaves directly over the network via fetch to a third party (network scope)",
+      "correlations": 0
+    },
+    {
+      "file": "395-scoped-window-parent.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v14 scoped taint: code posted to the parent window (window scope)",
+      "correlations": 0
+    },
+    {
+      "file": "396-scoped-validated-boundary.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "v14 scoped taint NEGATIVE: exact-origin validated and static targetOrigin before crossing to the parent — token stops at the boundary, no leak",
+      "correlations": 0
+    },
+    {
+      "file": "397-scoped-local-only.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v14 scoped taint NEGATIVE: code only compared locally, no sink — contained, zero cross-scope hops",
+      "correlations": 0
+    },
+    {
+      "file": "398-scoped-iframe-frame.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v14 scoped taint: code posted into a child iframe via contentWindow (iframe scope)",
+      "correlations": 0
+    },
+    {
+      "file": "399-scoped-popup-opener.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v14 scoped taint: popup page forwards the code to its opener (popup scope)",
+      "correlations": 0
+    },
+    {
+      "file": "400-scoped-module",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD"
+      ],
+      "notes": "v14 scoped taint: code passed to imported forward() in code.js, which posts it wildcard (module scope)",
+      "correlations": 0
+    },
+    {
+      "file": "401-scoped-worker",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "UNKNOWN"
+      ],
+      "gotSenderOrigins": [
+        "UNKNOWN"
+      ],
+      "notes": "v14 scoped taint: code posted to a Web Worker (worker.js), which fetches it to a third party (worker scope)",
+      "correlations": 0
+    },
+    {
+      "file": "402-scoped-service-worker",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "UNKNOWN"
+      ],
+      "gotSenderOrigins": [
+        "UNKNOWN"
+      ],
+      "notes": "v14 scoped taint: code posted to the registered service worker (sw.js), which fetches it to a third party (service-worker scope)",
       "correlations": 0
     }
   ],

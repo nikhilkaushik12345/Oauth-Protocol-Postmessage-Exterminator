@@ -21,6 +21,7 @@ const path = require('path');
 const fs = require('fs');
 const { Worker } = require('worker_threads');
 const { analyzeSource } = require('./analyze');
+const { isDiskCacheEnabled } = require('./cache');
 
 // The module context's `helpers` values carry the helper's AST node
 // (fnNode) — the analyser only ever reads .kind/.file from them
@@ -52,8 +53,16 @@ function runSerial(jobs, moduleContext) {
 
 function runWorker(jobs, moduleContext) {
   return new Promise((resolve, reject) => {
+    // v14: worker_threads load their own module instances, so a
+    // setDiskCacheEnabled(false) in the caller does NOT reach them —
+    // workers would read the shared disk cache while the serial path
+    // analyses fresh. That made the v12 serial-vs-parallel identity
+    // test fail whenever another test file had first cached an
+    // identical-content file under a different path (the cache key is
+    // the content hash, so nested filePaths come from whichever file
+    // populated the entry). Propagate the caller's setting explicitly.
     const worker = new Worker(path.join(__dirname, 'parallel-worker.js'), {
-      workerData: { jobs, moduleContext: sanitizeModuleContext(moduleContext) },
+      workerData: { jobs, moduleContext: sanitizeModuleContext(moduleContext), disableDiskCache: !isDiskCacheEnabled() },
     });
     worker.once('message', (out) => { resolve(out); worker.terminate(); });
     worker.once('error', reject);

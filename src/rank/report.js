@@ -202,7 +202,7 @@ function runRankReport({ writeJson = true } = {}) {
   if (fs.existsSync(emb12Path)) embeddingOptIn = JSON.parse(fs.readFileSync(emb12Path, 'utf8'));
 
   const report = {
-    version: '13.0.0',
+    version: '14.0.0',
     generatedAt: new Date().toISOString(),
     verdict: 'HYPOTHESIS_ONLY — every ranker below ranks hypotheses; none decides a finding and none overrides the deterministic verdict.',
     splits: { seeds: SEEDS, ratios: { train: 0.6, validation: 0.2, test: 0.2 }, rule: 'seeded stratified shuffle; a fixture never straddles splits; split is a pure function of (entries, seed, ratios)' },

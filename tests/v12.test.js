@@ -383,16 +383,17 @@ const provisioned = embRank.weightsPresent(embRank.defaultModelDir()) &&
 test('v12 embedding opt-in: reproduces the v11 numbers when provisioned', { skip: !provisioned }, async () => {
   const r = await embRank.evaluateEmbeddingRanker({ generated: false });
   assert.equal(r.available, true, 'provisioned weights must load');
-  // v13 update (disclosed, same pattern as v8-v12): the hand-written set
-  // grew 233 -> 247 with the 14 pinning fixtures (377-390), so the
-  // embedding numbers were RE-MEASURED, not assumed. LOO 0.854 (199/233)
-  // -> 0.858 (212/247), held-out 0.894 (42/47) -> 0.880 (44/50), CV
-  // 0.863 unchanged. The 14 new fixtures are polarity/switch shapes;
-  // the embedding ranker barely moves on them, as expected.
-  assert.equal(r.entries, 247, 'hand-written entry set is 247 (233 in v12 + 14 v13 fixtures)');
-  assert.equal(r.looCorrect, '212/247', 'LOO correct count re-measured for v13 (212)');
-  assert.equal(r.heldOutCorrect, '44/50', 'held-out correct count re-measured for v13 (44/50)');
-  assert.ok(Math.abs(r.cvMean - 0.863) < 0.005, `CV mean ${r.cvMean} must match the v13 hand-written run 0.863`);
+  // v14 update (disclosed, same pattern as v8-v13): the hand-written set
+  // grew 247 -> 256 with the 9 v14 single-file scoped fixtures (391-399;
+  // the 3 project dirs 400-402 are skipped, as project fixtures are),
+  // so the embedding numbers were RE-MEASURED, not assumed. LOO 0.858
+  // (212/247) -> 0.852 (218/256), held-out 0.880 (44/50) -> 0.865
+  // (45/52), CV 0.863 -> 0.855. The 9 new fixtures are scoped-taint
+  // shapes; the embedding ranker barely moves on them, as expected.
+  assert.equal(r.entries, 256, 'hand-written entry set is 256 (247 in v13 + 9 v14 single-file fixtures)');
+  assert.equal(r.looCorrect, '218/256', 'LOO correct count re-measured for v14 (218)');
+  assert.equal(r.heldOutCorrect, '45/52', 'held-out correct count re-measured for v14 (45/52)');
+  assert.ok(Math.abs(r.cvMean - 0.855) < 0.005, `CV mean ${r.cvMean} must match the v14 hand-written run 0.855`);
 });
 
 // ---- 7. Feedback bulk loader ----
@@ -428,9 +429,9 @@ test('v12 feedback bulk: learning report applies the 6 decisions with provenance
 });
 
 // ---- 8. rank:report pins (committed artifact, cheap read — no re-run) ----
-test('v12 rank:report: committed report.json pins the v12 numbers — updated by v13 to the v13 numbers (disclosed, same pattern as v8–v12)', () => {
+test('v12 rank:report: committed report.json pins the v12 numbers — updated by v14 to the v14 numbers (disclosed, same pattern as v8–v13)', () => {
   const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'rank', 'report.json'), 'utf8'));
-  assert.equal(report.version, '13.0.0');
+  assert.equal(report.version, '14.0.0');
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   // Main NB seeded mean 0.926 (v11) -> 0.994 (v12) -> 0.999 (v13): the
   // v13 guard-linking fixes (switch/&&/ternary/bus/indexOf) give the
@@ -446,28 +447,31 @@ test('v12 rank:report: committed report.json pins the v12 numbers — updated by
   assert.equal(report.largerModelDecision.mlpAdopted, false, 'MLP still not adopted (gain -0.131)');
   assert.ok(report.calibration.ece < 0.01, `calibration ECE ${report.calibration.ece} (v11: 0.089)`);
   // Feedback delta +0.000 (v11, eval n=303) -> +0.002 (v12, eval n=1392)
-  // -> +0.000 (v13, eval n=1406): the same 6 decisions now move 0
-  // entries on the larger eval set (base 1403/1406 is already near the
-  // ceiling). The bulk loader is unchanged; the reviewer set is still 6.
+  // -> +0.000 (v13, eval n=1406) -> +0.000 (v14, eval n=1420): the same
+  // 6 decisions now move 0 entries on the larger eval set (base
+  // 1419/1420 is already near the ceiling). The bulk loader is
+  // unchanged; the reviewer set is still 6.
   assert.equal(report.feedbackLearning.applied, 6);
-  assert.equal(report.feedbackLearning.baseCorrect, '1403/1406');
-  assert.equal(report.feedbackLearning.feedbackCorrect, '1403/1406');
+  assert.equal(report.feedbackLearning.baseCorrect, '1419/1420');
+  assert.equal(report.feedbackLearning.feedbackCorrect, '1419/1420');
   assert.ok(Math.abs(report.feedbackLearning.delta - 0) < 1e-9, `feedback delta ${report.feedbackLearning.delta}`);
-  // Error families 14 in 4 (v11) -> 5 in 2 (v12) -> 1 in 1 (v13): the v13
-  // analyser work closed the switch family (93, 46) and the framework/bus
-  // family (337 x2, 318). What remains is a single 94 miss: the sink in
-  // a switch `default:` branch is unguarded BY DESIGN (the analyser is
-  // right), and the NB double-counts guardedSink/unguardedSink against
-  // the hasExact fact. No conjunction feature was added to game it.
+  // Error families 14 in 4 (v11) -> 5 in 2 (v12) -> 1 in 1 (v13, family
+  // 'switch', fixture 94) -> 1 in 1 (v14, family 'other', fixture 47):
+  // the 12 new fixtures reshuffle the seeded splits (a pure function of
+  // entries), so the single remaining error is now 47-ternary-guard
+  // (ternary origin check into a boolean, then guard — the analyser is
+  // right that it is EXACT; the NB misses the construct). Same shape as
+  // the v13 94 miss: analyser-correct, no conjunction feature added to
+  // game it.
   assert.equal(report.errorFamilies.totalErrors, 1);
-  assert.deepEqual(Object.keys(report.errorFamilies.byFamily).sort(), ['switch']);
+  assert.deepEqual(Object.keys(report.errorFamilies.byFamily).sort(), ['other']);
   // Embedding opt-in numbers, as committed by npm run rank:embedding.
-  // v13 re-measured (disclosed): hand-written LOO 199/233 -> 212/247,
-  // held-out 42/47 -> 44/50; full corpus LOO 1155/1321 -> 1168/1335,
-  // held-out 245/265 -> 247/267. CVs unchanged (0.863 / 0.912).
+  // v14 re-measured (disclosed): hand-written LOO 212/247 -> 218/256,
+  // held-out 44/50 -> 45/52; full corpus LOO 1168/1335 -> 1174/1344,
+  // held-out 247/267 -> 248/269. CVs 0.863 -> 0.855 / 0.912 -> 0.910.
   const optIn = report.largerModelDecision.embeddingOptIn;
-  assert.equal(optIn.handwritten.looCorrect, '212/247');
-  assert.equal(optIn.handwritten.heldOutCorrect, '44/50');
-  assert.equal(optIn.fullCorpus.looCorrect, '1168/1335');
-  assert.equal(optIn.fullCorpus.heldOutCorrect, '247/267');
+  assert.equal(optIn.handwritten.looCorrect, '218/256');
+  assert.equal(optIn.handwritten.heldOutCorrect, '45/52');
+  assert.equal(optIn.fullCorpus.looCorrect, '1174/1344');
+  assert.equal(optIn.fullCorpus.heldOutCorrect, '248/269');
 });
