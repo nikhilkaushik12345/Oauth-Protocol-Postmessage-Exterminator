@@ -46,18 +46,45 @@ function buildDataHelpers(graph) {
 function correlateProject({ senders, listeners, originAnalyses, configValues, store = null }) {
   const correlations = [];
   const allowValues = [...(configValues || new Map()).values()];
+  // v12: the old loop was O(senders x listeners) — quadratic in
+  // project size. Index origin analyses by distinct checkedValue
+  // (usually a handful of distinct origins) and test each distinct
+  // value once per sender. The matching rule is unchanged
+  // (checkedValue includes the sender origin, or the origin is in a
+  // config allowlist and the listener has an allowlist validation);
+  // matched listeners are re-sorted into originAnalyses order so the
+  // output order — and any evidence attached to it — is identical.
+  const oaIndex = new Map(originAnalyses.map((oa, i) => [oa, i]));
+  const oasByChecked = new Map(); // raw checkedValue -> [oa]
+  const allowlistOas = [];
+  for (const oa of originAnalyses) {
+    const vals = oa.validations || [];
+    let hasAllowlist = false;
+    for (const v of vals) {
+      const cv = v.checkedValue || '';
+      if (!cv) continue;
+      if (!oasByChecked.has(cv)) oasByChecked.set(cv, []);
+      oasByChecked.get(cv).push(oa);
+      if (v.kind === 'ALLOWLIST_VALIDATION') hasAllowlist = true;
+    }
+    if (hasAllowlist) allowlistOas.push(oa);
+  }
+  const allowlistedOrigins = new Set();
+  for (const cv of allowValues) {
+    if (Array.isArray(cv.value)) for (const o of cv.value) allowlistedOrigins.add(o);
+  }
   for (const s of senders) {
     if (s.targetOrigin.classification !== 'STATIC' || !s.targetOrigin.value) continue;
     const origin = s.targetOrigin.value;
-    for (const oa of originAnalyses) {
+    const matched = new Set();
+    for (const [cv, oas] of oasByChecked.entries()) {
+      if (cv.includes(origin)) for (const oa of oas) matched.add(oa);
+    }
+    if (allowlistedOrigins.has(origin)) for (const oa of allowlistOas) matched.add(oa);
+    const ordered = [...matched].sort((a, b) => oaIndex.get(a) - oaIndex.get(b));
+    for (const oa of ordered) {
       const vals = oa.validations || [];
-      const matches = vals.some((v) => {
-        const cv = v.checkedValue || '';
-        return cv.includes(origin) || (v.kind === 'ALLOWLIST_VALIDATION' && cv.includes(origin));
-      });
-      // Also match allowlist config values directly.
-      const allowMatch = allowValues.some((cv) => Array.isArray(cv.value) && cv.value.includes(origin));
-      if (matches || (allowMatch && vals.some((v) => v.kind === 'ALLOWLIST_VALIDATION'))) {
+      {
         const listener = listeners.find((l) => l.id === oa.listenerId);
         let evidenceId = null;
         if (store) {
@@ -98,6 +125,18 @@ function correlateProject({ senders, listeners, originAnalyses, configValues, st
 // file's graph can show where its listeners/senders came from.
 function buildImportEdges({ dir, graph, perFileImports, listeners, senders }) {
   const edges = [];
+  // v12: index listeners/senders by file once — the old code filtered
+  // the whole listener list per attributed edge (quadratic in edges).
+  const listenersByFile = new Map();
+  const sendersByFile = new Map();
+  for (const l of listeners) {
+    if (!listenersByFile.has(l.file)) listenersByFile.set(l.file, []);
+    listenersByFile.get(l.file).push(l);
+  }
+  for (const s of senders) {
+    if (!sendersByFile.has(s.file)) sendersByFile.set(s.file, []);
+    sendersByFile.get(s.file).push(s);
+  }
   const relOf = (abs) => path.relative(dir, abs);
   const resolveTarget = (fromAbs, specifier) => {
     const base = path.resolve(path.dirname(fromAbs), specifier);
@@ -146,8 +185,8 @@ function buildImportEdges({ dir, graph, perFileImports, listeners, senders }) {
         edge.note = 'dynamic import specifier is not statically resolvable — nothing attributed, never guessed';
       }
       if (edge.attributed && edge.toFile) {
-        edge.importedListenerIds = listeners.filter((l) => l.file === edge.toFile).map((l) => l.id);
-        edge.importedSenderIds = senders.filter((s) => s.file === edge.toFile).map((s) => s.id);
+        edge.importedListenerIds = (listenersByFile.get(edge.toFile) || []).map((l) => l.id);
+        edge.importedSenderIds = (sendersByFile.get(edge.toFile) || []).map((s) => s.id);
       }
       edge.importedListeners = edge.importedListenerIds.length;
       edge.importedSenders = edge.importedSenderIds.length;
@@ -180,15 +219,16 @@ function analyzeProject(dir) {
     // a port/broadcast var IMPORTED from another module to its defining
     // file's channel. Pre-computed once; the per-file loop below reuses
     // it instead of re-parsing every module per import.
+    // v12: reuse the ASTs buildModuleGraph already parsed — re-parsing
+    // every file here was a second full parse pass over the project.
     channelCtxByFile: (() => {
-      const { parseSource } = require('./parser');
       const { collectChannelCtx } = require('./taint');
       const m = new Map();
       for (const fp of graph.files) {
         try {
           const rel = path.relative(dir, fp);
-          const parsed = parseSource({ content: fs.readFileSync(fp, 'utf8'), filePath: rel });
-          if (parsed.ok && parsed.ast) m.set(rel, collectChannelCtx(parsed.ast, rel));
+          const parsed = graph.parsed.get(fp);
+          if (parsed && parsed.ok && parsed.ast) m.set(rel, collectChannelCtx(parsed.ast, rel));
         } catch { /* unparsable file contributes no channel facts */ }
       }
       return m;
@@ -203,9 +243,14 @@ function analyzeProject(dir) {
   const perFile = [];
   const perFileImports = new Map();
   const fileResults = []; // { file, busForwards } for cross-file bus verification
+  // v12: keep the first-pass result per file — the cross-window and
+  // exchange steps below used to call analyzeSource AGAIN for every
+  // file (a third pass over the project, even if cache-backed). Reuse.
+  const resultsByFile = new Map();
   for (const fp of graph.files) {
     const content = fs.readFileSync(fp, 'utf8');
     const r = analyzeSource({ content, filePath: path.relative(dir, fp), moduleContext });
+    resultsByFile.set(path.relative(dir, fp), r);
     fileResults.push({ file: path.relative(dir, fp), busForwards: r.busForwards || [] });
     // analyzeSource already ran discovery without cross-file context for
     // wrappers/helpers unless passed through — it accepts moduleContext now.
@@ -232,9 +277,9 @@ function analyzeProject(dir) {
   try {
     const taintByFile = new Map();
     for (const fp of graph.files) {
-      const content = fs.readFileSync(fp, 'utf8');
-      const r = analyzeSource({ content, filePath: path.relative(dir, fp), moduleContext });
-      if (r.taint) taintByFile.set(path.relative(dir, fp), r.taint);
+      const rel = path.relative(dir, fp);
+      const r = resultsByFile.get(rel);
+      if (r && r.taint) taintByFile.set(rel, r.taint);
     }
     const { analyzeCrossWindow } = require('./crosswindow');
     crossWindow = analyzeCrossWindow({
@@ -261,8 +306,8 @@ function analyzeProject(dir) {
     const callbackFiles = [];
     for (const fp of graph.files) {
       const rel = path.relative(dir, fp);
-      const content = fs.readFileSync(fp, 'utf8');
-      const r = analyzeSource({ content, filePath: rel, moduleContext });
+      const r = resultsByFile.get(rel);
+      if (!r) continue;
       for (const ex of (r.exchange && r.exchange.exchanges) || []) exchanges.push({ ...ex, file: rel });
       if (r.sessionCookies && r.sessionCookies.sessionCookie && !sessionCookie) sessionCookie = r.sessionCookies.sessionCookie;
       for (const l of (r.taint && r.taint.leaks) || []) {

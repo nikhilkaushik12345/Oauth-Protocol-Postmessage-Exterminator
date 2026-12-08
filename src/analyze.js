@@ -8,20 +8,46 @@ const { discover } = require('./discovery');
 const { analyseOrigin, analyseDataflow } = require('./origin');
 const { EvidenceStore } = require('./evidence');
 const { shortHash } = require('./redact');
+const { diskGet, diskPut, setDiskCacheEnabled, isDiskCacheEnabled } = require('./cache');
 
 const ANALYSIS_VERSION = '2.0.0';
 const cache = new Map(); // hash -> result (in-memory; content-hash keyed)
+
+// v12: the module-context part of the cache key is a hash over the
+// whole project context (helpers, config, bus forwards, channel ctx).
+// Recomputing it per file is O(context) per file — quadratic in
+// project size. The context object is built once per project/scan and
+// never mutated afterwards, so memoize the key per context object.
+const ctxKeyCache = new WeakMap();
+function ctxKeyFor(moduleContext) {
+  if (!moduleContext) return 'single';
+  if (ctxKeyCache.has(moduleContext)) return ctxKeyCache.get(moduleContext);
+  const k = shortHash(JSON.stringify([...(moduleContext.helpers || new Map()).keys(), ...(moduleContext.configValues || new Map()).keys(), ...((moduleContext.busForwards || []).map((b) => `${b.bus}:${b.channel}:${b.file}:${b.busModule || ''}`)), ...((moduleContext.channelCtxByFile || new Map()).keys())]));
+  ctxKeyCache.set(moduleContext, k);
+  return k;
+}
 
 function analyzeSource({ content, filePath = '<inline>', moduleContext = null, referrerPolicy = null }) {
   const { hash } = { hash: require('./ids').scriptHash(content) };
   // A module context (cross-file helpers/config) changes the result, so it
   // is part of the cache key — never serve a single-file result for a
   // project analysis or vice versa.
-  const ctxKey = moduleContext ? require('./redact').shortHash(JSON.stringify([...(moduleContext.helpers || new Map()).keys(), ...(moduleContext.configValues || new Map()).keys(), ...((moduleContext.busForwards || []).map((b) => `${b.bus}:${b.channel}:${b.file}:${b.busModule || ''}`)), ...((moduleContext.channelCtxByFile || new Map()).keys())])) : 'single';
+  const ctxKey = ctxKeyFor(moduleContext);
   const cacheKey = `${hash}:${ANALYSIS_VERSION}:${ctxKey}:${referrerPolicy || ''}`;
   if (cache.has(cacheKey)) {
     const hit = cache.get(cacheKey);
-    return { ...hit, cacheHit: true };
+    // The stored result carries the filePath it was first analysed
+    // under; the caller asked for this filePath — identical content
+    // in two files must not report the wrong one.
+    return { ...hit, cacheHit: true, filePath };
+  }
+  // v12: cross-run disk cache (content-hash keyed, invalidated by the
+  // analyser fingerprint — see src/cache.js). A disk hit is warmed
+  // into the memory cache so the next hit in this process is free.
+  const disk = diskGet(cacheKey);
+  if (disk) {
+    cache.set(cacheKey, disk);
+    return { ...disk, cacheHit: true, diskCacheHit: true, filePath };
   }
   const parsed = parseSource({ content, filePath });
   const store = new EvidenceStore({ analysisVersion: ANALYSIS_VERSION, sourceRef: filePath });
@@ -36,6 +62,7 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
     store.addEvidence({ category: 'STATIC_SOURCE', entityIds: [], location: null, method: 'STATIC_AST', classification: 'STATIC', resolution: 'UNKNOWN', role: 'contradicting', detail: `parse failed: ${parsed.errors.map((e) => e.message).join('; ')}` });
     result.evidence = store.toJSON();
     cache.set(cacheKey, result);
+    diskPut(cacheKey, result);
     return result;
   }
   store.addEntity({ id: `script:${hash.slice(0, 12)}`, kind: 'Script', filePath, hash, isMinified: parsed.isMinified });
@@ -229,6 +256,7 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   const snap = store.toJSON();
   result.evidence = snap.evidence; result.edges = snap.edges; result.entities = snap.entities;
   cache.set(cacheKey, result);
+  diskPut(cacheKey, result);
   return result;
 }
 function analyzeFile(filePath) {
@@ -236,4 +264,4 @@ function analyzeFile(filePath) {
   return analyzeSource({ content, filePath: path.basename(filePath) });
 }
 function clearCache() { cache.clear(); }
-module.exports = { analyzeSource, analyzeFile, ANALYSIS_VERSION, clearCache, _cache: cache };
+module.exports = { analyzeSource, analyzeFile, ANALYSIS_VERSION, clearCache, _cache: cache, setDiskCacheEnabled, isDiskCacheEnabled };

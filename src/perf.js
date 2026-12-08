@@ -52,6 +52,11 @@ function runPerf({ root, runBenchmark = true } = {}) {
   const { names, skipped } = listFixtureFiles(projectRoot);
 
   // Cold pass: clear the in-memory cache first so every fixture is parsed.
+  // v12: also disable the DISK cache for this run — otherwise the cold
+  // pass would be disk hits (~0.2ms/file) and the "cold" number would
+  // be a lie. The disk cache is re-enabled afterwards.
+  const { setDiskCacheEnabled } = require('./analyze');
+  setDiskCacheEnabled(false);
   clearCache();
   const perFixture = [];
   let coldTotal = 0;
@@ -122,6 +127,8 @@ function runPerf({ root, runBenchmark = true } = {}) {
     },
     perFixture,
   };
+  // v12: restore the disk cache for whatever runs next in this process.
+  setDiskCacheEnabled(true);
   return summary;
 }
 

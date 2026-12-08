@@ -268,6 +268,70 @@ function scanDirectory(dir, opts = {}) {
   return report;
 }
 
+// v12 — parallel directory scan: the JS files are analysed across
+// worker threads (same analyser, same module context); inline HTML
+// scripts stay serial (usually few). The aggregate step is identical
+// to scanDirectory, and results are re-assembled in file order, so
+// the report is identical to the serial scan — proven by test.
+async function scanDirectoryParallel(dir, { workers = 4, allowlist = [] } = {}) {
+  const absDir = path.resolve(dir);
+  if (!fs.existsSync(absDir) || !fs.statSync(absDir).isDirectory()) {
+    throw new Error(`scan: not a directory: ${dir}`);
+  }
+  const gate = { allowed: true, reason: 'local directory scan — no network target' };
+  const { jsFiles, htmlFiles } = collectSources(absDir);
+  const graph = buildModuleGraph(absDir);
+  const moduleContext = {
+    helpers: graph.helpers,
+    configValues: graph.configValues,
+    registrationWrappers: graph.registrationWrappers,
+    dataHelpers: buildDataHelpers(graph),
+  };
+  const byPath = new Map();
+  for (const fp of jsFiles) byPath.set(fp, path.relative(absDir, fp));
+  for (const fp of htmlFiles) byPath.set(fp, path.relative(absDir, fp));
+  const { analyzeFilesParallel } = require('./parallel');
+  const t0 = process.hrtime.bigint();
+  const jobs = jsFiles.map((fp) => ({ absPath: fp, filePath: path.relative(absDir, fp) }));
+  const parallelOut = await analyzeFilesParallel(jobs, { workers, moduleContext });
+  const t1 = process.hrtime.bigint();
+  const analyses = [];
+  for (const o of parallelOut) {
+    if (o.error) throw new Error(`parallel scan: ${jobs[o.index].filePath}: ${o.error}`);
+    const fp = jsFiles[o.index];
+    const parsed = graph.parsed.get(fp);
+    analyses.push({ file: path.relative(absDir, fp), absPath: fp, kind: 'js', content: fs.readFileSync(fp, 'utf8'), result: o.result, ast: parsed ? parsed.ast : null });
+  }
+  const externalScripts = [];
+  for (const fp of htmlFiles) {
+    const rel = path.relative(absDir, fp);
+    const html = fs.readFileSync(fp, 'utf8');
+    const pageReferrerPolicy = extractReferrerPolicy(html);
+    for (const s of extractScripts(html, rel)) {
+      if (s.kind === 'inline') {
+        const parsed = parseSource({ content: s.content, filePath: s.virtualFile });
+        const result = analyzeSource({ content: s.content, filePath: s.virtualFile, moduleContext, referrerPolicy: pageReferrerPolicy });
+        analyses.push({ file: s.virtualFile, absPath: fp, kind: 'inline', content: s.content, result, ast: parsed.ast });
+      } else {
+        const resolvedAbs = path.resolve(path.dirname(fp), s.src.split('?')[0].split('#')[0]);
+        const resolved = byPath.get(resolvedAbs) || null;
+        externalScripts.push({
+          htmlFile: rel, src: s.src, resolved,
+          note: resolved ? 'already analysed as a crawled file' : 'external script not present in the scanned directory — not analysed',
+        });
+      }
+    }
+  }
+  const importGraph = buildImportGraph(analyses, byPath);
+  const report = aggregate({
+    target: { kind: 'directory', path: absDir },
+    analyses, importGraph, externalScripts, gate,
+    configValues: graph.configValues,
+  });
+  report.parallel = { workers, parallelWallMs: Number(t1 - t0) / 1e6 };
+  return report;
+}
+
 function scanFile(file, opts = {}) {
   const abs = path.resolve(file);
   if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) throw new Error(`scan: not a file: ${file}`);
@@ -396,6 +460,6 @@ function formatScanSummary(r) {
 }
 
 module.exports = {
-  SCANNER_VERSION, collectSources, resolveSpecifier, scanDirectory, scanFile,
+  SCANNER_VERSION, collectSources, resolveSpecifier, scanDirectory, scanDirectoryParallel, scanFile,
   scanUrl, scanTarget, fetchUrl, formatScanSummary, aggregate, buildImportGraph,
 };

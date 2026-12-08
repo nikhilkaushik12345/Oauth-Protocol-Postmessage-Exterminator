@@ -13,7 +13,7 @@ const { analyzeFile } = require('./analyze');
 const { parseAllowlist } = require('./allowlist');
 
 function parseFlags(rest) {
-  const flags = { json: false, out: null, allow: [], provider: 'auto', listener: null, sender: null, html: null, full: false, canary: false };
+  const flags = { json: false, out: null, allow: [], provider: 'auto', listener: null, sender: null, html: null, full: false, canary: false, workers: 1 };
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--json') flags.json = true;
     else if (rest[i] === '--full') flags.full = true;
@@ -24,16 +24,28 @@ function parseFlags(rest) {
     else if (rest[i] === '--listener') flags.listener = rest[++i];
     else if (rest[i] === '--sender') flags.sender = rest[++i];
     else if (rest[i] === '--html') flags.html = rest[++i];
+    else if (rest[i] === '--workers') flags.workers = parseInt(rest[++i], 10) || 1;
   }
   return flags;
 }
 
 async function main() {
   const [cmd, arg, ...rest] = process.argv.slice(2);
-  if (cmd === 'scan' && arg) {
-    const flags = parseFlags(rest);
-    const { scanTarget, formatScanSummary } = require('./scan');
-    const result = await scanTarget(arg, { allowlist: flags.allow });
+  if (cmd === 'scan' && (arg || rest.length)) {
+    // NOTE: argv is destructured as [cmd, arg, ...rest], so a flag in
+    // the first position after the command ('scan --workers 4 <dir>')
+    // lands in `arg`, not `rest`. Parse [arg, ...rest] together and
+    // take the first non-flag token as the target.
+    const flags = parseFlags([arg, ...rest].filter(Boolean));
+    const target = (arg && !arg.startsWith('--')) ? arg : rest.find((x) => !x.startsWith('--') && x !== String(flags.workers));
+    const { scanTarget, scanDirectoryParallel, formatScanSummary } = require('./scan');
+    let result;
+    const abs = target ? path.resolve(target) : '';
+    if (flags.workers > 1 && abs && fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
+      result = await scanDirectoryParallel(abs, { allowlist: flags.allow, workers: flags.workers });
+    } else {
+      result = await scanTarget(target, { allowlist: flags.allow });
+    }
     if (flags.out) fs.writeFileSync(flags.out, JSON.stringify(result, null, 2));
     if (flags.json) { console.log(JSON.stringify(result, null, 2)); return; }
     console.log(formatScanSummary(result));
@@ -246,7 +258,15 @@ async function main() {
     return;
   }
   if (cmd === 'benchmark') {
-    require('../benchmark/run').runBenchmark();
+    // v12: --workers N runs the single-file fixtures across worker
+    // threads (identical summary — see runBenchmarkParallel). The
+    // flag may sit in `arg` (argv destructuring, lesson (b)).
+    const flags = parseFlags([arg, ...rest].filter(Boolean));
+    if (flags.workers > 1) {
+      await require('../benchmark/run').runBenchmarkParallel({ workers: flags.workers });
+    } else {
+      require('../benchmark/run').runBenchmark();
+    }
     return;
   }
   console.log('Usage: node src/index.js analyze <file.js> [--json] | benchmark | project <dir> | rank | gap | devtools | runtime <url> | scan <dir-or-url> [--json] [--out <file>] [--allow <hosts>] | demo <popup|redirect|iframe|taint-safe|taint-leak|dirty-safe|dirty-leak|crosswindow|all> [--provider mcp|cdp|auto] [--json] | taint <dir-or-url> [--json] [--allow <hosts>] | checklist [<dir-or-url>] [--json] [--allow <hosts>] [--canary] | matrix [--full] [--provider mcp|cdp|auto] [--json] | canary <dirty-leak|dirty-safe|all> [--json] | graph <file.js> [--listener <id|index|name>] [--sender <id|index>] [--json] [--out <file>] [--html <file>]');
