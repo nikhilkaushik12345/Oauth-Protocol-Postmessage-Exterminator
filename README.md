@@ -1,22 +1,85 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v9.0.0** — fixtures 300 → 339, framework abstractions beyond v5/v8
-(React Router loaders/actions, `useLoaderData`, `navigate` state,
-`useSearchParams`; Next.js server actions, route handlers,
-`searchParams` props; SDK event-bus forwarding with bus-hop
-attribution; lifecycle listener liveness), single-call forwarding
-wrappers, factory/ternary/`Map.get` handler resolution (the v8
-left-open items), a wrapper call-site fix found by the real React
-bundle, and 3 real locally-built esbuild bundles (React, Vue, SDK)
-with end-to-end source-map verification. Synthetic fixtures +
-localhost runtime only. No live Gmail login, no real OAuth consent,
+**v10.0.0** — fixtures 339 → 366, cross-window / storage / window.name /
+Referer taint (storage round-trips by key, window.name persistence,
+BroadcastChannel / MessageChannel carriers, postMessage chains with
+labelled window hops), server round-trip correlation (token-exchange
+sinks stitched to client leaks: compromised / defended / unverified),
+the v9 left-open items resolved (structural framework roles under
+minification, graph wrapper call sites, bus-module keying, sourcemap
+chain-end distinction), and a live cross-window demo flow.
+Synthetic fixtures + localhost runtime only. No live Gmail login, no real OAuth consent,
 no real codes/tokens/cookies, no unauthorized live-site testing.
 Secrets are redacted by default (keys / types / hashes only).
 Non-localhost URLs are refused unless explicitly allowlisted.
 
-Verified 2026-12-08: `npm test` 196/196, benchmark 339/339 fixtures,
+Verified 2026-12-08: `npm test` 226/226, benchmark 366/366 fixtures,
 listener/sender precision/recall 1.000, origin accuracy 1.000,
-resolution 0.983. See `PHASE_REPORT.md` for the v9 section.
+resolution 0.983. See `PHASE_REPORT.md` for the v10 section.
+
+## v10.0.0 — fixtures 339 → 366, cross-window taint, server round-trip correlation, v9 left-opens resolved
+
+- **Fixtures 339 → 366** (`fixtures/340-367`, `fixtures/manifest.json`
+  v10.0.0): 340–350 cross-window projects (storage leak / key-mismatch
+  trap / sanitised-write trap / window.name leak / window.name no-sink /
+  BroadcastChannel leak / channel-mismatch trap / guarded-receiver trap /
+  MessageChannel paired ports / postMessage chain leak / chain-blocked
+  trap); 351–355 Referer (leak / fetch-policy suppressed /
+  element-policy suppressed / same-origin / strict-origin suppressed);
+  356–359 exchange singles (body / compromised / query / reused);
+  360 exchange-defended project; 361–363 minified structural roles
+  (loader / server action / route handler); 364 bus-module collision;
+  365–366 sourcemap chain-end projects; 367 Referer meta-policy page
+  (scan-only fixture).
+- **Cross-window stitching** (`src/crosswindow.js`): taint followed
+  across files/windows — storage round-trips correlated by key
+  (same key = one path, different keys = checked non-path),
+  `window.name` write → read across navigations, BroadcastChannel
+  by channel name, MessageChannel paired ports resolved through
+  imports, postMessage chains with labelled window hops. Chains are
+  stitched only with window evidence (`window.open` / embed
+  references); without it, no chain is claimed. Trap fixtures cover
+  the non-leaks: sanitised value before storage, Referrer-Policy
+  suppressing the header, guarded channel receiver.
+- **Referer leakage** (`src/taint.js`): a credential-bearing page plus
+  a clean third-party subresource/fetch request is a `referer-leak`
+  via `referer-header`; `no-referrer` / `same-origin` /
+  `strict-origin-when-cross-origin` (and siblings) suppress it —
+  from fetch init, element policy, or page `<meta name="referrer">`.
+- **Server round-trip correlation** (`src/exchange.js`): a fetch/XHR
+  POST to a token endpoint carrying the `code` is a token-exchange
+  sink; client leak + server exchange are ONE finding —
+  `exchange-compromised` when the code leaks before the exchange,
+  `exchange-defended` when it is consumed exactly once and the
+  session cookie carries HttpOnly + Secure + SameSite (positive
+  defence evidence), `exchange-unverified` otherwise. The lifecycle
+  tracer gains callback → exchange → session stages with the
+  correlation verdict. The demo-oauth app's POST /token sets a
+  fully-flagged synthetic session cookie.
+- **Runtime cross-window flow** (`src/runtime/demo-oauth/crosswindow/`):
+  parent → popup (`window.name` + `localStorage` + wildcard post) →
+  reader iframe (storage read-back + wildcard post). Live (CDP):
+  sends 2, invokes 2, runtime leaks 6 (window-name-leak,
+  localStorage, wildcard-send x2, unguarded-listener-receipt x2).
+- **v9 left-open items — all resolved**: structural framework roles
+  under minification (loader/action/route-handler/server-action found
+  by shape or directive, `basis: 'structural'`/`'directive'` —
+  the real React bundle's loader `DT` is now labelled);
+  graph wrapper call sites aligned with the v9 call-site fix
+  (`typeMatched` + `registers` edges, handler at `callbackIndex`);
+  bus attribution keyed by module (`busModule`), so two buses sharing
+  a name+channel no longer collide; `resolveChainFromDir` now
+  distinguishes `source-absent` from `source-absent-with-sibling-map`.
+- Verified: `npm test` **226/226** (was 196; +30 v10 tests), benchmark
+  **366/366 NO_REGRESSION** (listener P/R 1.000, tp=302; sender P/R
+  1.000, tp=193; origin accuracy 1.000, resolution 0.983);
+  `npm run rank` held-out 0.934 (57/61), 5-fold CV 0.947,
+  HYPOTHESIS_ONLY (deterministic 1.000); `rank:taint` CV 0.747,
+  held-out 0.667 (4/6); gap 5 unresolved (14/120/195 by design +
+  pinned gaps 331/336). Two pre-existing expectations were updated
+  because the set grew / a new demo flow landed: the manifest-count
+  tests 339 → 366, and the v6 demo-oauth scan test (11 listeners /
+  12 senders / 5 callback pages / 16 leaks → 12 / 14 / 6 / 21).
 
 ## v9.0.0 — fixtures 300 → 339, framework abstractions, real bundled apps
 
@@ -302,8 +365,8 @@ dance-break matrix proves the landing-page half. The dance-break matrix
 mutations and observes whether the credential stays in the landing URL with
 gadgets firing: **4/4 covered** (CDP).
 
-**3. Fixtures as regression only.** The 339 fixtures stay green (benchmark
-339/339, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
+**3. Fixtures as regression only.** The 366 fixtures stay green (benchmark
+366/366, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
 v2) are hand-labelled leak kinds; the static engine matches 25/25. The
 taint ranker (`npm run rank:taint`) is hypothesis-only: 27 labelled entries,
 5-fold CV mean 0.747, held-out 0.667 (4/6) — it ranks ambiguous paths for
@@ -382,8 +445,8 @@ versioned knowledge store, promotion gate).
 ## Run it
 ```bash
 npm install
-npm test            # 196 tests (incl. runtime demo-flow tests on both providers)
-npm run benchmark   # 339 synthetic fixtures
+npm test            # 226 tests (incl. runtime demo-flow tests on both providers)
+npm run benchmark   # 366 synthetic fixtures
 npm run rank        # ranking-layer held-out evaluation + 5-fold CV
 npm run rank:raw    # raw lexical classifier (no deterministic features)
 npm run rank:taint  # taint ranker (hypothesis-only) — CV + held-out + review queue

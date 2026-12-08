@@ -6718,7 +6718,7 @@
       "gotStates": [],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "v10: Referer leak — code in third-party fetch URL",
+      "notes": "v10: Referer leak — page URL carries the code, clean third-party fetch sends it as Referer",
       "correlations": 0
     },
     {
