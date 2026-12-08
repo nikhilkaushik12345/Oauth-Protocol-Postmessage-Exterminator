@@ -8,7 +8,7 @@ const { discover } = require('./discovery');
 const { analyseOrigin, analyseDataflow } = require('./origin');
 const { EvidenceStore } = require('./evidence');
 const { shortHash } = require('./redact');
-const { diskGet, diskPut, setDiskCacheEnabled, isDiskCacheEnabled } = require('./cache');
+const { diskGet, diskPut, setDiskCacheEnabled, isDiskCacheEnabled, relabelResult } = require('./cache');
 
 const ANALYSIS_VERSION = '2.0.0';
 const cache = new Map(); // hash -> result (in-memory; content-hash keyed)
@@ -38,8 +38,11 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
     const hit = cache.get(cacheKey);
     // The stored result carries the filePath it was first analysed
     // under; the caller asked for this filePath — identical content
-    // in two files must not report the wrong one.
-    return { ...hit, cacheHit: true, filePath };
+    // in two files must not report the wrong one. v15: relabel the
+    // NESTED paths too (taint.leaks[].file, lifecycle node ids,
+    // entities[].filePath, ...) — before v15 only the top level was
+    // rewritten and the nested references leaked the first file.
+    return { ...relabelResult(hit, hit.filePath, filePath), cacheHit: true, filePath };
   }
   // v12: cross-run disk cache (content-hash keyed, invalidated by the
   // analyser fingerprint — see src/cache.js). A disk hit is warmed
@@ -47,7 +50,9 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   const disk = diskGet(cacheKey);
   if (disk) {
     cache.set(cacheKey, disk);
-    return { ...disk, cacheHit: true, diskCacheHit: true, filePath };
+    // v15: same nested relabel as the memory hit — the disk entry was
+    // stored under the first-analysed file's paths.
+    return { ...relabelResult(disk, disk.filePath, filePath), cacheHit: true, diskCacheHit: true, filePath };
   }
   const parsed = parseSource({ content, filePath });
   const store = new EvidenceStore({ analysisVersion: ANALYSIS_VERSION, sourceRef: filePath });

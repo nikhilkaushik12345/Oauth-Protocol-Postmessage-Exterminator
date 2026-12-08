@@ -159,13 +159,17 @@ function resolveChainedLocation({ mapRaws, generatedLine, generatedColumn }) {
 // read — candidateMap set, linkConfirmed false) vs chainEnd
 // 'source-absent' when no sibling map exists either. The position is
 // MAPPED in both cases; chainEnd says why the chain stops.
-function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }) {
+// v15: optional `cache` (createResolutionCache()) — one cache shared
+// across many calls in a pass reads each map/bundle file once and
+// builds each TraceMap once. Without it the function behaves exactly
+// as before.
+function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn, cache = null }) {
   const fs = require('fs');
   const path = require('path');
   const bundlePath = path.join(dir, bundleFile);
   let bundleContent;
   try {
-    bundleContent = fs.readFileSync(bundlePath, 'utf8');
+    bundleContent = readCached(cache, cache ? cache.bundleContentByPath : null, bundlePath, () => fs.readFileSync(bundlePath, 'utf8'));
   } catch (e) {
     return { status: 'NO_MAP', original: null, chain: [], missingLink: null, missingSource: null, missingMap: null, reason: `bundle file unreadable: ${e.message}` };
   }
@@ -174,21 +178,39 @@ function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }
     return { status: 'NO_MAP', original: null, chain: [], missingLink: null, missingSource: null, missingMap: null, reason: 'bundle has no sourceMappingURL' };
   }
   let currentMapRaw;
+  let currentMapKey;
   if (firstUrl.startsWith('data:')) {
     currentMapRaw = firstUrl;
+    currentMapKey = `inline:${bundlePath}`;
   } else {
     const mapPath = path.join(dir, firstUrl);
     if (!fs.existsSync(mapPath)) {
       return { status: 'BROKEN_CHAIN', original: null, chain: [], missingLink: 0, missingSource: bundleFile, missingMap: firstUrl, reason: `chain link 1: source map file missing: ${firstUrl}` };
     }
-    currentMapRaw = fs.readFileSync(mapPath, 'utf8');
+    currentMapRaw = readCached(cache, cache ? cache.mapRawByPath : null, mapPath, () => fs.readFileSync(mapPath, 'utf8'));
+    currentMapKey = mapPath;
   }
+  // Resolve one link through a cached tracer when a cache is provided
+  // (one TraceMap per map per pass); otherwise the original resolveOne
+  // (fresh TraceMap per call — the behaviour every existing test pins).
+  const resolveVia = (mapRaw, mapKey, line, column) => {
+    if (!cache) return resolveOne(mapRaw, line, column);
+    let tracer = cache.tracerByPath.get(mapKey);
+    if (!tracer) {
+      tracer = createTracer(mapRaw);
+      cache.tracerByPath.set(mapKey, tracer);
+    }
+    if (!tracer.ok) return { ok: false, status: tracer.status, reason: tracer.reason };
+    const r = tracer.originalPositionFor(line, column);
+    if (!r.ok) return { ok: false, status: r.status, reason: r.reason };
+    return { ok: true, pos: r.pos };
+  };
   const chain = [];
   let line = generatedLine;
   let column = generatedColumn;
   let currentDir = dir;
   for (let link = 1; link <= 10; link++) {
-    const r = resolveOne(currentMapRaw, line, column);
+    const r = resolveVia(currentMapRaw, currentMapKey, line, column);
     if (!r.ok) {
       return {
         status: r.status === 'UNMAPPED' ? 'UNMAPPED' : r.status, original: null, chain,
@@ -240,6 +262,7 @@ function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }
     }
     if (nextUrl.startsWith('data:')) {
       currentMapRaw = nextUrl;
+      currentMapKey = `inline:${sourcePath}`;
     } else {
       const nextMapPath = path.join(path.dirname(sourcePath), nextUrl);
       if (!fs.existsSync(nextMapPath)) {
@@ -249,11 +272,64 @@ function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }
           reason: `chain link ${link + 1}: source map file missing: ${nextUrl} (pointed to by ${r.pos.source})`,
         };
       }
-      currentMapRaw = fs.readFileSync(nextMapPath, 'utf8');
+      currentMapRaw = readCached(cache, cache ? cache.mapRawByPath : null, nextMapPath, () => fs.readFileSync(nextMapPath, 'utf8'));
+      currentMapKey = nextMapPath;
     }
     currentDir = path.dirname(sourcePath);
   }
   return { status: 'BROKEN_CHAIN', original: null, chain, missingLink: chain.length, missingSource: chain[chain.length - 1].source, missingMap: null, chainEnd: 'link-limit', reason: 'chain exceeded 10 links — treated as broken (cycle or runaway)' };
 }
 
-module.exports = { resolveLocation, resolveChainedLocation, resolveChainFromDir, validateMap, parseMap, extractSourceMappingURL, traceMappingAvailable: Boolean(TraceMap) };
+// v15 — cached TraceMap construction for bulk resolution.
+//
+// resolveLocation / resolveChainFromDir build a fresh TraceMap per
+// call, which re-parses the map (~10–20 ms on a minified-bundle map).
+// Attributing a bundle's leaks means resolving every leak AND every
+// hop in every leak's path — on the 337 bundle that is 56,620
+// positions (each leak's path is a filtered view of the same hop
+// list). At 10 ms each that is ~10 minutes; with one cached tracer
+// per map it is sub-millisecond per position. createTracer builds
+// the tracer once; the caller caches it per map path for the pass.
+// The tracer is a plain object over the already-loaded
+// @jridgewell/trace-mapping — no new dependency.
+function createTracer(mapRaw) {
+  const map = parseMap(mapRaw);
+  const v = validateMap(map);
+  if (!v.valid) return { ok: false, status: 'INVALID_MAP', reason: v.reason };
+  if (!TraceMap) {
+    return { ok: false, status: 'SOURCE_MAPPING_FAILED', reason: `trace-mapping unavailable: ${traceMappingError}` };
+  }
+  try {
+    const tracer = new TraceMap(map);
+    return {
+      ok: true,
+      originalPositionFor(line, column) {
+        const pos = originalPositionForFn(tracer, { line, column });
+        if (!pos || pos.source == null) return { ok: false, status: 'UNMAPPED', reason: 'no mapping for this generated position' };
+        return { ok: true, pos: { source: pos.source, line: pos.line, column: pos.column, name: pos.name || null } };
+      },
+    };
+  } catch (e) {
+    return { ok: false, status: 'SOURCE_MAPPING_FAILED', reason: e.message };
+  }
+}
+
+// v15 — a per-pass resolution cache for resolveChainFromDir.
+// { mapRawByPath: Map<absPath, raw>, tracerByPath: Map<absPath, tracer>,
+//   bundleContentByPath: Map<absPath, content> }. Passing one cache
+// through many resolveChainFromDir calls in a single pass (e.g. one
+// scan's attribution) reads each map/bundle file once and builds each
+// TraceMap once. Without a cache the function behaves exactly as
+// before (every existing test pins the uncached behaviour).
+function createResolutionCache() {
+  return { mapRawByPath: new Map(), tracerByPath: new Map(), bundleContentByPath: new Map() };
+}
+
+function readCached(cache, map, absPath, readFn) {
+  if (cache && map.has(absPath)) return map.get(absPath);
+  const value = readFn();
+  if (cache) map.set(absPath, value);
+  return value;
+}
+
+module.exports = { resolveLocation, resolveChainedLocation, resolveChainFromDir, validateMap, parseMap, extractSourceMappingURL, traceMappingAvailable: Boolean(TraceMap), createTracer, createResolutionCache };

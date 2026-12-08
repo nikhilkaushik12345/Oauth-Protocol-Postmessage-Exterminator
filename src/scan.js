@@ -24,6 +24,7 @@ const { analyseCallbackPage } = require('./callback');
 const { correlateProject, buildDataHelpers } = require('./project');
 const { extractScripts, extractReferrerPolicy } = require('./html');
 const { checkTargetAllowed, ScanRefusedError } = require('./allowlist');
+const { attributeLeaks } = require('./attribution');
 
 const SCANNER_VERSION = '6.0.0';
 // v14: .jsx/.tsx/.ts added — the proof run (docs/proof-run-v14.md)
@@ -270,6 +271,11 @@ function scanDirectory(dir, opts = {}) {
     analyses, importGraph, externalScripts, gate,
     configValues: graph.configValues,
   });
+  // v15: app-vs-library attribution — each taint leak is mapped through
+  // the analysed file's sibling source map (when one exists) to its
+  // original source, so framework-internal sinks are reported distinctly
+  // from the app's own leaks. Additive: totals still count every leak.
+  attributeLeaks(report, absDir);
   return report;
 }
 
@@ -334,6 +340,7 @@ async function scanDirectoryParallel(dir, { workers = 4, allowlist = [] } = {}) 
     configValues: graph.configValues,
   });
   report.parallel = { workers, parallelWallMs: Number(t1 - t0) / 1e6 };
+  attributeLeaks(report, absDir); // v15: app-vs-library attribution (see scanDirectory)
   return report;
 }
 
@@ -361,7 +368,9 @@ function scanFile(file, opts = {}) {
   }
   const byPath = new Map([[abs, path.basename(abs)]]);
   const importGraph = buildImportGraph(analyses, byPath);
-  return aggregate({ target: { kind: 'file', path: abs }, analyses, importGraph, externalScripts: [], gate });
+  const report = aggregate({ target: { kind: 'file', path: abs }, analyses, importGraph, externalScripts: [], gate });
+  attributeLeaks(report, path.dirname(abs)); // v15: app-vs-library attribution
+  return report;
 }
 
 // ---- URL mode: fetch + analyse (gate enforced) ----
@@ -425,10 +434,12 @@ async function scanUrl(url, { allowlist = [] } = {}) {
     }
   }
   const importGraph = buildImportGraph(analyses, new Map());
-  return aggregate({
+  const report = aggregate({
     target: { kind: 'url', url, finalUrl: page.url, status: page.status },
     analyses, importGraph, externalScripts, gate,
   });
+  attributeLeaks(report, null); // v15: no local dir — every leak is UNKNOWN-origin, never guessed
+  return report;
 }
 
 function scanTarget(target, opts = {}) {
@@ -451,7 +462,11 @@ function formatScanSummary(r) {
   lines.push(`  import edges: ${r.totals.importEdges} (static + dynamic import())`);
   lines.push(`  correlations: ${r.totals.correlations}  unresolved senders: ${r.totals.unresolvedSenders}  parse failures: ${r.totals.parseFailures}`);
   lines.push(`  taint: sources=${r.totals.taintSources} sinks=${r.totals.taintSinks} leaks=${r.totals.taintLeaks} sanitisers=${r.totals.taintSanitisers || 0}`);
-  for (const l of r.taintLeaks || []) lines.push(`  LEAK ${l.kind} [${(l.labels || []).join(',')}] ${l.file} — ${l.reason}`);
+  if (r.taintAttribution) {
+    const a = r.taintAttribution;
+    lines.push(`  taint attribution (v15 — source-mapped origin): app=${a.app} library=${a.library} unknown-origin=${a.unknown} (library leaks are framework-internal sinks, reported distinctly — see the [library] tags below)`);
+  }
+  for (const l of r.taintLeaks || []) lines.push(`  LEAK ${l.kind} [${(l.labels || []).join(',')}] ${l.file} — ${l.reason}${l.origin ? ` [${l.origin}${l.originSource ? `: ${l.originSource}` : ''}]` : ''}`);
   if ((r.taintReviewQueue || []).length) {
     lines.push(`  review queue (ambiguous paths, ranked for human review — hypothesis only):`);
     for (const q of r.taintReviewQueue) lines.push(`    ${q.file} ${q.kind} [${(q.labels || []).join(',')}] P(leak)=${(q.pLeak || 0).toFixed(3)}`);

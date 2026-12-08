@@ -1245,7 +1245,13 @@ function analyzeTaint({ ast, content, filePath = '<inline>', analysis = null, mo
     const listener = ((analysis && analysis.listeners) || []).find((l) => l.id === listenerId);
     const entry = {
       labels, listenerId, file: filePath,
-      location: listener ? listener.location : null,
+      // v15: listeners carry no top-level `location` — the anchor is
+      // registration.location (the addEventListener call site), falling
+      // back to callback.location. Before v15 this read
+      // `listener.location`, which is always undefined, so EVERY
+      // receipt leak had a null location (and could not be attributed
+      // to app vs library code, or ordered against exchanges).
+      location: listener ? (listener.location || (listener.registration && listener.registration.location) || (listener.callback && listener.callback.location) || null) : null,
       validation: { state: oa ? oa.state : 'UNKNOWN', validations: oa ? oa.validations.map((v) => v.kind) : [], reason: weak.reason },
     };
     if (weak.weak) {

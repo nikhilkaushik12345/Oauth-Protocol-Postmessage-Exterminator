@@ -18,11 +18,14 @@
 //   * entries are written atomically (temp file + rename) so parallel
 //     workers racing on the same key cannot tear a file.
 //
-// The cache never changes a verdict: a hit returns byte-identical
-// results to a fresh analysis (proven by the parallel/cached benchmark
-// identity test). Disable with OAUTH_DISABLE_DISK_CACHE=1 (used by
-// perf.js so cold timings stay cold) or OAUTH_DISK_CACHE_DIR=<dir>
-// to point it elsewhere (used by tests).
+// The cache never changes a verdict: a hit returns the stored result
+// relabelled under the requested filePath (v15 relabelResult — the
+// stored result's nested paths name the file it was first analysed
+// under, and two byte-identical files share one entry; before v15 only
+// the top-level filePath was rewritten). Disable with
+// OAUTH_DISABLE_DISK_CACHE=1 (used by perf.js so cold timings stay
+// cold) or OAUTH_DISK_CACHE_DIR=<dir> to point it elsewhere (used by
+// tests).
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -116,7 +119,125 @@ function clearDiskCache(dir) {
   try { for (const n of fs.readdirSync(d)) fs.unlinkSync(path.join(d, n)); } catch { /* no cache yet */ }
 }
 
+// v15 — relabel a cached analysis result under the requested filePath.
+//
+// The cache is keyed by content hash, so two byte-identical files share
+// one stored result whose nested paths name the file that was analysed
+// FIRST. The v12 claim in src/cache.js ("a hit returns byte-identical
+// results to a fresh analysis") is false for that case: a hit used to
+// return only the top-level filePath rewritten, while 21 nested
+// references (taint.leaks[].file, lifecycle node ids like
+// `page:<file>:window:opener`, entities[].filePath, ...) still named
+// the first file (measured 2026-12-08 on a two-file probe — see
+// tests/v15.test.js). relabelResult rewrites every nested reference
+// to the requested path before the hit is returned.
+//
+// Shape-aware, deliberately: it rewrites ONLY the known
+// path-carrying fields listed below, and never walks an unknown
+// subtree. That matters because taint sources/hops carry live AST
+// refs (scopeNode) — a generic deep walk recurses into the whole
+// program AST and hangs on a minified bundle (found the hard way:
+// scanDirectory on the 337 bundle went from 10.5 s to >4 min with a
+// generic walk; shape-aware it is back to ~10 s). Only string values
+// that EQUAL the stored path are rewritten (or, for lifecycle node
+// ids, start with `page:<stored>` followed by end-of-string or ':');
+// snippets, specifiers and ids that merely contain the name are left
+// alone. When stored === requested the result is returned untouched
+// (the hot path — no clone, no walk), so warm-cache timings are
+// unchanged.
+function relabelPageId(value, from, to) {
+  if (value === from) return to;
+  if (typeof value === 'string' && value.startsWith(`page:${from}`)) {
+    const rest = value.slice(`page:${from}`.length);
+    if (rest === '' || rest.startsWith(':')) return `page:${to}${rest}`;
+  }
+  return value;
+}
+
+function relabelFileField(obj, from, to) {
+  if (!obj || typeof obj !== 'object' || obj.file !== from) return obj;
+  return { ...obj, file: to };
+}
+
+function relabelFilePathField(obj, from, to) {
+  if (!obj || typeof obj !== 'object' || obj.filePath !== from) return obj;
+  return { ...obj, filePath: to };
+}
+
+function relabelResult(result, fromPath, toPath) {
+  if (!result || typeof result !== 'object' || fromPath === toPath) return result;
+  const out = { ...result };
+  if (out.filePath === fromPath) out.filePath = toPath;
+  if (Array.isArray(out.entities)) out.entities = out.entities.map((e) => relabelFilePathField(e, fromPath, toPath));
+  // Listeners: busHop.outerFile names the file the outer (emitter)
+  // listener lives in — when it is this file, it is this file under
+  // its new name. busHop is serializable (no AST refs).
+  if (Array.isArray(out.listeners)) {
+    out.listeners = out.listeners.map((l) => {
+      if (!l || typeof l !== 'object' || !l.busHop || l.busHop.outerFile !== fromPath) return l;
+      return { ...l, busHop: { ...l.busHop, outerFile: toPath } };
+    });
+  }
+  if (out.taint && typeof out.taint === 'object') {
+    const t = { ...out.taint };
+    if (t.filePath === fromPath) t.filePath = toPath;
+    if (Array.isArray(t.leaks)) t.leaks = t.leaks.map((l) => relabelFileField(l, fromPath, toPath));
+    if (Array.isArray(t.nonLeaks)) t.nonLeaks = t.nonLeaks.map((l) => relabelFileField(l, fromPath, toPath));
+    // sources/sinks/hops carry no `file` field (locations only) and
+    // carry live AST refs (scopeNode) — left untouched, never walked.
+    out.taint = t;
+  }
+  if (out.exchange && typeof out.exchange === 'object') {
+    const x = { ...out.exchange };
+    if (x.filePath === fromPath) x.filePath = toPath;
+    if (Array.isArray(x.exchanges)) x.exchanges = x.exchanges.map((e) => relabelFileField(e, fromPath, toPath));
+    out.exchange = x;
+  }
+  if (out.sessionCookies && typeof out.sessionCookies === 'object') {
+    const s = { ...out.sessionCookies };
+    if (s.filePath === fromPath) s.filePath = toPath;
+    out.sessionCookies = s;
+  }
+  if (out.lifecycle && typeof out.lifecycle === 'object') {
+    const lc = { ...out.lifecycle };
+    if (lc.page === fromPath) lc.page = toPath;
+    if (Array.isArray(lc.nodes)) {
+      lc.nodes = lc.nodes.map((n) => {
+        if (!n || typeof n !== 'object') return n;
+        const nn = { ...n };
+        if (nn.filePath === fromPath) nn.filePath = toPath;
+        if (typeof nn.id === 'string') nn.id = relabelPageId(nn.id, fromPath, toPath);
+        if (nn.label === fromPath) nn.label = toPath;
+        return nn;
+      });
+    }
+    if (Array.isArray(lc.edges)) {
+      lc.edges = lc.edges.map((e) => {
+        if (!e || typeof e !== 'object') return e;
+        return { ...e, from: relabelPageId(e.from, fromPath, toPath), to: relabelPageId(e.to, fromPath, toPath) };
+      });
+    }
+    out.lifecycle = lc;
+  }
+  if (out.exchangeCorrelation && typeof out.exchangeCorrelation === 'object') {
+    const ec = { ...out.exchangeCorrelation };
+    if (Array.isArray(ec.exchanges)) ec.exchanges = ec.exchanges.map((e) => relabelFileField(e, fromPath, toPath));
+    if (Array.isArray(ec.findings)) {
+      ec.findings = ec.findings.map((f) => {
+        if (!f || typeof f !== 'object') return f;
+        const ff = { ...f };
+        if (ff.exchange) ff.exchange = relabelFileField(ff.exchange, fromPath, toPath);
+        if (Array.isArray(ff.leaksBefore)) ff.leaksBefore = ff.leaksBefore.map((l) => relabelFileField(l, fromPath, toPath));
+        return ff;
+      });
+    }
+    out.exchangeCorrelation = ec;
+  }
+  return out;
+}
+
 module.exports = {
   cacheDir, analyzerFingerprint, diskGet, diskPut, clearDiskCache,
   setDiskCacheEnabled, isDiskCacheEnabled, entryPath, MAX_ENTRIES, PRUNE_TO,
+  relabelResult,
 };
