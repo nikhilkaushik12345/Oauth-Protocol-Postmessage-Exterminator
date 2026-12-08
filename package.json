@@ -1,6 +1,6 @@
 {
   "name": "oauth-postmessage-platform",
-  "version": "11.0.0",
+  "version": "12.0.0",
   "description": "Adaptive, evidence-driven OAuth communication security research platform \u2014 Phase 3-10 (synthetic fixtures + localhost runtime only)",
   "main": "src/index.js",
   "type": "commonjs",
@@ -17,7 +17,10 @@
     "perf": "node src/perf.js",
     "promote": "node scripts/promote.js",
     "rank:taint": "node src/rank/taint-evaluate.js",
-    "rank:report": "node src/rank/report.js"
+    "rank:report": "node src/rank/report.js",
+    "generate:fixtures": "node src/harness/generate-fixtures.js",
+    "rank:embedding": "node src/index.js rank:embedding",
+    "generate:scale-app": "node scripts/generate-scale-app.js"
   },
   "license": "ISC",
   "dependencies": {

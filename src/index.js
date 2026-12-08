@@ -196,6 +196,40 @@ async function main() {
     require('./rank/evaluate').runRankEvaluation();
     return;
   }
+  if (cmd === 'rank:embedding') {
+    // v12 — opt-in embedding ranker evaluation. Enabled ONLY when
+    // provisioned (bash scripts/provision-embedding.sh) + the env
+    // vars point at the weights/runtime; otherwise it reports
+    // available:false and the default ranker is untouched.
+    const { evaluateEmbeddingRanker } = require('./rank/embedding-rank');
+    const generated = rest.includes('--generated') || (arg && arg === '--generated');
+    const r = await evaluateEmbeddingRanker({ generated });
+    if (!r.available) {
+      console.log(`Embedding ranker: NOT AVAILABLE — ${r.reason}`);
+      console.log('Default ranker unchanged (raw lexical NB). Provision with: bash scripts/provision-embedding.sh');
+      return;
+    }
+    console.log(`Embedding ranker (${r.model}) — ${generated ? 'full corpus (incl. generated)' : 'hand-written fixtures only'} — HYPOTHESIS_ONLY`);
+    console.log(`  entries=${r.entries} LOO 3-NN=${r.looAccuracy.toFixed(3)} (${r.looCorrect}) held-out=${r.heldOutAccuracy.toFixed(3)} (${r.heldOutCorrect}) CV mean=${r.cvMean.toFixed(3)} folds=[${r.cvFolds.join(', ')}]`);
+    // Keep both subsets in one record file (hand-written is the
+    // v11-comparable run; full is the v12 corpus run). A legacy flat
+    // record (a single run written before the merge) is filed under
+    // 'handwritten' — that is what the pre-merge runs were.
+    const embPath = path.join(__dirname, 'rank', 'embedding-v12.json');
+    let record = {};
+    try {
+      record = JSON.parse(fs.readFileSync(embPath, 'utf8'));
+      if (record.entries !== undefined && !record.handwritten && !record.fullCorpus) {
+        record = { handwritten: { ...record }, generatedAt: record.generatedAt || null };
+        delete record.handwritten.generatedAt;
+      }
+    } catch { record = {}; }
+    record[generated ? 'fullCorpus' : 'handwritten'] = r;
+    record.generatedAt = new Date().toISOString();
+    fs.writeFileSync(embPath, JSON.stringify(record, null, 2));
+    console.log('  written to src/rank/embedding-v12.json');
+    return;
+  }
   if (cmd === 'gap') {
     require('./harness/gap-report').buildGapReport();
     return;

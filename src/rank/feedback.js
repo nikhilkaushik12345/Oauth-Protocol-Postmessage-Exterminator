@@ -32,6 +32,42 @@ function loadFeedback(storePath = DEFAULT_PATH) {
   return Array.isArray(data.entries) ? data.entries : data;
 }
 
+// v12 — bulk feedback loader: reviewer decisions in bulk from a file,
+// each with provenance (reviewer, date, fixture, state, reason).
+// The bulk file ships with the existing 6 real entries only —
+// decisions are NEVER fabricated. An entry missing any provenance
+// field is REJECTED (recorded, not applied) by validateFeedbackEntry;
+// a malformed file (unreadable / invalid JSON / no entries array)
+// throws, because that is a file error, not a decision.
+// Returns { entries, rejected } — `entries` are the valid ones,
+// `rejected` are { entry, reasons } for the dropped ones.
+function validateFeedbackEntry(entry) {
+  const reasons = [];
+  if (!entry || typeof entry !== 'object') return { ok: false, reasons: ['entry is not an object'] };
+  if (!entry.reviewer) reasons.push('missing reviewer');
+  if (!entry.date) reasons.push('missing date');
+  else if (Number.isNaN(Date.parse(entry.date))) reasons.push(`date '${entry.date}' is not a parseable date`);
+  if (!entry.fixture) reasons.push('missing fixture');
+  if (!entry.correctState) reasons.push('missing correctState');
+  if (!entry.source) reasons.push('missing source (knowledge item / benchmark reference)');
+  if (!entry.id) reasons.push('missing id');
+  return { ok: reasons.length === 0, reasons };
+}
+
+function loadFeedbackBulk(storePath) {
+  const data = JSON.parse(fs.readFileSync(storePath, 'utf8'));
+  const raw = Array.isArray(data) ? data : data.entries;
+  if (!Array.isArray(raw)) throw new Error(`feedback bulk file ${storePath}: no entries array (expected { entries: [...] } or a bare array)`);
+  const entries = [];
+  const rejected = [];
+  for (const entry of raw) {
+    const check = validateFeedbackEntry(entry);
+    if (check.ok) entries.push(entry);
+    else rejected.push({ entry: entry && entry.id ? { id: entry.id, fixture: entry.fixture || null } : entry, reasons: check.reasons });
+  }
+  return { entries, rejected, total: raw.length };
+}
+
 // Find the labelled index entry for a feedback fixture (first listener
 // entry for that fixture file).
 function entryForFixture(index, fixture) {
@@ -83,4 +119,25 @@ function learnFromFeedback({ index, feedback, trainFn, evaluateFn, weight = 2, h
   };
 }
 
-module.exports = { loadFeedback, learnFromFeedback, entryForFixture, DEFAULT_PATH };
+module.exports = { loadFeedback, learnFromFeedback, entryForFixture, DEFAULT_PATH, validateFeedbackEntry, loadFeedbackBulk };
+
+// v12 — CLI: node src/rank/feedback.js [bulk-file]
+// Prints the learning report for a bulk decisions file (default:
+// src/rank/feedback-bulk.json). Feedback fixtures are excluded from
+// the evaluation set, so feedback can never leak into its own test.
+if (require.main === module) {
+  const { buildFixtureIndex } = require('./rank');
+  const { train, evaluate } = require('./classifier');
+  const bulkPath = process.argv[2] || path.join(__dirname, 'feedback-bulk.json');
+  const { entries, rejected, total } = loadFeedbackBulk(bulkPath);
+  console.log(`feedback bulk: ${bulkPath} — ${entries.length} valid / ${rejected.length} rejected of ${total}`);
+  for (const r of rejected) console.log(`  rejected ${JSON.stringify(r.entry)}: ${r.reasons.join('; ')}`);
+  const index = buildFixtureIndex();
+  const report = learnFromFeedback({
+    index, feedback: entries,
+    trainFn: (es) => train(es),
+    evaluateFn: (m, es) => evaluate(m, es),
+  });
+  console.log(`applied=${report.applied} rejected=${report.rejected}; base ${report.baseAccuracy.toFixed(3)} (${report.baseCorrect}) -> with feedback ${report.feedbackAccuracy.toFixed(3)} (${report.feedbackCorrect}); delta=${report.delta >= 0 ? '+' : ''}${report.delta.toFixed(3)} (eval n=${report.evalSetSize})`);
+  for (const d of report.decisions) console.log(`  ${d.disposition} ${d.id} ${d.fixture}: ${d.reason}`);
+}

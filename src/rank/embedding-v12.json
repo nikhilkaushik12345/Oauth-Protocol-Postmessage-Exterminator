@@ -1,0 +1,45 @@
+{
+  "handwritten": {
+    "available": true,
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "modelDir": "/home/hatch/workspace/oauth-postmessage-platform/local-model",
+    "runtimeDir": "/home/hatch/workspace/oauth-postmessage-platform/embedding-runtime",
+    "generated": false,
+    "entries": 233,
+    "looAccuracy": 0.8540772532188842,
+    "looCorrect": "199/233",
+    "heldOutAccuracy": 0.8936170212765957,
+    "heldOutCorrect": "42/47",
+    "cvMean": 0.8630897317298798,
+    "cvFolds": [
+      0.894,
+      0.809,
+      0.787,
+      0.957,
+      0.87
+    ],
+    "note": "HYPOTHESIS_ONLY \u2014 the embedding ranker ranks hypotheses from raw source text; it never decides a finding and never overrides the deterministic verdict."
+  },
+  "fullCorpus": {
+    "available": true,
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "modelDir": "/home/hatch/workspace/oauth-postmessage-platform/local-model",
+    "runtimeDir": "/home/hatch/workspace/oauth-postmessage-platform/embedding-runtime",
+    "generated": true,
+    "entries": 1321,
+    "looAccuracy": 0.874337623012869,
+    "looCorrect": "1155/1321",
+    "heldOutAccuracy": 0.9245283018867925,
+    "heldOutCorrect": "245/265",
+    "cvMean": 0.91142081189251,
+    "cvFolds": [
+      0.925,
+      0.909,
+      0.909,
+      0.909,
+      0.905
+    ],
+    "note": "HYPOTHESIS_ONLY \u2014 the embedding ranker ranks hypotheses from raw source text; it never decides a finding and never overrides the deterministic verdict."
+  },
+  "generatedAt": "2026-12-08T04:07:11.876Z"
+}
