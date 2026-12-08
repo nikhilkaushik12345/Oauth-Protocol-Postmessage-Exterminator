@@ -1,6 +1,6 @@
 {
   "version": 17,
-  "generated": "2026-12-08T17:47:05.315Z",
+  "generated": "2026-12-08T18:21:42.075Z",
   "sources": {
     "RFC 10017": {
       "file": "rfc10017.txt",
@@ -69,10 +69,10 @@
   },
   "missingSourceTexts": [],
   "counts": {
-    "verified": 206,
-    "unverified": 33,
+    "verified": 208,
+    "unverified": 39,
     "failed": 0,
-    "skipped": 20
+    "skipped": 21
   },
   "verified": [
     {
@@ -1276,6 +1276,18 @@
       "check": "section exists"
     },
     {
+      "where": "PHASE_REPORT.md",
+      "sectionRef": "Silent Spring §4.1 ",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "sectionRef": "draft-17 §8.5.1 ",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
       "where": "README.md",
       "sectionRef": "RFC 10017 §6.3.3.2 ",
       "source": "RFC 10017",
@@ -1403,6 +1415,36 @@
       "where": "PHASE_REPORT.md",
       "quote": "deobfuscated input — the original bundle source map does not apply to deobfuscated positions",
       "reason": "no local source cited nearby"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "quote": "Missing origin validation",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "quote": "Missing origin validation",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "quote": "Wildcard origin in postMessage",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "quote": "Loose origin check",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "quote": "not installed",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "sectionRef": "(§4.6)",
+      "reason": "bare section reference — source not named inline, not checked"
     },
     {
       "where": "PHASE_REPORT.md",
@@ -1560,6 +1602,11 @@
     {
       "where": "PHASE_REPORT.md",
       "quote": " was read as section ",
+      "reason": "quoted as the error inside a correction record — not a verbatim claim"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "quote": "Auto-Patching DOM-based XSS At Scale",
       "reason": "quoted as the error inside a correction record — not a verbatim claim"
     },
     {
