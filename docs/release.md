@@ -9,7 +9,7 @@ promote` in `benchmark/results.json`.
 
 ### Promoting a new baseline
 
-1. Run the full gate: `npm test && npm run benchmark && npm run rank && npm run gap && npm run rank:report && npm run perf && node scripts/proof-run.js --platform-only && npm run report`.
+1. Run the full gate: `npm test && npm run benchmark && npm run rank && npm run gap && npm run rank:report && npm run perf && node scripts/proof-run.js --platform-only --out /tmp/proof-run-ci.json && npm run report`.
 2. Check `benchmark/results.json`: `promotion` must be `NO_REGRESSION`.
 3. Run `npm run promote` (`node scripts/promote.js`).
    - It refuses (exit 1, baseline untouched) unless `promotion` is
@@ -83,7 +83,7 @@ npm run rank
 npm run gap
 npm run rank:report
 npm run perf
-node scripts/proof-run.js --platform-only
+node scripts/proof-run.js --platform-only --out /tmp/proof-run-ci.json
 npm run report
 ```
 
@@ -114,10 +114,15 @@ Replace `<repo-url>` with the real repository URL — do not invent one.
 CI (`.github/workflows/ci.yml`) runs the full gate on push/PR: Node 24,
 `npm ci`, `npm test`, `npm run benchmark`, `npm run rank`, `npm run gap`,
 `npm run rank:report`, `npm run perf`, `node scripts/proof-run.js
---platform-only`, `npm run report`, and uploads `report.html` plus the
-gate artifacts (`benchmark/results.json`, `benchmark/perf.json`,
-`src/harness/gap-report.json`, `src/rank/report.json`,
-`docs/proof-run-v15.json`).
+--platform-only --out /tmp/proof-run-ci.json`, `npm run report`, and
+uploads `report.html` plus the gate artifacts (`benchmark/results.json`,
+`benchmark/perf.json`, `src/harness/gap-report.json`,
+`src/rank/report.json`, `/tmp/proof-run-ci.json`). The proof-run step
+writes to `/tmp` on purpose: a `--platform-only` run writes null Semgrep
+findings, and writing to the default path would clobber the committed
+full-run record `docs/proof-run-v15.json` (which carries the Semgrep
+numbers). Compare the CI artifact's platform numbers against the
+committed record — they must match exactly.
 
 ## Cross-check tools
 

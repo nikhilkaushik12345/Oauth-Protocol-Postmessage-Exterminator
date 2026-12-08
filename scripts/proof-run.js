@@ -19,13 +19,18 @@
 //   * --platform-only skips the Semgrep leg (Semgrep is not installed
 //     in CI) — the CI proof-run step uses it; the full run still
 //     re-measures Semgrep.
-//   * writes docs/proof-run-v15.json (the v14 file is a historical
-//     record and is left untouched).
+//   * writes docs/proof-run-v15.json by default (the v14 file is a
+//     historical record and is left untouched). --out <file> overrides
+//     the output path: the CI / gate re-run MUST use it (a --platform-
+//     only run writes null Semgrep findings, and writing to the
+//     default path would clobber the full run's Semgrep numbers in
+//     the committed record — that happened once in v15 and the record
+//     had to be restored with git checkout).
 //
-// Usage: node scripts/proof-run.js [--stage-only] [--platform-only]
+// Usage: node scripts/proof-run.js [--stage-only] [--platform-only] [--out <file>]
 //   stages bundle-only + source-only dirs under /tmp/proof-run-v15/,
 //   runs the platform over both, runs Semgrep (repo rules) over both,
-//   and writes docs/proof-run-v15.json. CodeQL runs separately
+//   and writes docs/proof-run-v15.json (or --out). CodeQL runs separately
 //   (scripts/proof-run-codeql.sh) because database creation is slow.
 const fs = require('fs');
 const path = require('path');
@@ -37,6 +42,8 @@ const ROOT = path.resolve(__dirname, '..');
 const STAGE = '/tmp/proof-run-v15';
 const VERSION = '15.0.0';
 const PLATFORM_ONLY = process.argv.includes('--platform-only');
+const OUT_IDX = process.argv.indexOf('--out');
+const OUT_FILE = OUT_IDX >= 0 ? process.argv[OUT_IDX + 1] : path.join(ROOT, 'docs', 'proof-run-v15.json');
 const TARGETS = [
   { name: '337-real-bundle-react', bundleDir: 'fixtures/337-real-bundle-react', srcDir: 'fixtures/real-bundles-src/react-app/src', bundleFiles: ['bundle.js'] },
   { name: '338-real-bundle-vue', bundleDir: 'fixtures/338-real-bundle-vue', srcDir: 'fixtures/real-bundles-src/vue-app/src', bundleFiles: ['bundle.js'] },
@@ -150,8 +157,8 @@ function main() {
     console.log(`  semgrep bundle: ${semgrepBundle.findings} findings ${JSON.stringify(semgrepBundle.byRule)}`);
     console.log(`  semgrep source: ${semgrepSource.findings} findings ${JSON.stringify(semgrepSource.byRule)}`);
   }
-  fs.writeFileSync(path.join(ROOT, 'docs', 'proof-run-v15.json'), JSON.stringify(out, null, 2));
-  console.log('\nwrote docs/proof-run-v15.json');
+  fs.writeFileSync(OUT_FILE, JSON.stringify(out, null, 2));
+  console.log(`\nwrote ${path.isAbsolute(OUT_FILE) ? OUT_FILE : path.relative(ROOT, OUT_FILE)}`);
 }
 
 if (require.main === module) main();

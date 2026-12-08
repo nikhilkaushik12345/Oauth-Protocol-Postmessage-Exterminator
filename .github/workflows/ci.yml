@@ -40,7 +40,7 @@ jobs:
       - name: Run perf harness
         run: npm run perf
       - name: Re-run proof run (platform leg only)
-        run: node scripts/proof-run.js --platform-only
+        run: node scripts/proof-run.js --platform-only --out /tmp/proof-run-ci.json
       - name: Generate report
         run: npm run report
       - name: Upload report
@@ -57,4 +57,4 @@ jobs:
             benchmark/perf.json
             src/harness/gap-report.json
             src/rank/report.json
-            docs/proof-run-v15.json
+            /tmp/proof-run-ci.json

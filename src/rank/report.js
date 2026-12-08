@@ -202,7 +202,7 @@ function runRankReport({ writeJson = true } = {}) {
   if (fs.existsSync(emb12Path)) embeddingOptIn = JSON.parse(fs.readFileSync(emb12Path, 'utf8'));
 
   const report = {
-    version: '14.0.0',
+    version: '15.0.0',
     generatedAt: new Date().toISOString(),
     verdict: 'HYPOTHESIS_ONLY — every ranker below ranks hypotheses; none decides a finding and none overrides the deterministic verdict.',
     splits: { seeds: SEEDS, ratios: { train: 0.6, validation: 0.2, test: 0.2 }, rule: 'seeded stratified shuffle; a fixture never straddles splits; split is a pure function of (entries, seed, ratios)' },
@@ -226,7 +226,7 @@ function runRankReport({ writeJson = true } = {}) {
     },
   };
   if (writeJson) fs.writeFileSync(path.join(__dirname, 'report.json'), JSON.stringify(report, null, 2));
-  console.log('Rank self-improvement report v13.0.0 — HYPOTHESIS_ONLY');
+  console.log('Rank self-improvement report v15.0.0 — HYPOTHESIS_ONLY');
   console.log(`Main NB (AST): legacy held-out ${main.legacy.accuracy.toFixed(3)} (${main.legacy.correct}); seeded test mean ${main.seededMean.toFixed(3)} range ${main.seededMin.toFixed(3)}-${main.seededMax.toFixed(3)}`);
   console.log(`  legacy split caveat: ${main.legacy.note}`);
   console.log(`Raw NB (lexical): legacy held-out ${raw.legacy.accuracy.toFixed(3)} (${raw.legacy.correct}); seeded test mean ${raw.seededMean.toFixed(3)} range ${raw.seededMin.toFixed(3)}-${raw.seededMax.toFixed(3)}`);

@@ -429,9 +429,9 @@ test('v12 feedback bulk: learning report applies the 6 decisions with provenance
 });
 
 // ---- 8. rank:report pins (committed artifact, cheap read — no re-run) ----
-test('v12 rank:report: committed report.json pins the v12 numbers — updated by v14 to the v14 numbers (disclosed, same pattern as v8–v13)', () => {
+test('v12 rank:report: committed report.json pins the v12 numbers — updated by v14 to the v14 numbers, by v15 to 15.0.0 (version bump only, disclosed, same pattern as v8–v13)', () => {
   const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'rank', 'report.json'), 'utf8'));
-  assert.equal(report.version, '14.0.0');
+  assert.equal(report.version, '15.0.0'); // v15: version bump only; measured numbers unchanged from v14
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   // Main NB seeded mean 0.926 (v11) -> 0.994 (v12) -> 0.999 (v13): the
   // v13 guard-linking fixes (switch/&&/ternary/bus/indexOf) give the

@@ -1,6 +1,6 @@
 {
-  "version": "14.0.0",
-  "generatedAt": "2026-12-08T07:15:10.212Z",
+  "version": "15.0.0",
+  "generatedAt": "2026-12-08T10:07:21.270Z",
   "verdict": "HYPOTHESIS_ONLY — every ranker below ranks hypotheses; none decides a finding and none overrides the deterministic verdict.",
   "splits": {
     "seeds": [
