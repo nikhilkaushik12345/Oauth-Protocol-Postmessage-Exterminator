@@ -4186,6 +4186,126 @@
       "notes": "v12: protocol-only check on new URL(event.origin) \u2014 genuine URL-component validation"
     },
     {
+      "file": "377-logical-and-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: short-circuit guard `origin === X && sink` \u2014 sink guarded (same shape as 337's minified app listener)"
+    },
+    {
+      "file": "378-logical-and-negated.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: negated short-circuit `origin !== X && sink` \u2014 exact check exists, sink unguarded"
+    },
+    {
+      "file": "379-ternary-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: ternary guard \u2014 sink in the consequent of an exact check is guarded"
+    },
+    {
+      "file": "380-ternary-negated-alternate.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: negated ternary \u2014 sink in the alternate of a `!==` test is guarded"
+    },
+    {
+      "file": "381-positive-return-unguarded.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: polarity pin \u2014 `if (origin === X) return;` leaves the sink after it unguarded (pre-v13 wrongly guarded)"
+    },
+    {
+      "file": "382-negative-if-unguarded.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: polarity pin \u2014 sink inside `if (origin !== X)` is unguarded (pre-v13 wrongly guarded)"
+    },
+    {
+      "file": "383-switch-fallthrough-guarded.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: switch fall-through between two full-URL cases \u2014 sink in the second case guarded"
+    },
+    {
+      "file": "384-switch-default-fallthrough.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: break-less default first \u2014 default sink and URL-case sink both unguarded (fall-through from default)"
+    },
+    {
+      "file": "385-minified-one-line-return.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: minified one-line early return \u2014 column-aware linking marks the sink guarded"
+    },
+    {
+      "file": "386-or-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: disjunctive guard \u2014 either exact comparison holding validates the consequent"
+    },
+    {
+      "file": "387-negated-guard-return.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: negated guard `if (!(origin === X)) return;` \u2014 sink after it guarded"
+    },
+    {
+      "file": "388-switch-default-break-guarded.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: break'd default before the URL case \u2014 case sink guarded (contrast 384)"
+    },
+    {
       "file": "generated/gen-inline-exact-literal-wildcard-direct.js",
       "listeners": 1,
       "senders": 1,
@@ -16155,5 +16275,5 @@
     }
   ],
   "notes": "All fixtures are synthetic. No real tokens, codes, or credentials. Expected values are ground truth for the benchmark runner.",
-  "version": "12.0.0"
+  "version": "13.0.0"
 }

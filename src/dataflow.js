@@ -252,25 +252,46 @@ function traceDataflow({ ast, listener, content, moduleContext = null, maxDepth 
 // the AST does not show.
 function analyseControlFlow({ fnNode, validations, sinks, content }) {
   if (!fnNode) return { guards: [], operations: (sinks || []).map((s) => ({ ...s, guardKind: 'unknown-callback', validationLinked: false })), resolution: 'UNKNOWN' };
-  const guards = [];
-  const hasValidationIn = (node) => {
-    if (!node || !validations || !validations.length) return false;
-    let found = false;
-    walk(node, (n) => {
-      if (found) return;
-      if (n.type === 'BinaryExpression' || n.type === 'CallExpression') {
-        const s = exprStr(n);
-        if (validations.some((v) => v.expression && s.includes(v.expression.slice(0, 30)))) found = true;
-      }
-    });
-    return found;
+  // v13: guard polarity, mirroring origin.js — a test's truth value only
+  // implies "origin validated" for a POSITIVE check (origin === trusted,
+  // allowlist.has, regex.test, ...). A NEGATIVE check (origin !== trusted)
+  // validates the alternate branch and the code after a return/throw in
+  // its consequent, never the consequent itself. Polarity here is read
+  // off the recorded validation expressions (operator carries the sign),
+  // with structural ! / && / || handling. Column-aware ranges: a
+  // minified one-line `if (...) return; sink` must link.
+  const posBefore = (a, b) => a.line < b.line || (a.line === b.line && a.column < b.column);
+  const posInRange = (pos, range) => Boolean(range && pos && !posBefore(pos, range.start) && !posBefore(range.end, pos));
+  const sinkPos = (s) => (s.location ? { line: s.location.start.line, column: s.location.start.column } : null);
+  const polarityOfTest = (node) => {
+    if (!node) return 0;
+    if (node.type === 'UnaryExpression' && node.operator === '!') return -polarityOfTest(node.argument);
+    if (node.type === 'LogicalExpression' && node.operator === '&&') {
+      const l = polarityOfTest(node.left), r = polarityOfTest(node.right);
+      if (l === 1 || r === 1) return 1;
+      if (l === -1 && r === -1) return -1;
+      return 0;
+    }
+    if (node.type === 'LogicalExpression' && node.operator === '||') {
+      const l = polarityOfTest(node.left), r = polarityOfTest(node.right);
+      if (l === 1 && r === 1) return 1;
+      if (l === -1 && r === -1) return -1;
+      return 0;
+    }
+    const s = exprStr(node);
+    const hit = (validations || []).find((v) => v.expression && s.includes(v.expression.slice(0, 30)));
+    if (hit) return (hit.operator === '!==' || hit.operator === '!=') ? -1 : 1;
+    return 0;
   };
+  const guards = [];
+  const hasValidationIn = (node) => polarityOfTest(node) !== 0;
   const blockReturns = (block) => {
     if (!block) return false;
     if (block.type === 'ReturnStatement' || block.type === 'ThrowStatement') return true;
     if (block.type === 'BlockStatement') return block.body.some((s) => s.type === 'ReturnStatement' || s.type === 'ThrowStatement');
     return false;
   };
+  const switchValidation = (validations || []).find((v) => v.operator === 'switch-case');
   walk(fnNode, (n) => {
     if (n.type === 'IfStatement') {
       const validated = hasValidationIn(n.test);
@@ -281,35 +302,84 @@ function analyseControlFlow({ fnNode, validations, sinks, content }) {
         consequentReturns: blockReturns(n.consequent),
         hasAlternate: Boolean(n.alternate),
         validationLinked: validated,
-        consequentRange: n.consequent && n.consequent.loc ? { start: n.consequent.loc.start.line, end: n.consequent.loc.end.line } : null,
-        alternateRange: n.alternate && n.alternate.loc ? { start: n.alternate.loc.start.line, end: n.alternate.loc.end.line } : null,
+        polarity: polarityOfTest(n.test),
+        consequentRange: n.consequent && n.consequent.loc ? { start: n.consequent.loc.start, end: n.consequent.loc.end } : null,
+        alternateRange: n.alternate && n.alternate.loc ? { start: n.alternate.loc.start, end: n.alternate.loc.end } : null,
       });
     }
     if (n.type === 'TryStatement') {
       const handlerReturns = n.handler && n.handler.body && n.handler.body.body.some((s) => s.type === 'ReturnStatement' || s.type === 'ThrowStatement');
-      guards.push({ kind: 'try-catch', condition: 'try/catch', location: locOf(n), consequentReturns: handlerReturns, hasAlternate: false, validationLinked: false, tryRange: n.block && n.block.loc ? { start: n.block.loc.start.line, end: n.block.loc.end.line } : null });
+      guards.push({ kind: 'try-catch', condition: 'try/catch', location: locOf(n), consequentReturns: handlerReturns, hasAlternate: false, validationLinked: false, tryRange: n.block && n.block.loc ? { start: n.block.loc.start, end: n.block.loc.end } : null });
     }
     if (n.type === 'SwitchStatement') {
-      guards.push({ kind: 'switch', condition: exprStr(n.discriminant).slice(0, 120), location: locOf(n), consequentReturns: false, hasAlternate: false, validationLinked: false });
+      // v13: a switch on origin with a full-URL case is a guard; sinks in
+      // guarded cases link, sinks in default / fall-through from an
+      // unguarded case do not. Same case-by-case rule as origin.js.
+      const discriminantStr = exprStr(n.discriminant);
+      const isOriginSwitch = /origin/.test(discriminantStr) && Boolean(switchValidation);
+      const cases = [];
+      let prevGuarded = true; let prevFallsThrough = false;
+      for (const c of n.cases || []) {
+        const isGuardedCase = Boolean(c.test && c.test.type === 'StringLiteral' && /^https?:\/\//.test(c.test.value));
+        const guarded = isGuardedCase && (cases.length === 0 || !prevFallsThrough || prevGuarded);
+        const fallsThrough = !(c.consequent || []).some((s) => s.type === 'BreakStatement' || s.type === 'ReturnStatement' || s.type === 'ThrowStatement' || s.type === 'ContinueStatement');
+        cases.push({ range: c.loc ? { start: c.loc.start, end: c.loc.end } : null, guarded });
+        prevGuarded = guarded; prevFallsThrough = fallsThrough;
+      }
+      guards.push({ kind: 'switch', condition: discriminantStr.slice(0, 120), location: locOf(n), consequentReturns: false, hasAlternate: false, validationLinked: isOriginSwitch, cases });
+    }
+    if (n.type === 'LogicalExpression' && n.operator === '&&') {
+      const polarity = polarityOfTest(n.left);
+      if (polarity === 1) {
+        guards.push({ kind: 'logical-and-guard', condition: exprStr(n.left).slice(0, 160), location: locOf(n), consequentReturns: false, hasAlternate: false, validationLinked: true, rightRange: n.right && n.right.loc ? { start: n.right.loc.start, end: n.right.loc.end } : null });
+      }
+    }
+    if (n.type === 'ConditionalExpression') {
+      const polarity = polarityOfTest(n.test);
+      if (polarity !== 0) {
+        guards.push({ kind: 'ternary-guard', condition: exprStr(n.test).slice(0, 160), location: locOf(n), consequentReturns: false, hasAlternate: true, validationLinked: true, polarity, consequentRange: n.consequent && n.consequent.loc ? { start: n.consequent.loc.start, end: n.consequent.loc.end } : null, alternateRange: n.alternate && n.alternate.loc ? { start: n.alternate.loc.start, end: n.alternate.loc.end } : null });
+      }
     }
   });
   const operations = (sinks || []).map((s) => {
-    const line = s.location ? s.location.start.line : null;
+    const pos = sinkPos(s);
     let guardKind = 'unguarded';
     let validationLinked = false;
-    for (const g of guards) {
-      if (line === null) break;
-      if (g.kind === 'validated-if' && g.consequentRange && line >= g.consequentRange.start && line <= g.consequentRange.end) {
-        guardKind = 'inside-validated-branch'; validationLinked = true; break;
-      }
-      if (g.kind === 'validated-if' && g.consequentReturns && g.consequentRange && line > g.consequentRange.end) {
-        guardKind = 'after-early-return-guard'; validationLinked = true; break;
-      }
-      if (g.kind === 'validated-if' && g.alternateRange && line >= g.alternateRange.start && line <= g.alternateRange.end) {
-        guardKind = 'in-else-branch-unguarded'; validationLinked = false; break;
-      }
-      if (g.kind === 'try-catch' && g.tryRange && line >= g.tryRange.start && line <= g.tryRange.end) {
-        guardKind = 'inside-try'; validationLinked = false;
+    if (pos) {
+      for (const g of guards) {
+        if (g.kind === 'validated-if' && g.consequentRange && g.polarity === 1 && posInRange(pos, g.consequentRange)) {
+          guardKind = 'inside-validated-branch'; validationLinked = true; break;
+        }
+        if (g.kind === 'validated-if' && g.alternateRange && g.polarity === -1 && posInRange(pos, g.alternateRange)) {
+          guardKind = 'inside-validated-branch'; validationLinked = true; break;
+        }
+        if (g.kind === 'validated-if' && g.consequentReturns && g.polarity === -1 && g.consequentRange && posBefore(g.consequentRange.end, pos)) {
+          guardKind = 'after-early-return-guard'; validationLinked = true; break;
+        }
+        if (g.kind === 'validated-if' && g.alternateRange && g.polarity === 1 && posInRange(pos, g.alternateRange)) {
+          guardKind = 'in-else-branch-unguarded'; validationLinked = false; break;
+        }
+        if (g.kind === 'switch' && g.validationLinked) {
+          for (const c of g.cases || []) {
+            if (c.range && posInRange(pos, c.range)) {
+              if (c.guarded) { guardKind = 'inside-switch-case'; validationLinked = true; }
+              break;
+            }
+          }
+          if (validationLinked) break;
+        }
+        if (g.kind === 'logical-and-guard' && g.rightRange && posInRange(pos, g.rightRange)) {
+          guardKind = 'inside-logical-and-guard'; validationLinked = true; break;
+        }
+        if (g.kind === 'ternary-guard' && g.polarity === 1 && g.consequentRange && posInRange(pos, g.consequentRange)) {
+          guardKind = 'inside-ternary-consequent'; validationLinked = true; break;
+        }
+        if (g.kind === 'ternary-guard' && g.polarity === -1 && g.alternateRange && posInRange(pos, g.alternateRange)) {
+          guardKind = 'inside-ternary-alternate'; validationLinked = true; break;
+        }
+        if (g.kind === 'try-catch' && g.tryRange && pos && (pos.line >= g.tryRange.start.line && pos.line <= g.tryRange.end.line)) {
+          guardKind = 'inside-try'; validationLinked = false;
+        }
       }
     }
     return { ...s, guardKind, validationLinked };

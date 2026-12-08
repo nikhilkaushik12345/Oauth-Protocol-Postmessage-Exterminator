@@ -329,35 +329,125 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
     r.usedInCondition = validations.some((v) => v.kind === 'REGEX_VALIDATION' && v.location && r.location && v.location.start.line === r.location.start.line);
   }
 
-  // --- validation-to-operation linking ---
+  // --- validation-to-operation linking (v13) ---
   const operations = [];
   const sinks = listener.sinks || [];
-  // Collect guard ifs: {testNode, consequentStart, consequentEnd, isReturnGuard, testHasValidation}
+  // Position helpers: sinks carry line/col locations; guard ranges are
+  // Babel locs (line/col). Column-aware comparison is required — in a
+  // minified bundle the guard and the sink sit on the same line, so a
+  // line-only "sink after guard" test never fires (fixture 337's app
+  // listener is a one-line `if (...) return; sink` in the bundle).
+  const posBefore = (a, b) => a.line < b.line || (a.line === b.line && a.column < b.column);
+  const posInRange = (pos, range) => Boolean(range && pos && !posBefore(pos, range.start) && !posBefore(range.end, pos));
+  const sinkPos = (s) => (s.location ? { line: s.location.start.line, column: s.location.start.column } : null);
+  // v13: guard polarity. A test's truth value only implies "origin
+  // validated" for a POSITIVE check (origin === trusted, allowlist.has,
+  // regex.test, ...). A NEGATIVE check (origin !== trusted) implies the
+  // opposite: its consequent branch is UNVALIDATED, its alternate branch
+  // is validated, and a return/throw in its consequent validates the code
+  // after it. The pre-v13 linker treated every if containing an origin
+  // read as a positive guard, so a sink inside `if (origin !== X)` and a
+  // sink after `if (origin === X) return;` were both wrongly marked
+  // guarded (fixtures 381/382 pin the fix). polarityOf returns +1
+  // (test-true implies validated), -1 (test-true implies NOT validated —
+  // test-false implies validated) or 0 (cannot tell: no link is drawn).
+  const polarityOf = (node) => {
+    if (!node) return 0;
+    if (node.type === 'UnaryExpression' && node.operator === '!') return -polarityOf(node.argument);
+    if (node.type === 'LogicalExpression' && node.operator === '&&') {
+      const l = polarityOf(node.left), r = polarityOf(node.right);
+      if (l === 1 || r === 1) return 1;
+      if (l === -1 && r === -1) return -1;
+      return 0;
+    }
+    if (node.type === 'LogicalExpression' && node.operator === '||') {
+      const l = polarityOf(node.left), r = polarityOf(node.right);
+      if (l === 1 && r === 1) return 1;
+      if (l === -1 && r === -1) return -1;
+      return 0;
+    }
+    if (node.type === 'BinaryExpression' && (node.operator === '===' || node.operator === '!==' || node.operator === '==' || node.operator === '!=')) {
+      if (isOrigin(node.left) || isOrigin(node.right)) return (node.operator === '===' || node.operator === '==') ? 1 : -1;
+      return 0;
+    }
+    // Validation calls: regex.test(origin), set.has(origin),
+    // origin.startsWith(...), origin.match(...), helper(origin) — all
+    // positive checks. A recorded validation expression inside the test
+    // is the same fact; its operator carries the sign.
+    const testStr = exprStr(node);
+    const hit = validations.find((v) => v.expression && testStr.includes(v.expression.slice(0, 40)));
+    if (hit) return (hit.operator === '!==' || hit.operator === '!=') ? -1 : 1;
+    return 0;
+  };
+  const switchValidation = validations.find((v) => v.operator === 'switch-case');
   const guards = [];
   walk(fnNode, (n) => {
     if (n.type === 'IfStatement') {
-      const testStr = exprStr(n.test);
-      const hasVal = validations.some((v) => testStr.includes(v.expression.slice(0, 40)) || contains(n.test, (x) => isOrigin(x)));
       const consequent = n.consequent;
       const isReturnGuard = consequent && (
         (consequent.type === 'BlockStatement' && consequent.body.some((s) => s.type === 'ReturnStatement' || s.type === 'ThrowStatement')) ||
         consequent.type === 'ReturnStatement' || consequent.type === 'ThrowStatement');
-      guards.push({ test: n.test, testStr, hasVal, consequent, alternate: n.alternate, isReturnGuard, start: n.start, end: n.end });
+      guards.push({ kind: 'if', polarity: polarityOf(n.test), consequent, alternate: n.alternate, isReturnGuard });
+    }
+    // v13: switch on origin — a sink inside a case guarded by a full-URL
+    // string literal is guarded; a sink in `default:` is not, and a sink
+    // in a case reachable by fall-through from an unguarded case is not
+    // either. Guardedness is tracked case by case in order: a case is
+    // guarded only when its own test is a full-URL literal AND every
+    // fall-through path into it comes from a guarded case (a break or
+    // return in the previous case cuts the fall-through path).
+    if (n.type === 'SwitchStatement' && isOrigin(n.discriminant)) {
+      const cases = [];
+      let prevGuarded = true; let prevFallsThrough = false;
+      for (const c of n.cases || []) {
+        const isGuardedCase = Boolean(c.test && c.test.type === 'StringLiteral' && /^https?:\/\//.test(c.test.value));
+        const guarded = isGuardedCase && (cases.length === 0 || !prevFallsThrough || prevGuarded);
+        const fallsThrough = !(c.consequent || []).some((s) => s.type === 'BreakStatement' || s.type === 'ReturnStatement' || s.type === 'ThrowStatement' || s.type === 'ContinueStatement');
+        cases.push({ range: c.loc ? { start: c.loc.start, end: c.loc.end } : null, guarded });
+        prevGuarded = guarded; prevFallsThrough = fallsThrough;
+      }
+      guards.push({ kind: 'switch', cases });
+    }
+    // v13: short-circuit guard — `validation && sink` runs the sink only
+    // when the validation holds (fixture 337's minified app listener is
+    // exactly this shape: `t.origin === X && (innerHTML = ...)`).
+    if (n.type === 'LogicalExpression' && n.operator === '&&') {
+      if (polarityOf(n.left) === 1) guards.push({ kind: 'and', right: n.right });
+    }
+    // v13: ternary guard — `validation ? sink : ...` runs the sink only
+    // when the validation holds; the alternate runs only when it fails.
+    if (n.type === 'ConditionalExpression') {
+      const polarity = polarityOf(n.test);
+      if (polarity !== 0) guards.push({ kind: 'ternary', polarity, consequent: n.consequent, alternate: n.alternate });
     }
   });
   for (const s of sinks) {
-    const sinkStart = s.location ? null : null; // sinks have loc line/col, not offset; use line
-    const line = s.location ? s.location.start.line : null;
+    const pos = sinkPos(s);
     let guardedBy = null; let guardKind = null;
-    for (const g of guards) {
-      if (!g.hasVal) continue;
-      // sink inside consequent of a validating if
-      const cons = g.consequent;
-      const inCons = cons && cons.loc && line !== null && line >= cons.loc.start.line && line <= cons.loc.end.line;
-      if (inCons) { guardedBy = validations[0]; guardKind = 'inside-validated-branch'; break; }
-      // sink after a return-guard if in same function (line after guard end)
-      if (g.isReturnGuard && g.consequent && g.consequent.loc && line !== null && line > g.consequent.loc.end.line) {
-        guardedBy = validations[0]; guardKind = 'after-early-return-guard'; break;
+    if (pos) {
+      for (const g of guards) {
+        if (g.kind === 'if') {
+          // sink inside the consequent of a positive guard, or inside
+          // the alternate of a negative guard
+          if (g.polarity === 1 && g.consequent && g.consequent.loc && posInRange(pos, g.consequent.loc)) { guardedBy = validations[0]; guardKind = 'inside-validated-branch'; break; }
+          if (g.polarity === -1 && g.alternate && g.alternate.loc && posInRange(pos, g.alternate.loc)) { guardedBy = validations[0]; guardKind = 'inside-validated-branch'; break; }
+          // sink after a return/throw guard whose test-false implies validated
+          if (g.polarity === -1 && g.isReturnGuard && g.consequent && g.consequent.loc && posBefore(g.consequent.loc.end, pos)) { guardedBy = validations[0]; guardKind = 'after-early-return-guard'; break; }
+        } else if (g.kind === 'switch') {
+          if (!switchValidation) continue;
+          for (const c of g.cases) {
+            if (c.range && posInRange(pos, c.range)) {
+              if (c.guarded) { guardedBy = switchValidation; guardKind = 'inside-switch-case'; }
+              break;
+            }
+          }
+          if (guardedBy) break;
+        } else if (g.kind === 'and') {
+          if (g.right && g.right.loc && posInRange(pos, g.right.loc)) { guardedBy = validations[0]; guardKind = 'inside-logical-and-guard'; break; }
+        } else if (g.kind === 'ternary') {
+          if (g.polarity === 1 && g.consequent && g.consequent.loc && posInRange(pos, g.consequent.loc)) { guardedBy = validations[0]; guardKind = 'inside-ternary-consequent'; break; }
+          if (g.polarity === -1 && g.alternate && g.alternate.loc && posInRange(pos, g.alternate.loc)) { guardedBy = validations[0]; guardKind = 'inside-ternary-alternate'; break; }
+        }
       }
     }
     operations.push({ ...s, guardedBy: guardedBy ? guardedBy.kind : null, guardKind, validationLinked: Boolean(guardedBy) });

@@ -369,12 +369,13 @@ test('v9 real bundle: SDK app — bus subscriber attributed with the hop, map re
   }
 });
 
-test('v9 fixtures: manifest holds 339 fixtures at version 9.0.0 — updated by v10 to 366 at 10.0.0, by v11 to 374 at 11.0.0, by v12 to 1463 at 12.0.0', () => {
+test('v9 fixtures: manifest holds 339 fixtures at version 9.0.0 — updated by v10 to 366 at 10.0.0, by v11 to 374 at 11.0.0, by v12 to 1463 at 12.0.0, by v13 to 1475 at 13.0.0', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
-  assert.equal(man.fixtures.length, 1463);
+  assert.equal(man.fixtures.length, 1475);
   // v12: version field updated with the release (same disclosed pattern
   // as the count updates in v8-v11 - the set grew, the test follows).
-  assert.equal(man.version, '12.0.0');
+  // v13: 1463 + 12 hand-written pinning fixtures (377-388).
+  assert.equal(man.version, '13.0.0');
   const ids = man.fixtures.map((f) => f.file || f.project);
-  assert.equal(new Set(ids).size, 1463, 'fixture ids must be unique');
+  assert.equal(new Set(ids).size, 1475, 'fixture ids must be unique');
 });

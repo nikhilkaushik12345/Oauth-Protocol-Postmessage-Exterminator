@@ -178,7 +178,7 @@ test('v11 rank:report: per-split numbers, calibration, feedback, families — ve
   // generalise better), raw NB 0.717 -> 0.544, MLP-raw 0.703 -> 0.444,
   // calibration ECE 0.089 -> 0.006, errors 14 in 4 families -> 5 in 2
   // (switch 2, framework/bus 3), feedback delta +0.000 -> +0.002.
-  assert.equal(report.version, '12.0.0');
+  assert.equal(report.version, '13.0.0'); // v13: regenerated report.json
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   assert.equal(report.leakageCheck.ok, true);
   assert.equal(report.mainNbAst.seeded.length, 3, 'three seeded splits, not one lucky split');
@@ -302,10 +302,11 @@ test('v11 embedding trial: measured numbers recorded; model NOT adopted as a dep
 });
 
 // ---- Manifest ----
-test('v11 manifest: 374 fixtures at version 11.0.0 — updated by v12 to 1463 at 12.0.0', () => {
+test('v11 manifest: 374 fixtures at version 11.0.0 — updated by v12 to 1463 at 12.0.0, by v13 to 1475 at 13.0.0', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
   // v12: expectation updated because the fixture set grew (same disclosed
   // pattern as v8–v11): 374 hand-written + 1088 generated = 1463.
-  assert.equal(man.version, '12.0.0');
-  assert.equal(man.fixtures.length, 1463);
+  // v13: 1463 + 12 hand-written pinning fixtures (377-388) = 1475.
+  assert.equal(man.version, '13.0.0');
+  assert.equal(man.fixtures.length, 1475);
 });

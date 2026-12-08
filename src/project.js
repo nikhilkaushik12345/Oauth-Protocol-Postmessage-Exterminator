@@ -368,6 +368,14 @@ function analyzeProject(dir) {
         // records, same as the same-file hop (see origin.js).
         subOrigin.inheritedValidations = [...(outerOrigin.validations || []), ...(outerOrigin.inheritedValidations || [])]
           .map((v) => ({ ...v, inherited: true, inheritedFrom: `${verified.bus}:${verified.channel}`, inheritedFile: verified.file }));
+        // v13: the subscriber's operations are guarded by the emitter's
+        // validation too — the same-file hop already links them (origin.js
+        // early bus branch), but this cross-file patch site only rewrote
+        // the state, leaving every subscriber sink validationLinked=false
+        // (fixture 318's innerHTML sink). The emitter's gate is the
+        // subscriber's gate: link the operations the same way.
+        subOrigin.operations = (subOrigin.operations || []).map((o) => ({ ...o, guardedBy: outerOrigin.state, guardKind: 'bus-emitter-validation', validationLinked: true }));
+        subOrigin.unguardedOperationCount = 0;
       }
     }
     if (droppedIds.size) {
