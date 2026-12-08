@@ -268,7 +268,7 @@ test('v9 ternary: both branches are reported; one unknown branch reports only th
   assert.equal(partial.listeners[0].callback.resolution, 'PARTIALLY_RESOLVED');
 });
 
-test('v9 Map.get: literal key and .set() resolve; a computed key stays UNKNOWN', () => {
+test('v9 Map.get: literal key and .set() resolve; v17: a parameter key resolves via its call site (336)', () => {
   clearCache();
   const lit = analyzeFile(FX('334-map-get-handler.js'));
   assert.equal(lit.originAnalyses[0].state, 'EXACT_ORIGIN_VALIDATION');
@@ -277,9 +277,12 @@ test('v9 Map.get: literal key and .set() resolve; a computed key stays UNKNOWN',
   const set = analyzeFile(FX('335-map-set-handler.js'));
   assert.equal(set.originAnalyses[0].state, 'EXACT_ORIGIN_VALIDATION');
   clearCache();
-  const unknown = analyzeFile(FX('336-map-get-unknown-key.js'));
-  assert.equal(unknown.listeners.length, 1);
-  assert.equal(unknown.originAnalyses[0].state, 'UNKNOWN');
+  // v17: 336's key is a parameter bound at its only call site pick('message'),
+  // so it resolves EXACT (see tests/v17.test.js for the dynamic-key / no-call-site
+  // cases, which still stay UNKNOWN).
+  const resolved = analyzeFile(FX('336-map-get-unknown-key.js'));
+  assert.equal(resolved.listeners.length, 1);
+  assert.equal(resolved.originAnalyses[0].state, 'EXACT_ORIGIN_VALIDATION');
 });
 
 // ---- wrapper call-site fix (generic helpers are not message wrappers) ----

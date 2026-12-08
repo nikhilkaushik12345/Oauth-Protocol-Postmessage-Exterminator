@@ -91,18 +91,18 @@
     {
       "id": "FB-012",
       "fixture": "120-function-constructor.js",
-      "correctState": "UNKNOWN",
-      "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+      "correctState": "EXACT_ORIGIN_VALIDATION",
+      "reviewer": "v17 re-review (2026-12-08): Function-constructor body is a string literal in the file — parsed and analysed; the exact-origin guard is established from the body's own code, not guessed",
       "source": "K-038",
-      "note": "Function constructor — the listener body is built from a string; origin state cannot be established."
+      "note": "Function constructor — the listener body is a string literal in the file; v17 parses it and establishes EXACT_ORIGIN_VALIDATION from the guard in the body."
     },
     {
       "id": "FB-013",
       "fixture": "195-function-constructor-unknown.js",
-      "correctState": "UNKNOWN",
-      "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+      "correctState": "NO_ORIGIN_ACCESS_OBSERVED",
+      "reviewer": "v17 re-review (2026-12-08): Function-constructor body is a string literal in the file — parsed and analysed; data only, no origin access, established from the body's own code, not guessed",
       "source": "K-038",
-      "note": "Function constructor — same shape as 120, second confirming fixture."
+      "note": "Function constructor — same shape as 120, second confirming fixture; v17 parses the literal body: data only, no origin access (NO_ORIGIN_ACCESS_OBSERVED)."
     },
     {
       "id": "FB-014",
@@ -115,12 +115,12 @@
     {
       "id": "FB-015",
       "fixture": "336-map-get-unknown-key.js",
-      "correctState": "UNKNOWN",
-      "reviewer": "gap report: fixtures 14, 120, 195, 331, 336 (5 unresolved, UNKNOWN — never guess)",
+      "correctState": "EXACT_ORIGIN_VALIDATION",
+      "reviewer": "v17 re-review (2026-12-08): Map.get key is a parameter bound at the only visible call site pick('message') — the retrieved handler's exact-origin guard is established from the handler's own code, not guessed",
       "source": "K-038",
-      "note": "Map.get with an unknown key — the retrieved handler cannot be resolved; origin state cannot be established."
+      "note": "Map.get with a call-site-bound key — every visible call site supplies the literal 'message'; v17 resolves the handler and establishes EXACT_ORIGIN_VALIDATION from its guard."
     }
   ],
-  "note": "Reviewer-feedback training signal (v11; grown 6 -> 15 in v16, 2026-12-08). Each entry is a human reviewer decision with provenance: it cites the knowledge item / benchmark fixture it came from, the reviewer, and the correct state. v16 additions (FB-007..FB-015) are all real labelled decisions from the existing corpus/gap fixtures, each verified against the live rank index (state == correctState): FB-007 fixture 47 (the single remaining ranker error, analyser-correct EXACT); FB-008/009 fixtures 91/92 (siblings named in K-013's reviewer field, same review as FB-003); FB-010 fixture 94 (sibling named in K-014's reviewer field, same review as FB-004/005); FB-011..015 the 5 gap fixtures 14/120/195/331/336 (reviewed, resolved UNKNOWN — never guess, K-038). No decision is fabricated and none is tuned for one fixture. A feedback entry NEVER rewrites detection logic: it only adds weighted copies of an already-labelled fixture entry to the ranker's training set (a proposal), and the disposition of every entry is recorded in the learning report. Detection logic lives in src/*.js and changes only by a human code edit + benchmark re-run. Entries with missing reviewer or source are rejected by learnFromFeedback, not applied.",
+  "note": "Reviewer-feedback training signal (v11; grown 6 -> 15 in v16, 2026-12-08). Each entry is a human reviewer decision with provenance: it cites the knowledge item / benchmark fixture it came from, the reviewer, and the correct state. v16 additions (FB-007..FB-015) are all real labelled decisions from the existing corpus/gap fixtures, each verified against the live rank index (state == correctState): FB-007 fixture 47 (the single remaining ranker error, analyser-correct EXACT); FB-008/009 fixtures 91/92 (siblings named in K-013's reviewer field, same review as FB-003); FB-010 fixture 94 (sibling named in K-014's reviewer field, same review as FB-004/005); FB-011..015 the 5 gap fixtures 14/120/195/331/336 (reviewed, resolved UNKNOWN — never guess, K-038). v17 (2026-12-08): FB-012/013/015 re-reviewed — the Function-constructor bodies are string literals in the file and the 336 key is bound at its call site, so the analyser now resolves them from the code itself (FB-012 EXACT_ORIGIN_VALIDATION, FB-013 NO_ORIGIN_ACCESS_OBSERVED, FB-015 EXACT_ORIGIN_VALIDATION); FB-011/014 stay UNKNOWN. No decision is fabricated and none is tuned for one fixture. A feedback entry NEVER rewrites detection logic: it only adds weighted copies of an already-labelled fixture entry to the ranker's training set (a proposal), and the disposition of every entry is recorded in the learning report. Detection logic lives in src/*.js and changes only by a human code edit + benchmark re-run. Entries with missing reviewer or source are rejected by learnFromFeedback, not applied.",
   "version": 1
 }

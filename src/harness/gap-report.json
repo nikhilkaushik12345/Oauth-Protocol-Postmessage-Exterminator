@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T15:47:55.384Z",
+  "generatedAt": "2026-12-08T18:02:17.338Z",
   "analysisVersion": "2.0.0",
   "benchmark": {
     "fixtures": 1489,
@@ -20,14 +20,14 @@
       "recall": 1
     },
     "originClassificationAccuracy": 1,
-    "originResolutionRate": 0.9964936886395512,
+    "originResolutionRate": 0.9985974754558204,
     "promotion": "NO_REGRESSION"
   },
   "perStateAccuracy": [
     {
       "state": "UNKNOWN",
       "accuracy": 1,
-      "total": 5
+      "total": 2
     },
     {
       "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED",
@@ -52,7 +52,7 @@
     {
       "state": "NO_ORIGIN_ACCESS_OBSERVED",
       "accuracy": 1,
-      "total": 133
+      "total": 134
     },
     {
       "state": "PARTIAL_VALIDATION",
@@ -72,7 +72,7 @@
     {
       "state": "EXACT_ORIGIN_VALIDATION",
       "accuracy": 1,
-      "total": 383
+      "total": 385
     }
   ],
   "unresolvedQuestions": [
@@ -81,27 +81,12 @@
       "reason": "origin state UNKNOWN — callback or validation unresolved"
     },
     {
-      "file": "120-function-constructor.js",
-      "reason": "origin state UNKNOWN — callback or validation unresolved"
-    },
-    {
-      "file": "195-function-constructor-unknown.js",
-      "reason": "origin state UNKNOWN — callback or validation unresolved"
-    },
-    {
       "file": "331-factory-call-unknown.js",
-      "reason": "origin state UNKNOWN — callback or validation unresolved"
-    },
-    {
-      "file": "336-map-get-unknown-key.js",
       "reason": "origin state UNKNOWN — callback or validation unresolved"
     }
   ],
   "recommendedNextSteps": [
     "Investigate 14-unresolved-callback.js: origin state UNKNOWN — callback or validation unresolved",
-    "Investigate 120-function-constructor.js: origin state UNKNOWN — callback or validation unresolved",
-    "Investigate 195-function-constructor-unknown.js: origin state UNKNOWN — callback or validation unresolved",
-    "Investigate 331-factory-call-unknown.js: origin state UNKNOWN — callback or validation unresolved",
-    "Investigate 336-map-get-unknown-key.js: origin state UNKNOWN — callback or validation unresolved"
+    "Investigate 331-factory-call-unknown.js: origin state UNKNOWN — callback or validation unresolved"
   ]
 }

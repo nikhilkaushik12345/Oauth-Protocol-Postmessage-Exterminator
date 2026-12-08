@@ -181,7 +181,7 @@ test('v11 rank:report: per-split numbers, calibration, feedback, families — ve
   // generalise better), raw NB 0.717 -> 0.544, MLP-raw 0.703 -> 0.444,
   // calibration ECE 0.089 -> 0.006, errors 14 in 4 families -> 5 in 2
   // (switch 2, framework/bus 3), feedback delta +0.000 -> +0.002.
-  assert.equal(report.version, '16.0.0'); // v16: version bump only (report.js 15.0.0 -> 16.0.0); feedback numbers changed by the v16 reviewer-set growth (6 -> 15, delta +0.001), pinned in tests/v12.test.js
+  assert.equal(report.version, '17.0.0'); // v17: version bump (report.js 16.0.0 -> 17.0.0, embedding adopted as the default ranker); feedback delta now +0.003 (1406/1411 -> 1410/1411, eval n=1411) and 5 errors in 3 families, pinned in tests/v12.test.js
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   assert.equal(report.leakageCheck.ok, true);
   assert.equal(report.mainNbAst.seeded.length, 3, 'three seeded splits, not one lucky split');
@@ -190,6 +190,8 @@ test('v11 rank:report: per-split numbers, calibration, feedback, families — ve
   assert.ok(report.calibration.ece >= 0 && report.calibration.ece <= 1);
   // v16: reviewer set 6 -> 15; delta finally moves (+0.001: 1406/1411 ->
   // 1408/1411, eval n=1411) — a real, small movement, not a tuned one.
+  // v17: FB-012/013/015 re-reviewed (120/195/336 resolved); delta
+  // +0.003 (1406/1411 -> 1410/1411, eval n=1411), pinned in v12.test.js.
   assert.equal(report.feedbackLearning.applied, 15);
   assert.ok(report.errorFamilies.totalErrors > 0, 'errors are reported, not hidden');
   assert.ok(Object.keys(report.errorFamilies.byFamily).length > 0, 'families reported');
@@ -274,14 +276,16 @@ test('v11 runtime Referer: the full callback URL arrives as Referer live; no-ref
   assert.equal(suppressed.refererCarriedCodeParam, false);
 });
 
-// ---- Pinned gaps stay UNKNOWN by design ----
+// ---- Pinned gaps stay UNKNOWN by design (v17: 120/195/336 resolved —
+// their bodies/keys are in the file, so they are no longer gaps) ----
 test('v11 pinned gaps: factory-per-branch and all-unresolvable ternary stay UNKNOWN', () => {
-  for (const f of ['331-factory-call-unknown.js', '336-map-get-unknown-key.js', '14-unresolved-callback.js']) {
+  for (const f of ['331-factory-call-unknown.js', '14-unresolved-callback.js']) {
     const r = analyzeFile(FX(f));
     assert.ok(r.originAnalyses.some((o) => o.state === 'UNKNOWN'), `${f} keeps an UNKNOWN origin state`);
   }
-  assert.deepEqual(analyzeFile(FX('120-function-constructor.js')).originAnalyses.map((o) => o.state), ['UNKNOWN']);
-  assert.deepEqual(analyzeFile(FX('195-function-constructor-unknown.js')).originAnalyses.map((o) => o.state), ['UNKNOWN']);
+  assert.deepEqual(analyzeFile(FX('120-function-constructor.js')).originAnalyses.map((o) => o.state), ['EXACT_ORIGIN_VALIDATION']);
+  assert.deepEqual(analyzeFile(FX('195-function-constructor-unknown.js')).originAnalyses.map((o) => o.state), ['NO_ORIGIN_ACCESS_OBSERVED']);
+  assert.deepEqual(analyzeFile(FX('336-map-get-unknown-key.js')).originAnalyses.map((o) => o.state), ['EXACT_ORIGIN_VALIDATION']);
 });
 
 // ---- 1d. Larger local model (embedding) — measured win, not adopted ----

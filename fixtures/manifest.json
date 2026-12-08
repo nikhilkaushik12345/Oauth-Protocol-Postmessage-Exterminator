@@ -1353,10 +1353,10 @@
       "listeners": 1,
       "senders": 0,
       "originStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [],
-      "notes": "Function-constructor callback \u2014 UNKNOWN, never guessed"
+      "notes": "Function-constructor callback \u2014 body is a string literal, parsed and analysed (v17); exact-origin guard"
     },
     {
       "project": "114-sourcemap-chained",
@@ -2170,10 +2170,10 @@
       "listeners": 1,
       "senders": 0,
       "originStates": [
-        "UNKNOWN"
+        "NO_ORIGIN_ACCESS_OBSERVED"
       ],
       "senderTargetOrigins": [],
-      "notes": "Listener registered with a Function-constructor handler: handler body unresolvable, state UNKNOWN (v5 correction \u2014 the registration itself is real)"
+      "notes": "Listener registered with a Function-constructor handler: body is a string literal, parsed and analysed (v17); data only, innerHTML sink"
     },
     {
       "file": "196-callback-error-only.js",
@@ -3760,10 +3760,10 @@
       "listeners": 1,
       "senders": 0,
       "originStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [],
-      "notes": "v9 PINNED GAP: Map.get with a computed key \u2014 UNKNOWN"
+      "notes": "v17 RESOLVED: Map.get with a call-site-bound key \u2014 pick('message') supplies the literal; exact-origin guard"
     },
     {
       "project": "337-real-bundle-react",

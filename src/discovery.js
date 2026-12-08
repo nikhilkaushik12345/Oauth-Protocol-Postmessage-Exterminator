@@ -2,7 +2,7 @@
 // Listener + sender discovery via AST, not string search.
 const traverse = require('@babel/traverse').default;
 const generate = require('@babel/generator').default;
-const { locOf, snippetOf } = require('./parser');
+const { locOf, snippetOf, parseSource } = require('./parser');
 const { stableId, slug } = require('./ids');
 const { analyseFramework } = require('./framework');
 
@@ -20,12 +20,25 @@ function isMessageString(node) {
 // (handleMessage = guardedFn) register under the latest function value.
 // A name whose value is never a function stays unregistered — UNKNOWN,
 // never guessed.
-function collectFunctions(ast) {
+// v17: optional 2nd arg `callSitesOut` (a Map) is filled with RAW call
+// sites — every CallExpression whose callee is an Identifier, name ->
+// [{ node, args }] — piggybacked on this traverse so callers that need
+// call-site bindings (discover's Map.get case) pay no extra traversal.
+// The caller filters the raw map to names actually in `fns`.
+function collectFunctions(ast, callSitesOut = null) {
   const fns = new Map();
   const aliases = []; // [aliasName, targetName]
   const arrayVars = new Map(); // name -> elements array (AST nodes)
   const set = (name, entry) => { if (name) fns.set(name, entry); };
   traverse(ast, {
+    CallExpression(p) {
+      if (!callSitesOut) return;
+      const n = p.node;
+      if (n.callee && n.callee.type === 'Identifier') {
+        if (!callSitesOut.has(n.callee.name)) callSitesOut.set(n.callee.name, []);
+        callSitesOut.get(n.callee.name).push({ node: n, args: n.arguments || [] });
+      }
+    },
     FunctionDeclaration(p) {
       if (p.node.id) fns.set(p.node.id.name, { node: p.node, kind: 'function-declaration', path: p });
     },
@@ -35,6 +48,16 @@ function collectFunctions(ast) {
       if (n.id.type === 'Identifier' &&
         (n.init.type === 'FunctionExpression' || n.init.type === 'ArrowFunctionExpression')) {
         fns.set(n.id.name, { node: n.init, kind: 'variable-function', path: p });
+      }
+      // v17: const fn = new Function('event', '<body>') — the constructor
+      // expression is registered under the variable name; resolveCallback
+      // parses the string-literal body (never executes it) when the
+      // identifier is used as a callback. A non-literal argument stays
+      // UNKNOWN there — registration alone never resolves anything.
+      if (n.id.type === 'Identifier' &&
+        (n.init.type === 'NewExpression' || n.init.type === 'CallExpression') &&
+        n.init.callee && n.init.callee.type === 'Identifier' && n.init.callee.name === 'Function') {
+        fns.set(n.id.name, { node: n.init, kind: 'function-constructor-expr', path: p });
       }
       // v5: React-style wrappers — const h = useCallback(fn, deps) /
       // memo(fn) / forwardRef(fn). The first argument IS the handler, so
@@ -82,18 +105,22 @@ function collectFunctions(ast) {
     },
     AssignmentExpression(p) {
       const n = p.node;
-      if (!n.right || !(n.right.type === 'FunctionExpression' || n.right.type === 'ArrowFunctionExpression')) return;
+      // v17: fn = new Function(...) counts as a constructor expression too.
+      const isCtorExpr = n.right && (n.right.type === 'NewExpression' || n.right.type === 'CallExpression') &&
+        n.right.callee && n.right.callee.type === 'Identifier' && n.right.callee.name === 'Function';
+      if (!n.right || !((n.right.type === 'FunctionExpression' || n.right.type === 'ArrowFunctionExpression') || isCtorExpr)) return;
+      const kind = isCtorExpr ? 'function-constructor-expr' : 'assigned-function';
       // v8: handlers.message = fn — register under the full member name
       // and the bare property name; handleMessage = fn — the latest
       // assignment wins, so a reassigned callback resolves to the version
       // in effect at registration time (traversal order is source order).
       if (n.left.type === 'MemberExpression') {
         const full = exprStr(n.left);
-        set(full, { node: n.right, kind: 'assigned-function', path: p });
+        set(full, { node: n.right, kind, path: p });
         const prop = n.left.property && (n.left.property.name || n.left.property.value);
-        if (prop && typeof prop === 'string') set(prop, { node: n.right, kind: 'assigned-function', path: p });
+        if (prop && typeof prop === 'string') set(prop, { node: n.right, kind, path: p });
       } else if (n.left.type === 'Identifier') {
-        set(n.left.name, { node: n.right, kind: 'assigned-function', path: p });
+        set(n.left.name, { node: n.right, kind, path: p });
       }
     },
     ClassMethod(p) {
@@ -216,7 +243,7 @@ function followForwarding(fnNode, fns, maxDepth = 5) {
 // exactly one function (directly, or via an identifier that resolves to
 // one). Two different returns, or no function return, is UNKNOWN —
 // ambiguous is not resolved by guessing.
-function resolveFactory(factoryNode, fns, content, mapVars, depth) {
+function resolveFactory(factoryNode, fns, content, mapVars, depth, opts = null) {
   if (!factoryNode) return { kind: 'unknown', fnNode: null, name: 'unknown', resolution: 'UNKNOWN' };
   const returned = [];
   const walk = (node, isRoot) => {
@@ -235,7 +262,7 @@ function resolveFactory(factoryNode, fns, content, mapVars, depth) {
   walk(factoryNode.body, true);
   const resolved = [];
   for (const ret of returned) {
-    const r = resolveCallback(ret, fns, content, mapVars, depth + 1);
+    const r = resolveCallback(ret, fns, content, mapVars, depth + 1, opts);
     if (r.fnNode) resolved.push(r.fnNode);
   }
   const distinct = [...new Set(resolved)];
@@ -245,10 +272,117 @@ function resolveFactory(factoryNode, fns, content, mapVars, depth) {
   }
   return { kind: 'factory', fnNode: null, name: 'factory', resolution: 'UNKNOWN' };
 }
+// v17: `new Function('event', '<body>')` / `Function('event', '<body>')` —
+// the handler body IS in the file, as a string literal. When every
+// argument is a string literal the body is statically known, so parsing
+// it (never executing it) and analysing the resulting function is a
+// sound resolution, not a guess: the code analysed is exactly the code
+// that runs. Any non-literal argument, an unparseable body, or a
+// shadowed `Function` binding returns null (stays UNKNOWN). The parsed
+// function is synthetic: its node carries the synthetic source for
+// snippet slicing (_syntheticContent) and its loc is the real
+// `new Function(...)` call site, so the reported callback location is
+// the file position; sink/read locs inside the body are relative to the
+// synthetic parse (guard linking only compares positions inside the
+// same body, so it stays consistent).
+function resolveFunctionConstructor(cbNode, fns) {
+  const callee = cbNode && cbNode.callee;
+  if (!callee || callee.type !== 'Identifier' || callee.name !== 'Function') return null;
+  if (fns && fns.has('Function')) return null; // shadowed binding — not the global constructor
+  const args = cbNode.arguments || [];
+  if (args.length < 1) return null;
+  if (!args.every((a) => a && a.type === 'StringLiteral')) return null;
+  const bodyText = args[args.length - 1].value;
+  const paramText = args.slice(0, -1).map((a) => a.value).join(', ');
+  const synthetic = `function __functionConstructor(${paramText}) {\n${bodyText}\n}`;
+  let parsed;
+  try {
+    parsed = parseSource({ content: synthetic, filePath: '<function-constructor>' });
+  } catch { return null; }
+  if (!parsed.ok || (parsed.errors && parsed.errors.length > 0)) return null;
+  const fnNode = parsed.ast && parsed.ast.program && parsed.ast.program.body && parsed.ast.program.body[0];
+  if (!fnNode || fnNode.type !== 'FunctionDeclaration') return null;
+  fnNode._syntheticContent = synthetic;
+  if (cbNode.loc) fnNode.loc = cbNode.loc;
+  return { kind: 'function-constructor', fnNode, name: 'Function-constructor', resolution: 'EXACTLY_RESOLVED', synthetic: true };
+}
+// v17: Map.get(key) where `key` is a parameter of the enclosing function,
+// bound at the function's call sites — e.g. pick(key) {
+// addEventListener('message', handlers.get(key)) } called as
+// pick('message'). Sound under the same file-scoped contract as the v9
+// wrapper call-site fix: the binding is decided ONLY from call sites
+// visible in this file, and only when every visible call site supplies
+// a string literal for that parameter that resolves to a handler in the
+// table. Any non-literal argument, a missing argument without a literal
+// default, a key with no table entry, no call site at all, or a
+// reassignment of the parameter inside the function returns null
+// (stays UNKNOWN) — never guessed. Distinct handlers across call sites
+// are reported as PARTIALLY_RESOLVED candidates (the ternary shape),
+// not collapsed to one.
+function resolveMapGetCallSite({ keyName, mapName, entries, fns, content, mapVars, depth, opts }) {
+  if (!opts || !opts.enclosingFn || !opts.callSites) return null;
+  const { name: fnName, params, node: fnNode } = opts.enclosingFn;
+  const paramIndex = params.findIndex((p) => p.name === keyName);
+  if (paramIndex < 0) return null;
+  // Reassignment guard: the parameter must not be written inside the
+  // enclosing function — a write would make the call-site value wrong.
+  let reassigned = false;
+  const walk = (n) => {
+    if (!n || reassigned || typeof n.type !== 'string') return;
+    if (n.type === 'AssignmentExpression' && n.left && n.left.type === 'Identifier' && n.left.name === keyName) { reassigned = true; return; }
+    if (n.type === 'UpdateExpression' && n.argument && n.argument.type === 'Identifier' && n.argument.name === keyName) { reassigned = true; return; }
+    for (const k of Object.keys(n)) {
+      if (k === 'loc' || k === 'start' || k === 'end') continue;
+      const v = n[k];
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v.type === 'string') walk(v);
+    }
+  };
+  walk(fnNode.body);
+  if (reassigned) return null;
+  const sites = opts.callSites.get(fnName) || [];
+  if (sites.length === 0) return null;
+  const resolvedNodes = [];
+  for (const site of sites) {
+    let arg = site.args[paramIndex];
+    if (arg === undefined) {
+      const def = params[paramIndex].defaultNode;
+      if (def && def.type === 'StringLiteral') arg = def;
+      else return null;
+    }
+    if (!arg || arg.type !== 'StringLiteral') return null;
+    if (!entries.has(arg.value)) return null;
+    const entry = entries.get(arg.value);
+    if (entry.node.type === 'FunctionExpression' || entry.node.type === 'ArrowFunctionExpression') {
+      resolvedNodes.push(entry.node);
+    } else if (entry.node.type === 'Identifier') {
+      const r = resolveCallback(entry.node, fns, content, mapVars, depth + 1, opts);
+      if (!r.fnNode) return null;
+      resolvedNodes.push(r.fnNode);
+    } else return null;
+  }
+  const distinct = [...new Set(resolvedNodes)];
+  if (distinct.length === 1) {
+    const followed = followForwarding(distinct[0], fns);
+    return { kind: 'map-get-callsite', fnNode: followed.fnNode, name: `${mapName}.get(${keyName}@callsite)`, resolution: 'EXACTLY_RESOLVED', forwardedTo: followed.forwardedTo };
+  }
+  // Distinct handlers across call sites: one candidate per handler.
+  return {
+    kind: 'map-get-callsite', fnNode: null, name: `${mapName}.get(${keyName}@callsite)`, resolution: 'PARTIALLY_RESOLVED',
+    candidates: distinct.map((fn) => {
+      const followed = followForwarding(fn, fns);
+      return { kind: 'map-get-callsite', fnNode: followed.fnNode, name: `${mapName}.get(${keyName}@callsite)`, resolution: 'PARTIALLY_RESOLVED', forwardedTo: followed.forwardedTo };
+    }),
+  };
+}
 // Resolve a callback expression to a function node where possible.
 // v9: factory calls, ternary handler choices, Map.get handlers, and
 // single-call forwarding wrappers resolve through to the real handler.
-function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0) {
+// v17: Function-constructor handlers (string-literal body parsed, never
+// executed) and Map.get with a call-site-bound key resolve too; `opts`
+// (6th arg, optional) carries the call-site index + enclosing function
+// for the Map.get case — callers without it keep the old behaviour.
+function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0, opts = null) {
   if (!cbNode) return { kind: 'unknown', fnNode: null, name: 'unknown', resolution: 'UNKNOWN' };
   if (depth > 5) return { kind: 'unknown', fnNode: null, name: cbNode.type || 'unknown', resolution: 'UNKNOWN' };
   if (cbNode.type === 'FunctionExpression' || cbNode.type === 'ArrowFunctionExpression') {
@@ -258,6 +392,17 @@ function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0) {
   if (cbNode.type === 'Identifier') {
     const hit = fns.get(cbNode.name);
     if (!hit) return { kind: 'identifier', fnNode: null, name: cbNode.name, resolution: 'UNKNOWN' };
+    // v17: a variable holding a Function-constructor expression — parse
+    // the string-literal body (never execute it); anything unparseable
+    // or non-literal stays UNKNOWN. Checked on node shape, not kind:
+    // the v8 alias fixpoint relabels aliased entries, so kind alone
+    // cannot be trusted here.
+    if (hit.node && (hit.node.type === 'NewExpression' || hit.node.type === 'CallExpression') &&
+        hit.node.callee && hit.node.callee.type === 'Identifier' && hit.node.callee.name === 'Function') {
+      const ctor = resolveFunctionConstructor(hit.node, fns);
+      if (ctor) return { ...ctor, name: cbNode.name };
+      return { kind: 'identifier', fnNode: null, name: cbNode.name, resolution: 'UNKNOWN' };
+    }
     const followed = followForwarding(hit.node, fns);
     return { kind: 'identifier', fnNode: followed.fnNode, name: cbNode.name, resolution: 'EXACTLY_RESOLVED', fnKind: hit.kind, forwardedTo: followed.forwardedTo };
   }
@@ -269,6 +414,14 @@ function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0) {
       for (const [k, v] of fns.entries()) { if (k.endsWith(`.${last}`)) { hit = v; break; } }
     }
     if (!hit) return { kind: 'member', fnNode: null, name, resolution: 'PARTIALLY_RESOLVED' };
+    // v17: member holding a Function-constructor expression (see the
+    // Identifier branch — same node-shape check, same reason).
+    if (hit.node && (hit.node.type === 'NewExpression' || hit.node.type === 'CallExpression') &&
+        hit.node.callee && hit.node.callee.type === 'Identifier' && hit.node.callee.name === 'Function') {
+      const ctor = resolveFunctionConstructor(hit.node, fns);
+      if (ctor) return { ...ctor, name };
+      return { kind: 'member', fnNode: null, name, resolution: 'UNKNOWN' };
+    }
     const followed = followForwarding(hit.node, fns);
     return { kind: 'member', fnNode: followed.fnNode, name, resolution: 'EXACTLY_RESOLVED', fnKind: hit.kind, forwardedTo: followed.forwardedTo };
   }
@@ -277,8 +430,8 @@ function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0) {
     // are possible handlers, so both are reported (PARTIALLY_RESOLVED —
     // the condition is not evaluated). One unknown branch still reports
     // the known branch, marked partial.
-    const cons = resolveCallback(cbNode.consequent, fns, content, mapVars, depth + 1);
-    const alt = resolveCallback(cbNode.alternate, fns, content, mapVars, depth + 1);
+    const cons = resolveCallback(cbNode.consequent, fns, content, mapVars, depth + 1, opts);
+    const alt = resolveCallback(cbNode.alternate, fns, content, mapVars, depth + 1, opts);
     const both = [cons, alt].filter((r) => r.fnNode);
     if (both.length === 2) {
       return { kind: 'ternary', fnNode: null, name: 'ternary', resolution: 'PARTIALLY_RESOLVED', candidates: both.map((r) => ({ ...r, resolution: 'PARTIALLY_RESOLVED' })) };
@@ -288,14 +441,27 @@ function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0) {
     }
     return { kind: 'ternary', fnNode: null, name: 'ternary', resolution: 'UNKNOWN' };
   }
+  // v17: Function constructor — new Function('event', '<body>') or
+  // Function('event', '<body>') with all-string-literal arguments.
+  // Checked before the factory branch: `Function(...)` is not a
+  // same-file factory, it is the global constructor.
+  if (cbNode.type === 'NewExpression' || cbNode.type === 'CallExpression') {
+    if (cbNode.callee && cbNode.callee.type === 'Identifier' && cbNode.callee.name === 'Function') {
+      const ctor = resolveFunctionConstructor(cbNode, fns);
+      if (ctor) return ctor;
+      return { kind: 'function-constructor', fnNode: null, name: 'Function', resolution: 'UNKNOWN' };
+    }
+  }
   if (cbNode.type === 'CallExpression') {
     if (cbNode.callee && cbNode.callee.type === 'MemberExpression' &&
         cbNode.callee.property && cbNode.callee.property.name === 'bind') {
-      const inner = resolveCallback(cbNode.callee.object, fns, content, mapVars, depth + 1);
+      const inner = resolveCallback(cbNode.callee.object, fns, content, mapVars, depth + 1, opts);
       return { ...inner, kind: 'bound', resolution: inner.fnNode ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED' };
     }
     // v9: Map.get('message') — handlers.get('message') resolves through
     // the table collected by collectMapHandlers. Non-literal key: UNKNOWN.
+    // v17: a key that is a parameter of the enclosing function resolves
+    // through that function's call sites (resolveMapGetCallSite).
     if (cbNode.callee && cbNode.callee.type === 'MemberExpression' &&
         (cbNode.callee.property.name === 'get' || cbNode.callee.property.value === 'get') &&
         cbNode.callee.object && cbNode.callee.object.type === 'Identifier' && mapVars.has(cbNode.callee.object.name)) {
@@ -308,8 +474,12 @@ function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0) {
           return { kind: 'map-get', fnNode: followed.fnNode, name: `${cbNode.callee.object.name}.get('${keyNode.value}')`, resolution: 'EXACTLY_RESOLVED', forwardedTo: followed.forwardedTo };
         }
         if (entry.node.type === 'Identifier') {
-          return resolveCallback(entry.node, fns, content, mapVars, depth + 1);
+          return resolveCallback(entry.node, fns, content, mapVars, depth + 1, opts);
         }
+      }
+      if (keyNode && keyNode.type === 'Identifier') {
+        const viaCallSite = resolveMapGetCallSite({ keyName: keyNode.name, mapName: cbNode.callee.object.name, entries, fns, content, mapVars, depth, opts });
+        if (viaCallSite) return viaCallSite;
       }
       return { kind: 'map-get', fnNode: null, name: exprStr(cbNode), resolution: 'UNKNOWN' };
     }
@@ -325,7 +495,7 @@ function resolveCallback(cbNode, fns, content, mapVars = new Map(), depth = 0) {
         const hit = fns.get(name) || fns.get(last);
         if (hit) factoryNode = hit.node;
       }
-      if (factoryNode) return resolveFactory(factoryNode, fns, content, mapVars, depth);
+      if (factoryNode) return resolveFactory(factoryNode, fns, content, mapVars, depth, opts);
       return { kind: 'factory', fnNode: null, name: exprStr(cbNode.callee), resolution: 'UNKNOWN' };
     }
     return { kind: 'unknown', fnNode: null, name: cbNode.type, resolution: 'UNKNOWN' };
@@ -346,6 +516,10 @@ function registrationContext(path) {
 // Analyse a callback function body: event param, destructured vars, reads, sinks.
 function analyseCallback(fnNode, content) {
   if (!fnNode) return { eventParam: null, reads: [], sinks: [], destructured: {}, bodyNode: null };
+  // v17: a Function-constructor handler is a synthetic node parsed from
+  // a string literal — slice its snippets from the synthetic source, not
+  // the file (its start/end offsets are synthetic-source offsets).
+  const src = fnNode._syntheticContent || content;
   const params = fnNode.params || [];
   const eventParam = params[0] && params[0].type === 'Identifier' ? params[0].name : null;
   const reads = []; const sinks = []; const destructured = {};
@@ -375,7 +549,7 @@ function analyseCallback(fnNode, content) {
       const obj = node.object;
       const prop = node.property && (node.property.name || node.property.value);
       if (obj && obj.type === 'Identifier' && obj.name === eventParam && ['origin', 'source', 'data'].includes(prop)) {
-        reads.push({ prop, location: locOf(node), snippet: snippetOf(content, node, 120), via: 'member' });
+        reads.push({ prop, location: locOf(node), snippet: snippetOf(src, node, 120), via: 'member' });
       }
     }
     if (node.type === 'Identifier' && destructured[node.name] && parent &&
@@ -383,7 +557,7 @@ function analyseCallback(fnNode, content) {
         !(parent.type === 'ObjectProperty' && parent.value === node)) {
       // reading a destructured local counts as a read of that event prop
       if (!reads.some((r) => r.prop === destructured[node.name].eventProp && r.via === 'destructured' && r.location && node.loc && r.location.start.line === node.loc.start.line)) {
-        reads.push({ prop: destructured[node.name].eventProp, location: locOf(node), snippet: snippetOf(content, node, 120), via: 'destructured', local: node.name });
+        reads.push({ prop: destructured[node.name].eventProp, location: locOf(node), snippet: snippetOf(src, node, 120), via: 'destructured', local: node.name });
       }
     }
     // Sinks inside callback
@@ -396,13 +570,13 @@ function analyseCallback(fnNode, content) {
         [/document\.write$/, 'document-write'],
       ];
       for (const [re, kind] of sinkKinds) {
-        if (re.test(calStr)) sinks.push({ kind, callee: calStr, location: locOf(node), snippet: snippetOf(content, node, 200) });
+        if (re.test(calStr)) sinks.push({ kind, callee: calStr, location: locOf(node), snippet: snippetOf(src, node, 200) });
       }
     }
     if (node.type === 'AssignmentExpression' && node.left && node.left.type === 'MemberExpression') {
       const left = exprStr(node.left);
       if (/\.innerHTML$/.test(left) || /\.outerHTML$/.test(left)) {
-        sinks.push({ kind: 'innerHTML', callee: left, location: locOf(node), snippet: snippetOf(content, node, 200) });
+        sinks.push({ kind: 'innerHTML', callee: left, location: locOf(node), snippet: snippetOf(src, node, 200) });
       }
     }
     for (const k of Object.keys(node)) {
@@ -420,9 +594,41 @@ function analyseCallback(fnNode, content) {
 }
 
 function discover({ ast, content, filePath, hash, moduleContext = null }) {
-  const fns = collectFunctions(ast);
+  // v17: call sites per same-file function name, collected by
+  // collectFunctions on its own traverse (no extra walk) and filtered
+  // here to names that are actually functions. Used to bind a Map.get
+  // key that is a parameter of the enclosing function (fixture 336).
+  const callSitesRaw = new Map();
+  const fns = collectFunctions(ast, callSitesRaw);
+  const callSites = new Map();
+  for (const [name, sites] of callSitesRaw) if (fns.has(name)) callSites.set(name, sites);
   const mapVars = collectMapHandlers(ast);
   const listeners = []; const senders = [];
+  // v17: the function enclosing a registration site, if any — its name,
+  // parameter names/defaults, and node (for the reassignment guard).
+  // A FunctionDeclaration gives its id; a variable-assigned function
+  // expression/arrow gives the variable name. Anything else: null.
+  const enclosingFunctionOf = (path) => {
+    let fnParent = null;
+    try { fnParent = path.getFunctionParent(); } catch { return null; }
+    if (!fnParent || !fnParent.node) return null;
+    const fnNode = fnParent.node;
+    let name = fnNode.id && fnNode.id.name ? fnNode.id.name : null;
+    if (!name) {
+      try {
+        const parent = fnParent.parentPath;
+        if (parent && parent.isVariableDeclarator() && parent.node.id && parent.node.id.type === 'Identifier') name = parent.node.id.name;
+      } catch { /* ignore */ }
+    }
+    if (!name) return null;
+    const params = (fnNode.params || []).map((pr) => {
+      if (!pr) return { name: null, defaultNode: null };
+      if (pr.type === 'Identifier') return { name: pr.name, defaultNode: null };
+      if (pr.type === 'AssignmentPattern' && pr.left && pr.left.type === 'Identifier') return { name: pr.left.name, defaultNode: pr.right || null };
+      return { name: null, defaultNode: null };
+    });
+    return { name, params, node: fnNode };
+  };
   // Helper registrations: functions that call addEventListener('message', <param>)
   // Recorded so wrapper cases can be linked; resolved at call sites in v1 as PARTIALLY_RESOLVED.
   const wrappers = new Map(); // helper fn name -> { param, paramIndex, typeParamIndex }
@@ -554,7 +760,7 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
           cbArg = node.arguments[w.paramIndex];
         }
         if (cbArg) {
-          const resolved = resolveCallback(cbArg, fns, content, mapVars);
+          const resolved = resolveCallback(cbArg, fns, content, mapVars, 0, { callSites, enclosingFn: enclosingFunctionOf(path) });
           // v9: a ternary handler choice yields one listener per branch.
           const resolutions = resolved.candidates ? resolved.candidates : [resolved];
           resolutions.forEach((r, ri) => {
@@ -583,7 +789,7 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
         }
         const cbNode = node.arguments[w.paramIndex];
         if (cbNode) {
-          const resolved = resolveCallback(cbNode, fns, content, mapVars);
+          const resolved = resolveCallback(cbNode, fns, content, mapVars, 0, { callSites, enclosingFn: enclosingFunctionOf(path) });
           const resolutions = resolved.candidates ? resolved.candidates : [resolved];
           resolutions.forEach((r, ri) => {
             const cb = analyseCallback(r.fnNode, content);
@@ -605,7 +811,7 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
         if (isMessageString(node.arguments[0])) {
           const cbNode = node.arguments[1];
           if (cbNode) {
-            const resolved = resolveCallback(cbNode, fns, content, mapVars);
+            const resolved = resolveCallback(cbNode, fns, content, mapVars, 0, { callSites, enclosingFn: enclosingFunctionOf(path) });
             const resolutions = resolved.candidates ? resolved.candidates : [resolved];
             resolutions.forEach((r, ri) => {
               const cb = analyseCallback(r.fnNode, content);
@@ -686,7 +892,7 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       // --- listener registration ---
       if (prop === 'addEventListener' && isMessageString(node.arguments[0])) {
         const cbNode = node.arguments[1];
-        const resolved = resolveCallback(cbNode, fns, content, mapVars);
+        const resolved = resolveCallback(cbNode, fns, content, mapVars, 0, { callSites, enclosingFn: enclosingFunctionOf(path) });
         const ctx = registrationContext(path);
         // Wrapper-internal registration: the callback is a parameter of the
         // enclosing function (e.g. onMessage(handler) { addEventListener('message', handler) }).
@@ -739,7 +945,7 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       if (node.left && node.left.type === 'MemberExpression') {
         const prop = node.left.property && (node.left.property.name || node.left.property.value);
         if (prop === 'onmessage') {
-          const resolved = resolveCallback(node.right, fns, content, mapVars);
+          const resolved = resolveCallback(node.right, fns, content, mapVars, 0, { callSites, enclosingFn: enclosingFunctionOf(path) });
           const objStr = exprStr(node.left.object);
           const resolutions = resolved.candidates ? resolved.candidates : [resolved];
           resolutions.forEach((r, ri) => {

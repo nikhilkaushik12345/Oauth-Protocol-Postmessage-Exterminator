@@ -78,8 +78,32 @@ const POSTMESSAGE_RULES = new Set([
   'javascript_lang_dangerous_insert_html',
 ]);
 
+function binaryOnPath(name) {
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+    if (!dir) continue;
+    const p = path.join(dir, name);
+    try { fs.accessSync(p, fs.constants.X_OK); return p; } catch { /* not here */ }
+  }
+  return null;
+}
+
 function resolveBinary() {
-  return process.env.BEARER_BIN || 'bearer';
+  if (process.env.BEARER_BIN) return process.env.BEARER_BIN;
+  // v17: `bearer` is NOT on PATH in a bare exec shell (the survey
+  // installed it as ~/.local/bin/bearer -> ~/workspace/tool-survey-v15/
+  // bearer-bin/bearer, and ~/.local/bin is not in PATH there), so the
+  // live tests skipped as "not installed" even though the binary was
+  // present. Fall back to the two known install locations before
+  // giving up and returning the bare name.
+  const onPath = binaryOnPath('bearer');
+  if (onPath) return onPath;
+  for (const cand of [
+    path.join(os.homedir(), '.local', 'bin', 'bearer'),
+    path.join(os.homedir(), 'workspace', 'tool-survey-v15', 'bearer-bin', 'bearer'),
+  ]) {
+    try { fs.accessSync(cand, fs.constants.X_OK); return cand; } catch { /* not here */ }
+  }
+  return 'bearer';
 }
 
 function bearerVersion(bin) {
@@ -118,6 +142,14 @@ function flattenFindings(data) {
 // (docs/cross-check-bearer-v15.json) is the pinned evidence; the live
 // tests skip (with the reason) when the tool cannot run to
 // completion, the same way they skip when it is not installed.
+// v17 re-run (2026-12-08): the api.cycode.com approval LANDED
+// (userConfirmationStatus: approved). The trial scan STILL returned 0
+// findings on attempt 1 (the gate race is not fixed by the approval —
+// it is a load race, and the retry is what saves it); the retry
+// returned the exact 18. The full-corpus run needed no retry:
+// 1394 findings over 1595 files. Record: docs/research/bearer-v17.json
+// + docs/research/bearer-v17.md. The script still stamps version
+// 15.0.0 (it is the v15 leg); the v17 record file carries the date.
 function runBearer(bin, dir) {
   let lastError = null;
   for (let attempt = 1; attempt <= 2; attempt++) {

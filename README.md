@@ -2,7 +2,23 @@
 
 **Repository (decided 2026-12-08, not yet created on GitHub):** **OAuth Protocol PostMessage Exterminator** — slug `oauth-protocol-postmessage-exterminator`, owner `nikhilkaushik12345`, intended remote `https://github.com/nikhilkaushik12345/oauth-protocol-postmessage-exterminator`. No remote is configured yet and nothing has been pushed: GitHub App creation failed 403 (Resource not accessible by integration), so the user must create the empty repository at github.com/new first, then tell us — only then do we add the remote and push. See `docs/release.md`.
 
-**v16.0.0** — guard-aware sink classification kills the last app-code
+**v17.0.0** — the MiniLM embedding ranker is now the DEFAULT ranker
+(user-approved 2026-12-08; was opt-in since v12). Xenova/all-MiniLM-L6-v2,
+cosine 3-NN over raw source text, re-measured fresh on the current corpus
+(`npm run rank:embedding`, `npm run rank:embedding -- --generated`):
+hand-written LOO **0.855 (219/256)**, held-out **0.865 (45/52)**, CV **0.859**;
+full corpus LOO **0.874 (1175/1344)**, held-out **0.922 (248/269)**, CV **0.911**.
+The old deterministic-feature ranker stays available as an opt-out
+(`OAUTH_RANKER=deterministic`, see `src/rank/default-ranker.js`) and as the
+automatic fallback when the weights are not provisioned
+(`bash scripts/provision-embedding.sh`); the ranker stays HYPOTHESIS_ONLY —
+it ranks hypotheses, never decides a finding. `npm run rank:report` is now
+v17.0.0 and records the adoption (`largerModelDecision.embeddingAdopted`,
+fresh numbers under `embeddingDefault`); the record file keeps its
+historical name `src/rank/embedding-v12.json`. See `PHASE_REPORT.md` for the
+v17 section.
+
+## v16.0.0 — guard-aware sink classification kills the last app-code
 false positive (`src/taint.js` — a DOM sink inside a strongly-guarded
 listener with a receipt-derived value is now a `guarded-sink` non-leak,
 never dropped): proof-run FP leaks 34 → 0 with zero true leaks lost
@@ -17,7 +33,7 @@ gain +2 listeners / +2 senders / +4 leaks, 0 → full ground truth, see
 decisions (fixture 47, allowlist siblings 91/92/94, the 5 gap fixtures)
 and delta finally moves +0.001 (1406/1411 → 1408/1411); quote
 discipline is audited against locally-held RFC/draft texts
-(`scripts/quote-audit.js` — 75 verified, 0 failed): K-348 corrected to
+(`scripts/quote-audit.js` — 206 verified, 0 failed): K-348 corrected to
 RFC 10017 §6.3.3.2 / draft-17 §7.3.2 with a verbatim quote, K-121's
 wildcard prohibition sharpened to RFC 9700 §4.17.2, K-516 unquoted.
 Synthetic fixtures + localhost runtime only. No live Gmail login, no real OAuth consent,
@@ -178,7 +194,11 @@ listener/sender precision/recall 1.000 (tp=1412/748), origin accuracy
   hand-written LOO 0.854 (199/233), held-out 0.894 (42/47), CV 0.863;
   full corpus LOO 0.874 (1155/1321), held-out 0.925 (245/265), CV
   0.911. NOT the default ranker — enabling is a one-command owner
-  decision.
+  decision. (v17: adopted as the DEFAULT ranker, user-approved;
+  see the v17.0.0 section above. The v12 numbers above are the
+  as-shipped v12 measurement; the fresh v17 re-measurement is
+  hand-written LOO 0.855 (219/256) / CV 0.859, full-corpus LOO 0.874
+  (1175/1344) / CV 0.911.)
 - **Feedback bulk loader** (`src/rank/feedback.js`,
   `src/rank/feedback-bulk.json`): decisions from a file with
   provenance (reviewer, date, fixture, state, source, reason); bad

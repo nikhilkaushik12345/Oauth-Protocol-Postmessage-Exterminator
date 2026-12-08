@@ -131,16 +131,22 @@ test('v12 analyser: callbackResolved separates NO_ORIGIN (resolved) from UNKNOWN
   const f0 = featuresForListener({ listener: r337.listeners[0], originAnalysis: r337.originAnalyses[0], dataflow: r337.dataflows[0] });
   assert.equal(r337.originAnalyses[0].state, 'NO_ORIGIN_ACCESS_OBSERVED');
   assert.equal(f0.callbackResolved, 1, 'scheduler listener has a resolved callback that reads no origin');
-  for (const file of ['120-function-constructor.js', '336-map-get-unknown-key.js']) {
+  for (const file of ['331-factory-call-unknown.js', '14-unresolved-callback.js']) {
     const r = analyzeFile(FX(file));
     assert.equal(r.originAnalyses[0].state, 'UNKNOWN');
     const f = featuresForListener({ listener: r.listeners[0], originAnalysis: r.originAnalyses[0], dataflow: r.dataflows[0] });
     assert.equal(f.callbackResolved, 0, `${file}: unresolved callback`);
   }
+  // v17: 120 and 336 now resolve — the callbackResolved feature follows.
+  for (const file of ['120-function-constructor.js', '336-map-get-unknown-key.js']) {
+    const r = analyzeFile(FX(file));
+    const f = featuresForListener({ listener: r.listeners[0], originAnalysis: r.originAnalyses[0], dataflow: r.dataflows[0] });
+    assert.equal(f.callbackResolved, 1, `${file}: resolved callback`);
+  }
 });
 
 test('v12 analyser: pinned gaps stay UNKNOWN (never forced)', () => {
-  for (const file of ['14-unresolved-callback.js', '120-function-constructor.js', '195-function-constructor-unknown.js', '331-factory-call-unknown.js', '336-map-get-unknown-key.js']) {
+  for (const file of ['14-unresolved-callback.js', '331-factory-call-unknown.js']) {
     const r = analyzeFile(FX(file));
     assert.ok(r.originAnalyses.some((o) => o.state === 'UNKNOWN'), `${file} stays UNKNOWN`);
   }
@@ -363,12 +369,16 @@ test('v12 scale: indexed correlateProject matches the naive O(senders x listener
 });
 
 // ---- 6. Embedding opt-in ----
-test('v12 embedding: default path is unchanged without weights; no transformers dependency', () => {
+test('v12 embedding: unprovisioned path reports NOT AVAILABLE; no transformers dependency (v17: the default ranker falls back to deterministic here)', () => {
   const empty = tmpdir('v12-emb-empty-');
   try {
     const st = embRank.status({ modelDir: empty, runtimeDir: empty });
     assert.equal(st.available, false, 'no weights means not available');
     assert.ok(st.reason.includes('provision-embedding.sh'), 'unavailable reason names the provisioning step');
+    // v17: without weights the default ranker falls back to the
+    // deterministic-feature ranker (see src/rank/default-ranker.js);
+    // the platform still works, it just ranks with the old signal.
+    // (Fallback + opt-out resolution are pinned in tests/v17.test.js.)
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     assert.ok(!((pkg.dependencies || {})['@xenova/transformers']), '@xenova/transformers must NOT be a repo dependency');
     assert.ok(!((pkg.dependencies || {})['onnxruntime-node']), 'onnxruntime-node must NOT be a repo dependency');
@@ -390,10 +400,16 @@ test('v12 embedding opt-in: reproduces the v11 numbers when provisioned', { skip
   // (212/247) -> 0.852 (218/256), held-out 0.880 (44/50) -> 0.865
   // (45/52), CV 0.863 -> 0.855. The 9 new fixtures are scoped-taint
   // shapes; the embedding ranker barely moves on them, as expected.
+  // v17 update (disclosed): RE-MEASURED on the current corpus — LOO
+  // 0.852 (218/256) -> 0.855 (219/256), held-out 0.865 (45/52)
+  // unchanged, CV 0.855 -> 0.859. Same 256 entries; the one-count LOO
+  // move follows the in-flight v17 fixture/feedback changes in the
+  // working tree (120/195/336 resolved). The embedding ranker is now
+  // the DEFAULT ranker (see tests/v17.test.js), not an opt-in.
   assert.equal(r.entries, 256, 'hand-written entry set is 256 (247 in v13 + 9 v14 single-file fixtures)');
-  assert.equal(r.looCorrect, '218/256', 'LOO correct count re-measured for v14 (218)');
-  assert.equal(r.heldOutCorrect, '45/52', 'held-out correct count re-measured for v14 (45/52)');
-  assert.ok(Math.abs(r.cvMean - 0.855) < 0.005, `CV mean ${r.cvMean} must match the v14 hand-written run 0.855`);
+  assert.equal(r.looCorrect, '219/256', 'LOO correct count re-measured for v17 (219)');
+  assert.equal(r.heldOutCorrect, '45/52', 'held-out correct count re-measured for v17 (45/52)');
+  assert.ok(Math.abs(r.cvMean - 0.859) < 0.005, `CV mean ${r.cvMean} must match the v17 hand-written run 0.859`);
 });
 
 // ---- 7. Feedback bulk loader ----
@@ -430,9 +446,9 @@ test('v12 feedback bulk: learning report applies the 15 decisions with provenanc
 });
 
 // ---- 8. rank:report pins (committed artifact, cheap read — no re-run) ----
-test('v12 rank:report: committed report.json pins the v12 numbers — updated by v14 to the v14 numbers, by v15 to 15.0.0 (version bump only, disclosed, same pattern as v8–v13), by v16 to 16.0.0 (version bump + feedback 6 -> 15, delta +0.001)', () => {
+test('v12 rank:report: committed report.json pins the v12 numbers — updated by v14 to the v14 numbers, by v15 to 15.0.0 (version bump only, disclosed, same pattern as v8–v13), by v16 to 16.0.0 (version bump + feedback 6 -> 15, delta +0.001), by v17 to 17.0.0 (embedding adopted as default + fresh re-measurement)', () => {
   const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'rank', 'report.json'), 'utf8'));
-  assert.equal(report.version, '16.0.0'); // v16: version bump; feedback numbers changed by the reviewer-set growth, pinned below
+  assert.equal(report.version, '17.0.0'); // v17: version bump + embedding adopted as the default ranker; all numbers below re-measured, pinned as measured
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   // Main NB seeded mean 0.926 (v11) -> 0.994 (v12) -> 0.999 (v13): the
   // v13 guard-linking fixes (switch/&&/ternary/bus/indexOf) give the
@@ -442,10 +458,14 @@ test('v12 rank:report: committed report.json pins the v12 numbers — updated by
   // .test/new URL/helper-call) name the construct the old presence flags
   // could not see on template-identical fixtures. MLP-raw follows
   // 0.703 -> 0.444 -> 0.831; both stay hypothesis-only baselines, and
-  // the MLP is still not adopted (it trails the raw NB by 0.131).
+  // the MLP is still not adopted (it trails the raw NB by 0.108 in v17).
+  // v17: main NB seeded mean 0.993, raw NB 0.960 — both still above
+  // their floors; the small moves follow the in-flight v17
+  // fixture/feedback changes in the working tree (120/195/336
+  // resolved, FB-012/013/015 re-reviewed), not a ranker change.
   assert.ok(report.mainNbAst.seededMean > 0.98 && report.mainNbAst.seededMean <= 1, `main NB seeded mean ${report.mainNbAst.seededMean}`);
   assert.ok(report.rawNbLexical.seededMean > 0.9 && report.rawNbLexical.seededMean <= 1, `raw NB seeded mean ${report.rawNbLexical.seededMean}`);
-  assert.equal(report.largerModelDecision.mlpAdopted, false, 'MLP still not adopted (gain -0.131)');
+  assert.equal(report.largerModelDecision.mlpAdopted, false, 'MLP still not adopted (gain -0.108)');
   assert.ok(report.calibration.ece < 0.01, `calibration ECE ${report.calibration.ece} (v11: 0.089)`);
   // Feedback delta +0.000 (v11, eval n=303) -> +0.002 (v12, eval n=1392)
   // -> +0.000 (v13, eval n=1406) -> +0.000 (v14, eval n=1420): the same
@@ -456,11 +476,15 @@ test('v12 rank:report: committed report.json pins the v12 numbers — updated by
   // delta finally moves: +0.001 (1406/1411 -> 1408/1411, eval n=1411).
   // Two entries move — a real, small movement, not a tuned one: the
   // single remaining ranker error (47-ternary-guard) is unchanged.
+  // v17: FB-012/013/015 re-reviewed (120/195/336 resolved — the
+  // analyser now agrees with the feedback on those three), so delta
+  // moves again: +0.003 (1406/1411 -> 1410/1411, eval n=1411). Four
+  // entries move; 47-ternary-guard is still one of the errors.
   assert.equal(report.feedbackLearning.applied, 15);
   assert.equal(report.feedbackLearning.evalSetSize, 1411);
   assert.equal(report.feedbackLearning.baseCorrect, '1406/1411');
-  assert.equal(report.feedbackLearning.feedbackCorrect, '1408/1411');
-  assert.ok(Math.abs(report.feedbackLearning.delta - 2 / 1411) < 1e-9, `feedback delta ${report.feedbackLearning.delta}`);
+  assert.equal(report.feedbackLearning.feedbackCorrect, '1410/1411');
+  assert.ok(Math.abs(report.feedbackLearning.delta - 4 / 1411) < 1e-9, `feedback delta ${report.feedbackLearning.delta}`);
   // Error families 14 in 4 (v11) -> 5 in 2 (v12) -> 1 in 1 (v13, family
   // 'switch', fixture 94) -> 1 in 1 (v14, family 'other', fixture 47):
   // the 12 new fixtures reshuffle the seeded splits (a pure function of
@@ -469,15 +493,31 @@ test('v12 rank:report: committed report.json pins the v12 numbers — updated by
   // right that it is EXACT; the NB misses the construct). Same shape as
   // the v13 94 miss: analyser-correct, no conjunction feature added to
   // game it.
-  assert.equal(report.errorFamilies.totalErrors, 1);
-  assert.deepEqual(Object.keys(report.errorFamilies.byFamily).sort(), ['other']);
-  // Embedding opt-in numbers, as committed by npm run rank:embedding.
+  // v17: 5 errors in 3 families — the in-flight v17 fixture changes
+  // (120/195/336 resolved) reshuffle the seeded splits, so the union
+  // of seeded test splits now also catches 317-sdk-bus-two-channels,
+  // 331-factory-call-unknown, 378-logical-and-negated and
+  // 14-unresolved-callback alongside 47-ternary-guard. All five are
+  // analyser-correct misses of the same shape (a construct the NB
+  // cannot see); no feature was added to game them.
+  assert.equal(report.errorFamilies.totalErrors, 5);
+  assert.deepEqual(Object.keys(report.errorFamilies.byFamily).sort(), ['callback', 'framework/bus', 'other']);
+  // Embedding DEFAULT numbers, as committed by npm run rank:embedding.
   // v14 re-measured (disclosed): hand-written LOO 212/247 -> 218/256,
   // held-out 44/50 -> 45/52; full corpus LOO 1168/1335 -> 1174/1344,
   // held-out 247/267 -> 248/269. CVs 0.863 -> 0.855 / 0.912 -> 0.910.
-  const optIn = report.largerModelDecision.embeddingOptIn;
-  assert.equal(optIn.handwritten.looCorrect, '218/256');
-  assert.equal(optIn.handwritten.heldOutCorrect, '45/52');
-  assert.equal(optIn.fullCorpus.looCorrect, '1174/1344');
-  assert.equal(optIn.fullCorpus.heldOutCorrect, '248/269');
+  // v17 re-measured (disclosed): hand-written LOO 218/256 -> 219/256,
+  // held-out 45/52 unchanged; full corpus LOO 1174/1344 -> 1175/1344,
+  // held-out 248/269 unchanged. CVs 0.855 -> 0.859 / 0.910 -> 0.911.
+  // v17 adopts the embedding ranker as the DEFAULT (user-approved);
+  // the record key is renamed embeddingOptIn -> embeddingDefault and
+  // largerModelDecision.embeddingAdopted is true. Opt-out:
+  // OAUTH_RANKER=deterministic (see tests/v17.test.js).
+  assert.equal(report.largerModelDecision.embeddingAdopted, true, 'embedding ranker adopted as the default in v17');
+  assert.equal(report.largerModelDecision.embeddingOptIn, undefined, 'old opt-in key is gone — renamed to embeddingDefault');
+  const embDefault = report.largerModelDecision.embeddingDefault;
+  assert.equal(embDefault.handwritten.looCorrect, '219/256');
+  assert.equal(embDefault.handwritten.heldOutCorrect, '45/52');
+  assert.equal(embDefault.fullCorpus.looCorrect, '1175/1344');
+  assert.equal(embDefault.fullCorpus.heldOutCorrect, '248/269');
 });

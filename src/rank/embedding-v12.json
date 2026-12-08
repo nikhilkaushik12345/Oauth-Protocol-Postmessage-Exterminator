@@ -6,17 +6,17 @@
     "runtimeDir": "/home/hatch/workspace/oauth-postmessage-platform/embedding-runtime",
     "generated": false,
     "entries": 256,
-    "looAccuracy": 0.8515625,
-    "looCorrect": "218/256",
+    "looAccuracy": 0.85546875,
+    "looCorrect": "219/256",
     "heldOutAccuracy": 0.8653846153846154,
     "heldOutCorrect": "45/52",
-    "cvMean": 0.8554298642533936,
+    "cvMean": 0.8593514328808448,
     "cvFolds": [
       0.865,
-      0.804,
-      0.784,
+      0.824,
+      0.765,
       0.941,
-      0.882
+      0.902
     ],
     "note": "HYPOTHESIS_ONLY — the embedding ranker ranks hypotheses from raw source text; it never decides a finding and never overrides the deterministic verdict."
   },
@@ -27,19 +27,19 @@
     "runtimeDir": "/home/hatch/workspace/oauth-postmessage-platform/embedding-runtime",
     "generated": true,
     "entries": 1344,
-    "looAccuracy": 0.8735119047619048,
-    "looCorrect": "1174/1344",
+    "looAccuracy": 0.8742559523809523,
+    "looCorrect": "1175/1344",
     "heldOutAccuracy": 0.9219330855018587,
     "heldOutCorrect": "248/269",
-    "cvMean": 0.9099761415968486,
+    "cvMean": 0.9107224102535649,
     "cvFolds": [
       0.922,
-      0.907,
-      0.881,
+      0.911,
+      0.877,
       0.922,
-      0.918
+      0.922
     ],
     "note": "HYPOTHESIS_ONLY — the embedding ranker ranks hypotheses from raw source text; it never decides a finding and never overrides the deterministic verdict."
   },
-  "generatedAt": "2026-12-08T06:40:49.597Z"
+  "generatedAt": "2026-12-08T17:05:19.818Z"
 }

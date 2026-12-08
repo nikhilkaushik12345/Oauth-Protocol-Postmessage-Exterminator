@@ -103,10 +103,10 @@ test('v5: regex traps stay REGEX; data.origin check stays NO_ORIGIN', () => {
   assert.equal(fixture('144-url-parse-hostname.js').originAnalyses[0].state, 'HOSTNAME_ONLY_VALIDATION');
 });
 
-test('v5: Function-constructor handler is a real listener with UNKNOWN state', () => {
+test('v5: Function-constructor handler is a real listener — v17 resolves its string-literal body (data only, no origin access)', () => {
   const r = fixture('195-function-constructor-unknown.js');
   assert.equal(r.listeners.length, 1);
-  assert.equal(r.originAnalyses[0].state, 'UNKNOWN');
+  assert.equal(r.originAnalyses[0].state, 'NO_ORIGIN_ACCESS_OBSERVED');
 });
 
 test('v5: source-map projects 181-184 — bundle + original counts, mapped originals', () => {

@@ -17,7 +17,7 @@
     "recall": 1
   },
   "originClassificationAccuracy": 1,
-  "originResolutionRate": 0.9964936886395512,
+  "originResolutionRate": 0.9985974754558204,
   "rows": [
     {
       "file": "01-exact-origin.js",
@@ -2375,14 +2375,14 @@
       "expectedSenders": 0,
       "gotSenders": 0,
       "expectedStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "Function-constructor callback — UNKNOWN, never guessed",
+      "notes": "Function-constructor callback — body is a string literal, parsed and analysed (v17); exact-origin guard",
       "correlations": 0
     },
     {
@@ -3813,14 +3813,14 @@
       "expectedSenders": 0,
       "gotSenders": 0,
       "expectedStates": [
-        "UNKNOWN"
+        "NO_ORIGIN_ACCESS_OBSERVED"
       ],
       "gotStates": [
-        "UNKNOWN"
+        "NO_ORIGIN_ACCESS_OBSERVED"
       ],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "Listener registered with a Function-constructor handler: handler body unresolvable, state UNKNOWN (v5 correction — the registration itself is real)",
+      "notes": "Listener registered with a Function-constructor handler: body is a string literal, parsed and analysed (v17); data only, innerHTML sink",
       "correlations": 0
     },
     {
@@ -6387,14 +6387,14 @@
       "expectedSenders": 0,
       "gotSenders": 0,
       "expectedStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "v9 PINNED GAP: Map.get with a computed key — UNKNOWN",
+      "notes": "v17 RESOLVED: Map.get with a call-site-bound key — pick('message') supplies the literal; exact-origin guard",
       "correlations": 0
     },
     {

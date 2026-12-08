@@ -99,18 +99,22 @@ above so they match the final tree, and commit them with the release.
 
 ## Pushing to GitHub (prepare only — no remote configured)
 
+**Intended repository (decided 2026-12-08):** **OAuth Protocol PostMessage Exterminator** — slug `oauth-protocol-postmessage-exterminator`, owner `nikhilkaushik12345`, remote `https://github.com/nikhilkaushik12345/oauth-protocol-postmessage-exterminator`.
+
 The repository is initialised locally (`git init`, no remote). Nothing has
-been pushed. To publish, create the empty repository on GitHub first, then:
+been pushed. GitHub App creation failed 403 (Resource not accessible by
+integration), so **the user must create the empty repository on GitHub
+first** (github.com/new, owner `nikhilkaushik12345`, name
+`oauth-protocol-postmessage-exterminator`), then tell us. Do NOT attempt
+to create the repo or push before that. Once it exists:
 
 ```bash
 git add -A
 git commit -m "v15.0.0: final hardening — app-vs-library taint attribution, disk-cache relabel, Bearer + ast-grep cross-check legs, knowledge corrections, full-gate CI"
-git remote add origin <repo-url>
+git remote add origin https://github.com/nikhilkaushik12345/oauth-protocol-postmessage-exterminator
 git branch -M main
 git push -u origin main
 ```
-
-Replace `<repo-url>` with the real repository URL — do not invent one.
 CI (`.github/workflows/ci.yml`) runs the full gate on push/PR: Node 24,
 `npm ci`, `npm test`, `npm run benchmark`, `npm run rank`, `npm run gap`,
 `npm run rank:report`, `npm run perf`, `node scripts/proof-run.js

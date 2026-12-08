@@ -339,10 +339,20 @@ test('v16 feedback: 15 real decisions, provenance on every one, labels match the
   assert.equal(byId.get('FB-008').source, 'K-013');
   assert.equal(byId.get('FB-009').source, 'K-013');
   assert.equal(byId.get('FB-010').source, 'K-014');
-  for (const id of ['FB-011', 'FB-012', 'FB-013', 'FB-014', 'FB-015']) {
+  for (const id of ['FB-011', 'FB-014']) {
     assert.equal(byId.get(id).source, 'K-038');
     assert.equal(byId.get(id).correctState, 'UNKNOWN');
   }
+  // v17: FB-012/013/015 were re-reviewed — their evidence is in the
+  // file (string-literal constructor bodies, call-site-bound key), so
+  // the decisions changed; the source is still the K-038 gap review.
+  for (const id of ['FB-012', 'FB-013', 'FB-015']) {
+    assert.equal(byId.get(id).source, 'K-038');
+    assert.ok(byId.get(id).reviewer.startsWith('v17 re-review'), `FB ${id} records the v17 re-review`);
+  }
+  assert.equal(byId.get('FB-012').correctState, 'EXACT_ORIGIN_VALIDATION');
+  assert.equal(byId.get('FB-013').correctState, 'NO_ORIGIN_ACCESS_OBSERVED');
+  assert.equal(byId.get('FB-015').correctState, 'EXACT_ORIGIN_VALIDATION');
 });
 
 // ---------------------------------------------------------------------------

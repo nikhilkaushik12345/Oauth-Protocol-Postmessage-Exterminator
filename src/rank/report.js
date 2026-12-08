@@ -194,15 +194,18 @@ function runRankReport({ writeJson = true } = {}) {
   const embPath = path.join(__dirname, 'embedding-trial.json');
   if (fs.existsSync(embPath)) embedding = JSON.parse(fs.readFileSync(embPath, 'utf8'));
   // v12: the opt-in embedding record (src/rank/embedding-v12.json),
-  // written by `node src/index.js rank:embedding` when provisioned —
-  // handwritten (v11-comparable) + full-corpus runs. Absent means the
-  // opt-in path was never run here; the default ranker is unchanged.
-  let embeddingOptIn = null;
+  // written by `node src/index.js rank:embedding` when provisioned.
+  // v17: the embedding ranker is the DEFAULT ranker (user-approved),
+  // so the record is read as `embeddingDefault` — the filename is
+  // historical (v12), the contents are the fresh v17 re-measurement.
+  // Absent means the default path was never run here; the default
+  // ranker falls back to the deterministic-feature ranker.
+  let embeddingDefault = null;
   const emb12Path = path.join(__dirname, 'embedding-v12.json');
-  if (fs.existsSync(emb12Path)) embeddingOptIn = JSON.parse(fs.readFileSync(emb12Path, 'utf8'));
+  if (fs.existsSync(emb12Path)) embeddingDefault = JSON.parse(fs.readFileSync(emb12Path, 'utf8'));
 
   const report = {
-    version: '16.0.0',
+    version: '17.0.0',
     generatedAt: new Date().toISOString(),
     verdict: 'HYPOTHESIS_ONLY — every ranker below ranks hypotheses; none decides a finding and none overrides the deterministic verdict.',
     splits: { seeds: SEEDS, ratios: { train: 0.6, validation: 0.2, test: 0.2 }, rule: 'seeded stratified shuffle; a fixture never straddles splits; split is a pure function of (entries, seed, ratios)' },
@@ -222,11 +225,20 @@ function runRankReport({ writeJson = true } = {}) {
         ? `MLP on raw lexical features beats raw NB by ${mlpGainHeldOut.toFixed(3)} seeded-mean, above the ${ADOPT_MARGIN} margin — adopted as the raw ranker, still HYPOTHESIS_ONLY.`
         : `MLP on raw lexical features gains ${mlpGainHeldOut.toFixed(3)} seeded-mean over raw NB, below the ${ADOPT_MARGIN} margin — NOT adopted; the raw NB ranker stays. The MLP result is recorded, not hidden.`,
       embeddingTrial: embedding,
-      embeddingOptIn,
+      // v17: the MiniLM embedding ranker is the DEFAULT ranker
+      // (user-approved 2026-12-08; re-measured fresh on the current
+      // corpus — see embeddingDefault). Opt-out: OAUTH_RANKER=
+      // deterministic (src/rank/default-ranker.js). Still
+      // HYPOTHESIS_ONLY: it ranks, never decides a finding.
+      embeddingAdopted: true,
+      embeddingDefault,
+      embeddingAdoptReason: embeddingDefault
+        ? `MiniLM embedding ranker adopted as the DEFAULT ranker (v17, user-approved): full-corpus LOO ${embeddingDefault.fullCorpus.looAccuracy.toFixed(3)} (${embeddingDefault.fullCorpus.looCorrect}), held-out ${embeddingDefault.fullCorpus.heldOutAccuracy.toFixed(3)} (${embeddingDefault.fullCorpus.heldOutCorrect}), CV ${embeddingDefault.fullCorpus.cvMean.toFixed(3)} — beats the raw lexical NB (held-out 0.766, CV 0.745) on the same raw-text signal by a real margin. Opt-out: OAUTH_RANKER=deterministic.`
+        : 'Embedding record absent (src/rank/embedding-v12.json not written) — default falls back to the deterministic-feature ranker until npm run rank:embedding is run provisioned.',
     },
   };
   if (writeJson) fs.writeFileSync(path.join(__dirname, 'report.json'), JSON.stringify(report, null, 2));
-  console.log('Rank self-improvement report v15.0.0 — HYPOTHESIS_ONLY');
+  console.log('Rank self-improvement report v17.0.0 — HYPOTHESIS_ONLY');
   console.log(`Main NB (AST): legacy held-out ${main.legacy.accuracy.toFixed(3)} (${main.legacy.correct}); seeded test mean ${main.seededMean.toFixed(3)} range ${main.seededMin.toFixed(3)}-${main.seededMax.toFixed(3)}`);
   console.log(`  legacy split caveat: ${main.legacy.note}`);
   console.log(`Raw NB (lexical): legacy held-out ${raw.legacy.accuracy.toFixed(3)} (${raw.legacy.correct}); seeded test mean ${raw.seededMean.toFixed(3)} range ${raw.seededMin.toFixed(3)}-${raw.seededMax.toFixed(3)}`);
@@ -243,12 +255,12 @@ function runRankReport({ writeJson = true } = {}) {
   }
   if (embedding) console.log(`Embedding trial (${embedding.model}): LOO 3-NN ${embedding.looAccuracy} (${embedding.looCorrect}) held-out ${embedding.heldOutAccuracy} (${embedding.heldOutCorrect}) CV ${embedding.cvMean} — ${embedding.decision.split(' — ')[0]}`);
   else console.log('Embedding trial: no result file (src/rank/embedding-trial.json absent) — see PHASE_REPORT for the trial outcome.');
-  if (embeddingOptIn) {
-    for (const [subset, r] of Object.entries(embeddingOptIn)) {
+  if (embeddingDefault) {
+    for (const [subset, r] of Object.entries(embeddingDefault)) {
       if (!r || typeof r !== 'object' || r.entries === undefined) continue;
-      console.log(`Embedding opt-in (${subset}): entries=${r.entries} LOO ${r.looAccuracy} (${r.looCorrect}) held-out ${r.heldOutAccuracy} (${r.heldOutCorrect}) CV ${r.cvMean} — provisioned, NOT the default ranker`);
+      console.log(`Embedding DEFAULT (${subset}): entries=${r.entries} LOO ${r.looAccuracy} (${r.looCorrect}) held-out ${r.heldOutAccuracy} (${r.heldOutCorrect}) CV ${r.cvMean} — adopted as the default ranker in v17 (opt-out: OAUTH_RANKER=deterministic)`);
     }
-  } else console.log('Embedding opt-in: not provisioned here (bash scripts/provision-embedding.sh to enable) — default ranker unchanged.');
+  } else console.log('Embedding default: not provisioned here (bash scripts/provision-embedding.sh to enable) — default ranker falls back to the deterministic-feature ranker.');
   return report;
 }
 

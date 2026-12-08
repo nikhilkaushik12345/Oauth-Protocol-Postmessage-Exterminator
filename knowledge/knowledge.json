@@ -2659,13 +2659,13 @@
     {
       "id": "K-349",
       "category": "technique",
-      "pattern": "OAuth 2.1 -17 \u00a74.1: PKCE is mandatory with normative hooks on both sides \u2014 `code_challenge` and `code_challenge_method` REQUIRED, AS MUST support them, clients MUST use them, AS MUST associate the challenge with the code, AS MUST reject requests without a challenge, token endpoint MUST reject when none was associated; `plain` removed. Absent `code_challenge` in a 2.1 flow is a spec violation, not a softening; challenge/nonce MUST be transaction-specific with fresh values per transaction (\u00a77.5.1). (OAuth 2.1 -17, 31 Oct 2026)",
+      "pattern": "OAuth 2.1 draft-17 \u00a74.1: PKCE is mandatory with normative hooks on both sides \u2014 `code_challenge` and `code_challenge_method` REQUIRED, AS MUST support them, clients MUST use them, AS MUST associate the challenge with the code, AS MUST reject requests without a challenge, token endpoint MUST reject when none was associated; `plain` removed. Absent `code_challenge` in a 2.1 flow is a spec violation, not a softening; challenge/nonce MUST be transaction-specific with fresh values per transaction (draft-17 \u00a77.5.1). (OAuth 2.1 -17, 31 Oct 2026)",
       "evidenceIds": [
         "docs/research/whitepapers-round2-part-B.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round2 whitepapers B: OAuth 2.1",
+      "version": 2,
+      "reviewer": "round2 whitepapers B: OAuth 2.1; v17 quote-audit 2026-12-08: bare (\u00a77.5.1) named draft-17 inline; \u00a74.1 citation spelled draft-17 so the section check covers it",
       "createdAt": "2026-12-08"
     },
     {
@@ -3331,13 +3331,13 @@
     {
       "id": "K-405",
       "category": "technique",
-      "pattern": "Taint values as sets of source locations (file + line); binary operators compute set union; `false` = empty set. A label that carries provenance lets a report say *which* source each tainted character came from \u2014 for a `message` handler, that distinguishes \"tainted by the URL fragment\" from \"tainted by postMessage data\" inside one concatenated string. (Ichnaea \u00a73.1, Fig. 8.)",
+      "pattern": "Taint values as sets of source locations (file + line); binary operators compute set union; `false` = empty set. A label that carries provenance lets a report say *which* source each tainted character came from \u2014 for a `message` handler, that distinguishes a URL-fragment source from a postMessage-data source inside one concatenated string. (Ichnaea \u00a73.1, Fig. 8.)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a73: Ichnaea",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a73: Ichnaea; v17 quote-audit 2026-12-08: \u201ctainted by\u2026\u201d phrases unquoted \u2014 harvester illustration, not Ichnaea wording; substance verified (sets of taint locations, union on binary +)",
       "createdAt": "2026-12-08"
     },
     {
@@ -3415,13 +3415,13 @@
     {
       "id": "K-412",
       "category": "technique",
-      "pattern": "Implicit flows are a declared gap, not an oversight: Ichnaea tracks data flow only; implicit flows would need branch enter/exit instructions plus tainting `array.length` when tainted values are written. When a tool says \"no flow found\", check whether it tracks implicit flows at all \u2014 a guard-dependent branch (`if (event.origin === X)`) is exactly where implicit-flow blindness bites. (Ichnaea \u00a77.)",
+      "pattern": "Implicit flows are a declared gap, not an oversight: Ichnaea tracks data flow only; implicit flows would need branch enter/exit instructions plus tainting `array.length` when tainted values are written. When a tool says no flow found, check whether it tracks implicit flows at all \u2014 a guard-dependent branch (`if (event.origin === X)`) is exactly where implicit-flow blindness bites. (Ichnaea \u00a77.)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a73: Ichnaea",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a73: Ichnaea; v17 quote-audit 2026-12-08: \u201cno flow found\u201d unquoted \u2014 harvester phrasing, not Ichnaea wording; \u00a77 substance verified (implicit flows a declared gap)",
       "createdAt": "2026-12-08"
     },
     {
@@ -3739,13 +3739,13 @@
     {
       "id": "K-439",
       "category": "technique",
-      "pattern": "Linear-model sink-name bias: the top linear tokens are sink names (\"write\" 18.45, \"eval\" 10.43, \"innerHTML\" 6.93); 60% of unconfirmed vulns contain \"write\", so a linear model flags any `document.write` use. A token-weight model is a sink-name detector, not a flow analyser (linear 22.4% vs DNN 82.5% precision at 50% recall, unconfirmed). (Melicher 2021 \u00a76.3.)",
+      "pattern": "Linear-model sink-name bias: the top linear tokens are sink names (`write` 18.45, `eval` 10.43, `innerHTML` 6.93); the paper observes that \u201860% of our unique unconfirmed vulnerabilities contain \"write\"\u2019, so a linear model flags any `document.write` use. A token-weight model is a sink-name detector, not a flow analyser (linear 22.4% vs DNN 82.5% precision at 50% recall, unconfirmed). (Melicher 2021 \u00a76.3.)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a77: Melicher et al. 2021",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a77: Melicher et al. 2021; v17 quote-audit 2026-12-08: reworded to the verbatim Melicher \u00a76.3 sentence; token names backticked (the old wording made the audit read a cross-token span as a quote)",
       "createdAt": "2026-12-08"
     },
     {
@@ -3763,13 +3763,13 @@
     {
       "id": "K-442",
       "category": "technique",
-      "pattern": "Temporal multi-label taint (input \u2192 proto flip): label `input` for attacker-controlled parameters; when a property read uses a tainted property name (`obj[prototype]`), the result's label changes to `proto`; a property assignment whose receiver carries `proto` is the injection sink. Single-label taint cannot express \"the attacker now controls the prototype\". (Silent Spring \u00a74.1.)",
+      "pattern": "Temporal multi-label taint (input \u2192 proto flip): label `input` for attacker-controlled parameters; when a property read uses a tainted property name (`obj[prototype]`), the result's label changes to `proto`; a property assignment whose receiver carries `proto` is the injection sink. Single-label taint cannot express \"the attacker can now control the prototype\". (Silent Spring \u00a74.1.)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a78: Shcherbakov, Balliu & Staicu 2023",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a78: Shcherbakov, Balliu & Staicu 2023; v17 quote-audit 2026-12-08: quote corrected to the Silent Spring \u00a74.1 wording",
       "createdAt": "2026-12-08"
     },
     {
@@ -3811,13 +3811,13 @@
     {
       "id": "K-446",
       "category": "technique",
-      "pattern": "Prototype pollution breaks constant-argument safety: a call site with a string-literal argument to `execSync` is still exploitable if `shell`/`env` are polluted, because an absent `options` argument falls back to prototype lookup (`opts.env || process.env`). \"Constant argument \u21d2 safe\" assumptions fail under prototype pollution. (Silent Spring \u00a76.2.3.)",
+      "pattern": "Prototype pollution breaks constant-argument safety: a call site with a string-literal argument to `execSync` is still exploitable if `shell`/`env` are polluted, because an absent `options` argument falls back to prototype lookup (`opts.env || process.env`). Staicu et al. \"consider safe all call sites with constants as arguments\" \u2014 but \"this assumption does not hold in the presence of prototype pollutions\". (Silent Spring \u00a76.2.3.)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a78: Shcherbakov, Balliu & Staicu 2023",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a78: Shcherbakov, Balliu & Staicu 2023; v17 quote-audit 2026-12-08: harvester slogan replaced with two verbatim Silent Spring \u00a76.2.3 sentences",
       "createdAt": "2026-12-08"
     },
     {
@@ -3907,13 +3907,13 @@
     {
       "id": "K-455",
       "category": "technique",
-      "pattern": "Entry-point-aware audit precision: a dependency audit (npm audit style) warns every dependent regardless of use; with entry-point specs, warn only when user-controlled, non-constant values can reach the vulnerable entry point. \"Depends on a vulnerable library\" \u2260 \"uses it unsafely\". (Taser \u00a77.2.)",
+      "pattern": "Entry-point-aware audit precision: a dependency audit (npm audit style) warns every dependent regardless of use; with entry-point specs, warn only when user-controlled, non-constant values can reach the vulnerable entry point. Depending on a vulnerable library is not the same as using it unsafely: such tools \"will warn even about vulnerabilities in code that a client does not use, or not use in a vulnerable way\". (Taser \u00a77.2.)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a79: Staicu, Torp, Sch\u00e4fer, M\u00f8ller & Pradel 2020",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a79: Staicu, Torp, Sch\u00e4fer, M\u00f8ller & Pradel 2020; v17 quote-audit 2026-12-08: harvester slogan replaced with the verbatim Taser \u00a77.2 sentence",
       "createdAt": "2026-12-08"
     },
     {
@@ -4291,13 +4291,13 @@
     {
       "id": "K-490",
       "category": "technique",
-      "pattern": "Forbidden-header attestation beats Origin alone. `Sec-Fetch-Dest: webidentity` is a forbidden request-header that random websites cannot set, so an IDP receiving it can trust the request came from the browser's FedCM flow \u2014 and the spec states explicitly that \"just having the origin of the fetch is not a sufficient mitigation\", since a call can originate from a valid RP. IDPs must check this header on credentialed requests; CORS mode on the assertion endpoint is the second layer for servers that ignore it. (FedCM \u00a76.4.) *Adjacent to K-296/K-354 (IdP Origin check + Sec-Fetch-Dest mention) \u2014 this item adds the \"Origin alone is insufficient\" rule and the forbidden-header mechanism, which those items do not state.*",
+      "pattern": "Forbidden-header attestation beats Origin alone. `Sec-Fetch-Dest: webidentity` is a forbidden request-header that random websites cannot set, so an IDP receiving it can trust the request came from the browser's FedCM flow \u2014 and the spec states explicitly that \"just having the origin of the fetch is not a sufficient mitigation\", since a call can originate from a valid RP. IDPs must check this header on credentialed requests; CORS mode on the assertion endpoint is the second layer for servers that ignore it. (FedCM \u00a76.4.) *Adjacent to K-296/K-354 (IdP Origin check + Sec-Fetch-Dest mention) \u2014 this item adds the Origin-alone-is-insufficient rule and the forbidden-header mechanism, which those items do not state.*",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a714: W3C FedCM",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a714: W3C FedCM; v17 quote-audit 2026-12-08: \u201cOrigin alone is insufficient\u201d unquoted \u2014 the item\u2019s own summary phrase, not a FedCM quote; the FedCM quote itself verifies verbatim",
       "createdAt": "2026-12-08"
     },
     {
@@ -4747,181 +4747,181 @@
     {
       "id": "K-528",
       "category": "technique",
-      "pattern": "Redirect-endpoint script execution order. Any script in the redirect-URI response executes with full access to the authorization code in the URL. If third-party scripts are present, the client's own extraction scripts MUST execute first \u2014 otherwise a third-party script wins the race to the code. (\u00a72.3.6)",
+      "pattern": "Redirect-endpoint script execution order. Any script in the redirect-URI response executes with full access to the authorization code in the URL. If third-party scripts are present, the client's own extraction scripts MUST execute first \u2014 otherwise a third-party script wins the race to the code. (draft-17 \u00a72.3.6)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-529",
       "category": "technique",
-      "pattern": "PKCE plain is an unverifiable downgrade vector. An AS that supports `plain` cannot distinguish a legitimate constrained client from an attacker-modified request claiming to be constrained; the downgrade is undetectable server-side. The fix is removal, not negotiation. (\u00a77.5.2)",
+      "pattern": "PKCE plain is an unverifiable downgrade vector. An AS that supports `plain` cannot distinguish a legitimate constrained client from an attacker-modified request claiming to be constrained; the downgrade is undetectable server-side. The fix is removal, not negotiation. (draft-17 \u00a77.5.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-530",
       "category": "technique",
-      "pattern": "Code-reuse revocation only on a valid replay. Revoking tokens issued from an authorization code is correct only when the replayed token request is itself valid (code_verifier + client auth). Revoking on an invalid replay gives an attacker who merely holds the code a DoS against the legitimate client's tokens. (\u00a77.5.3)",
+      "pattern": "Code-reuse revocation only on a valid replay. Revoking tokens issued from an authorization code is correct only when the replayed token request is itself valid (code_verifier + client auth). Revoking on an invalid replay gives an attacker who merely holds the code a DoS against the legitimate client's tokens. (draft-17 \u00a77.5.3)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-531",
       "category": "technique",
-      "pattern": "307 redirect leaks POSTed credentials to the client. After a credential POST, only 303 unambiguously rewrites POST\u2192GET; 302 is UA-dependent and 307 re-POSTs the credentials to the redirect target. An AS that 307-redirects after login hands the user's password to the client. (\u00a77.5.4)",
+      "pattern": "307 redirect leaks POSTed credentials to the client. After a credential POST, only 303 unambiguously rewrites POST\u2192GET; 302 is UA-dependent and 307 re-POSTs the credentials to the redirect target. An AS that 307-redirects after login hands the user's password to the client. (draft-17 \u00a77.5.4)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-532",
       "category": "technique",
-      "pattern": "Consent phishing survives phishing-resistant authentication. The attack targets the consent step at the legitimate AS, not the authentication step; the victim authenticates normally (passkeys included) and grants the attacker's registered client. Phishing-resistant factors are not a mitigation; registration control, scope eligibility, developer verification and consent-prompt transparency are. (\u00a77.9)",
+      "pattern": "Consent phishing survives phishing-resistant authentication. The attack targets the consent step at the legitimate AS, not the authentication step; the victim authenticates normally (passkeys included) and grants the attacker's registered client. Phishing-resistant factors are not a mitigation; registration control, scope eligibility, developer verification and consent-prompt transparency are. (draft-17 \u00a77.9)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-533",
       "category": "technique",
-      "pattern": "Authorization server as open redirector via Dynamic Client Registration. An attacker who registers a client gets the AS to redirect the victim to a phishing site even when the victim DECLINES consent, or automatically via a silent `prompt=none` request. The AS must authenticate first and auto-redirect only to trusted redirect URIs. (\u00a77.13.2)",
+      "pattern": "Authorization server as open redirector via Dynamic Client Registration. An attacker who registers a client gets the AS to redirect the victim to a phishing site even when the victim DECLINES consent, or automatically via a silent `prompt=none` request. The AS must authenticate first and auto-redirect only to trusted redirect URIs. (draft-17 \u00a77.13.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-534",
       "category": "technique",
-      "pattern": "Distinct-redirect-URI mix-up defence is circumventable. An attacker can register a new client at the honest AS using the redirect URI the victim assigned to the attacker's AS, then run the mix-up with the new client_id. Use this defence only when issuer identification is unavailable. (\u00a77.15.2)",
+      "pattern": "Distinct-redirect-URI mix-up defence is circumventable. An attacker can register a new client at the honest AS using the redirect URI the victim assigned to the attacker's AS, then run the mix-up with the new client_id. Use this defence only when issuer identification is unavailable. (draft-17 \u00a77.15.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-535",
       "category": "technique",
-      "pattern": "The AS URL alone is not a mix-up identity. An attacker can declare the honest AS's authorization endpoint URL while pointing the token endpoint at itself. Mix-up identity must cover the (authorization endpoint, token endpoint) tuple, via the issuer identifier or an equivalent. (\u00a77.15)",
+      "pattern": "The AS URL alone is not a mix-up identity. An attacker can declare the honest AS's authorization endpoint URL while pointing the token endpoint at itself. Mix-up identity must cover the (authorization endpoint, token endpoint) tuple, via the issuer identifier or an equivalent. (draft-17 \u00a77.15)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-536",
       "category": "technique",
-      "pattern": "Token-guessing entropy bound (quantitative). Generated tokens (access, authorization code, refresh, client credentials) MUST have guessing probability \u2264 2^-128, SHOULD \u2264 2^-160. A token-entropy finding can be stated as a number, not a vibe. (\u00a77.7)",
+      "pattern": "Token-guessing entropy bound (quantitative). Generated tokens (access, authorization code, refresh, client credentials) MUST have guessing probability \u2264 2^-128, SHOULD \u2264 2^-160. A token-entropy finding can be stated as a number, not a vibe. (draft-17 \u00a77.7)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-537",
       "category": "technique",
-      "pattern": "Client impersonating resource owner via a shared identifier namespace. If client_id and user identifiers share a namespace (client chooses its own client_id equal to a victim's `sub`), the RS can confuse a client-credentials token with a user token and serve the victim's resources. The AS must not let clients pick colliding identifiers, or must give the RS another distinguishing signal. (\u00a77.4)",
+      "pattern": "Client impersonating resource owner via a shared identifier namespace. If client_id and user identifiers share a namespace (client chooses its own client_id equal to a victim's `sub`), the RS can confuse a client-credentials token with a user token and serve the victim's resources. The AS must not let clients pick colliding identifiers, or must give the RS another distinguishing signal. (draft-17 \u00a77.4)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-538",
       "category": "technique",
-      "pattern": "One application per origin. Origins are the (scheme, host, port) triple that browsing-context isolation and CORS rely on; deploying multiple applications in one origin defeats both. More than one app per origin is a finding. (\u00a79.5.3)",
+      "pattern": "One application per origin. Origins are the (scheme, host, port) triple that browsing-context isolation and CORS rely on; deploying multiple applications in one origin defeats both. More than one app per origin is a finding. (draft-17 \u00a79.5.3)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-539",
       "category": "technique",
-      "pattern": "A fake external user agent is provably bad. When all good actors use external user agents, anyone faking one is detectable and blockable by signature; when good actors also use embedded user agents, bad actors need no fake and are harder to detect. Uniform external-UA use is itself a detection signal. (\u00a78.5.2)",
+      "pattern": "A fake external user agent is provably bad. When all good actors use external user agents, anyone faking one is detectable and blockable by signature; when good actors also use embedded user agents, bad actors need no fake and are harder to detect. Uniform external-UA use is itself a detection signal. (draft-17 \u00a78.5.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-540",
       "category": "technique",
-      "pattern": "Embedded user agent capabilities (native apps). A web-view host can record every keystroke in the login form, auto-submit forms to bypass consent, copy session cookies for authenticated actions as the user, and disables WebAuthn origin-bound mechanisms. \"Uses an embedded web-view for login\" is a concrete capability finding, not a style note. (\u00a78.5.1)",
+      "pattern": "Embedded user agent capabilities (native apps). In web-view-based implementations, \"the host application can record every keystroke entered in the login form to capture usernames and passwords, automatically submit forms to bypass user consent, and copy session cookies and use them to perform authenticated actions as the user\". WebAuthn origin-bound mechanisms are disabled. Using an embedded web-view for login is a concrete capability finding, not a style note. (draft-17 \u00a78.5.1)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text; v17 quote-audit 2026-12-08: harvester label unquoted and replaced with the verbatim draft-17 \u00a78.5.1 sentence (it was the audit\u2019s only failure)",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-541",
       "category": "technique",
-      "pattern": "Refresh-token rotation has a lost-response failure mode. If the rotation response is lost (network error), the client holds only an invalidated refresh token and must re-authorize. Sender-constrained refresh tokens avoid this failure mode. (\u00a74.3.3)",
+      "pattern": "Refresh-token rotation has a lost-response failure mode. If the rotation response is lost (network error), the client holds only an invalidated refresh token and must re-authorize. Sender-constrained refresh tokens avoid this failure mode. (draft-17 \u00a74.3.3)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-542",
       "category": "technique",
-      "pattern": "Rotated refresh tokens must not extend lifetime. A rotated refresh token's lifetime MUST NOT exceed the initial refresh token's lifetime, so a stolen refresh token cannot be used indefinitely by rotating it. (\u00a79.3.2)",
+      "pattern": "Rotated refresh tokens must not extend lifetime. A rotated refresh token's lifetime MUST NOT exceed the initial refresh token's lifetime, so a stolen refresh token cannot be used indefinitely by rotating it. (draft-17 \u00a79.3.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
@@ -4939,229 +4939,229 @@
     {
       "id": "K-544",
       "category": "technique",
-      "pattern": "Token request drops `redirect_uri`; PKCE replaces it. In OAuth 2.1 the authorization-code token request contains no `redirect_uri`; code injection is prevented by code_challenge/code_verifier instead. A 2.1 client sending it, or an AS requiring it, is 2.0-compatibility behaviour \u2014 a version-detection signal. (\u00a710.2)",
+      "pattern": "Token request drops `redirect_uri`; PKCE replaces it. In OAuth 2.1 the authorization-code token request contains no `redirect_uri`; code injection is prevented by code_challenge/code_verifier instead. A 2.1 client sending it, or an AS requiring it, is 2.0-compatibility behaviour \u2014 a version-detection signal. (draft-17 \u00a710.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-545",
       "category": "technique",
-      "pattern": "Authorization code lifetime \u2264 10 minutes RECOMMENDED. A code living longer than 10 minutes is a measurable deviation; short lifetime is the leak-mitigation. (\u00a74.1.2)",
+      "pattern": "Authorization code lifetime \u2264 10 minutes RECOMMENDED. A code living longer than 10 minutes is a measurable deviation; short lifetime is the leak-mitigation. (draft-17 \u00a74.1.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-546",
       "category": "technique",
-      "pattern": "One client-authentication method per request. A client MUST NOT use more than one authentication method in a single request, to prevent conflict over which mechanism is authoritative. Multiple auth methods in one request is a spec violation and an ambiguity finding. (\u00a72.4)",
+      "pattern": "One client-authentication method per request. A client MUST NOT use more than one authentication method in a single request, to prevent conflict over which mechanism is authoritative. Multiple auth methods in one request is a spec violation and an ambiguity finding. (draft-17 \u00a72.4)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-547",
       "category": "technique",
-      "pattern": "`localhost` is NOT RECOMMENDED for loopback redirects; use the IP literal. `localhost` may resolve to non-loopback interfaces and is firewall/host-resolution dependent; 127.0.0.1/[::1] with an ephemeral port is the safe form, and the AS MUST accept any port. (\u00a78.4.2)",
+      "pattern": "`localhost` is NOT RECOMMENDED for loopback redirects; use the IP literal. `localhost` may resolve to non-loopback interfaces and is firewall/host-resolution dependent; 127.0.0.1/[::1] with an ephemeral port is the safe form, and the AS MUST accept any port. (draft-17 \u00a78.4.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-548",
       "category": "technique",
-      "pattern": "A statically included shared secret is identification, never identity. For native apps (\u00a78.1) and browser-based apps (\u00a79.3.1) alike: a secret baked into distributed code can be extracted by any user, so the AS MUST NOT require it and MUST treat the client as public. Requiring it adds no security beyond client_id. (\u00a78.1, \u00a79.3.1)",
+      "pattern": "A statically included shared secret is identification, never identity. For native apps (draft-17 \u00a78.1) and browser-based apps (draft-17 \u00a79.3.1) alike: a secret baked into distributed code can be extracted by any user, so the AS MUST NOT require it and MUST treat the client as public. Requiring it adds no security beyond client_id. (draft-17 \u00a7\u00a78.1, 9.3.1)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text; v17 quote-audit 2026-12-08: mid-sentence bare \u00a7 refs named draft-17 inline too",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-549",
       "category": "technique",
-      "pattern": "Sender-constrained tokens shift the storage problem; they do not stop new-flow token acquisition. DPoP/mTLS makes a stolen token unusable without the private key, but the attacker can still obtain a fresh token set by running a new flow, and the private key itself must now be stored securely. (\u00a79.5.1)",
+      "pattern": "Sender-constrained tokens shift the storage problem; they do not stop new-flow token acquisition. DPoP/mTLS makes a stolen token unusable without the private key, but the attacker can still obtain a fresh token set by running a new flow, and the private key itself must now be stored securely. (draft-17 \u00a79.5.1)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-550",
       "category": "technique",
-      "pattern": "No browser storage mechanism prevents new-token-set acquisition by in-origin code. Any code executing in the app's origin can obtain a new token set the same way the app does; storage choice (localStorage vs sessionStorage vs memory vs worker) only affects whether EXISTING tokens can be read from storage. (\u00a79.4)",
+      "pattern": "No browser storage mechanism prevents new-token-set acquisition by in-origin code. Any code executing in the app's origin can obtain a new token set the same way the app does; storage choice (localStorage vs sessionStorage vs memory vs worker) only affects whether EXISTING tokens can be read from storage. (draft-17 \u00a79.4)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-551",
       "category": "technique",
-      "pattern": "Asymmetric CORS posture: forbidden at the authorization endpoint, required at the token endpoint. The AS MUST NOT support CORS at the authorization endpoint (the client never calls it directly) but MUST support it at the token endpoint (and metadata/revocation/introspection/userinfo) for browser-based apps. CORS at the authorization endpoint is a spec violation and a signal. (\u00a73.1, \u00a73.2)",
+      "pattern": "Asymmetric CORS posture: forbidden at the authorization endpoint, required at the token endpoint. The AS MUST NOT support CORS at the authorization endpoint (the client never calls it directly) but MUST support it at the token endpoint (and metadata/revocation/introspection/userinfo) for browser-based apps. CORS at the authorization endpoint is a spec violation and a signal. (draft-17 \u00a7\u00a73.1, 3.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-552",
       "category": "technique",
-      "pattern": "Never redirect to an invalid redirect URI, even for errors. If the client_id or redirect_uri is missing, invalid or mismatching, the AS MUST NOT redirect the user agent to it and SHOULD inform the resource owner directly (e.g. a 400 page). The error path is not an open-redirector loophole. (\u00a74.1.2.1, \u00a72.3.5)",
+      "pattern": "Never redirect to an invalid redirect URI, even for errors. If the client_id or redirect_uri is missing, invalid or mismatching, the AS MUST NOT redirect the user agent to it and SHOULD inform the resource owner directly (e.g. a 400 page). The error path is not an open-redirector loophole. (draft-17 \u00a7\u00a74.1.2.1, 2.3.5)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-553",
       "category": "technique",
-      "pattern": "`state` carrying application state needs integrity protection. If the integrity of state's contents matters, the client MUST protect it against tampering and swapping \u2014 bind it to the browser session and/or use signed or encrypted state (JWT-encoded state). Unsigned state carrying app state is a finding. (\u00a77.10)",
+      "pattern": "`state` carrying application state needs integrity protection. If the integrity of state's contents matters, the client MUST protect it against tampering and swapping \u2014 bind it to the browser session and/or use signed or encrypted state (JWT-encoded state). Unsigned state carrying app state is a finding. (draft-17 \u00a77.10)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-554",
       "category": "technique",
-      "pattern": "Dynamic registration proves instance continuity, not identity. Authenticating a dynamically registered client only proves repeated requests came from the same client instance; it does not prove who operates it. Such clients may be scope- or lifetime-limited. (\u00a77.2)",
+      "pattern": "Dynamic registration proves instance continuity, not identity. Authenticating a dynamically registered client only proves repeated requests came from the same client instance; it does not prove who operates it. Such clients may be scope- or lifetime-limited. (draft-17 \u00a77.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a717: Hardt, Parecki (ed.) & Lodderstedt; v17 quote-audit 2026-12-08: bare \u00a7 ref named draft-17 inline, section verified against local draft-17 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-556",
       "category": "technique",
-      "pattern": "Single audience value rule for client assertions. RFC 7519 \u00a74.1.3 lets a receiver accept a JWT if it identifies with ANY value in an `aud` array, so multi-value audiences defeat audience-based countermeasures; client assertions MUST carry a single audience value. (\u00a72.1.2)",
+      "pattern": "Single audience value rule for client assertions. RFC 7519 \u00a74.1.3 lets a receiver accept a JWT if it identifies with ANY value in an `aud` array, so multi-value audiences defeat audience-based countermeasures; client assertions MUST carry a single audience value. (security-topics-update-03 \u00a72.1.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-557",
       "category": "technique",
-      "pattern": "The token endpoint URI does not uniquely identify an authorization server. From the client's point of view the token endpoint is a mostly opaque value; an attacker AS may claim any URI as its token endpoint, including the honest AS's issuer identifier. The audience must be the issuer identifier or the exact target endpoint URI, never a borrowed token endpoint. (\u00a72.1.2)",
+      "pattern": "The token endpoint URI does not uniquely identify an authorization server. From the client's point of view the token endpoint is a mostly opaque value; an attacker AS may claim any URI as its token endpoint, including the honest AS's issuer identifier. The audience must be the issuer identifier or the exact target endpoint URI, never a borrowed token endpoint. (security-topics-update-03 \u00a72.1.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-558",
       "category": "technique",
-      "pattern": "Non-token-endpoint authentication is the audience-injection precondition. The attack needs the client to authenticate at PAR, revocation, CIBA or device endpoints at the attacker AS; a client that only ever authenticates at token endpoints is safe, because the request goes to the honest AS and the attacker never sees the assertion. (\u00a72.1.1.3)",
+      "pattern": "Non-token-endpoint authentication is the audience-injection precondition. The attack needs the client to authenticate at PAR, revocation, CIBA or device endpoints at the attacker AS; a client that only ever authenticates at token endpoints is safe, because the request goes to the honest AS and the attacker never sees the assertion. (security-topics-update-03 \u00a72.1.1.3)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-559",
       "category": "technique",
-      "pattern": "DPoP does not stop audience injection. The attacker fully impersonates the client (same key, same client_id), so sender-constraining the token is irrelevant \u2014 the attacker IS the sender. (\u00a72.1.1.1)",
+      "pattern": "DPoP does not stop audience injection. The attacker fully impersonates the client (same key, same client_id), so sender-constraining the token is irrelevant \u2014 the attacker IS the sender. (security-topics-update-03 \u00a72.1.1.1)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-560",
       "category": "technique",
-      "pattern": "COAT: connection-context confusion in centralized OAuth clients. In agentic-AI / OAuth-as-a-Service designs, an attacker toolkit redirects the victim's browser to the honest AS; the client redeems the honest code at the attacker AS because it never checked the response's connection context against the session's. The result is account takeover of the victim's toolkit access, cross-tenant where a Token Vault is shared. (\u00a72.2)",
+      "pattern": "COAT: connection-context confusion in centralized OAuth clients. In agentic-AI / OAuth-as-a-Service designs, an attacker toolkit redirects the victim's browser to the honest AS; the client redeems the honest code at the attacker AS because it never checked the response's connection context against the session's. The result is account takeover of the victim's toolkit access, cross-tenant where a Token Vault is shared. (security-topics-update-03 \u00a72.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-561",
       "category": "technique",
-      "pattern": "Distinct redirect URIs alone do NOT prevent COAT. The -03 history note is explicit: issuing distinct redirect URIs per context is not the defence \u2014 checking that the context identifier in the redirect URI matches the one stored in the session is. A client with distinct URIs and no check is still vulnerable. (\u00a72.2.1)",
+      "pattern": "Distinct redirect URIs alone do NOT prevent COAT. The -03 history note is explicit: issuing distinct redirect URIs per context is not the defence \u2014 checking that the context identifier in the redirect URI matches the one stored in the session is. A client with distinct URIs and no check is still vulnerable. (security-topics-update-03 \u00a72.2.1)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-562",
       "category": "technique",
-      "pattern": "Connection context identifier (toolkit + provider + tenant). The client MUST build a context identifier from all context variables \u2014 always the unique toolkit identifier, plus the OAuth provider identifier when a toolkit can use multiple providers, plus the tenant identifier when the toolkit identifier is not globally unique \u2014 and bind it into a per-context redirect URI, the session, and the response check. (\u00a72.2.2)",
+      "pattern": "Connection context identifier (toolkit + provider + tenant). The client MUST build a context identifier from all context variables \u2014 always the unique toolkit identifier, plus the OAuth provider identifier when a toolkit can use multiple providers, plus the tenant identifier when the toolkit identifier is not globally unique \u2014 and bind it into a per-context redirect URI, the session, and the response check. (security-topics-update-03 \u00a72.2.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-563",
       "category": "technique",
-      "pattern": "Issuer resolution without coupling stays vulnerable. Resolving an issuer identifier to AS endpoints solely to pre-populate endpoint fields, without coupling the issuer identifier to the flow, does not stop COAT/mix-up; the issuer must be used in the redirect URI or returned via RFC 9207 with runtime resolution. (\u00a72.2.2)",
+      "pattern": "Issuer resolution without coupling stays vulnerable. Resolving an issuer identifier to AS endpoints solely to pre-populate endpoint fields, without coupling the issuer identifier to the flow, does not stop COAT/mix-up; the issuer must be used in the redirect URI or returned via RFC 9207 with runtime resolution. (security-topics-update-03 \u00a72.2.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
@@ -5179,73 +5179,1093 @@
     {
       "id": "K-565",
       "category": "technique",
-      "pattern": "Cross-user OAuth session fixation. A fixated authorization session (session id encoded in `state` or a pre-authorization URI/cookie) lets the attacker initiate a flow the victim completes; the victim's tokens are then associated with the attacker's identity at the client. The BFF/native-app-backend pattern is the usual source of the fixation. (\u00a72.3)",
+      "pattern": "Cross-user OAuth session fixation. A fixated authorization session (session id encoded in `state` or a pre-authorization URI/cookie) lets the attacker initiate a flow the victim completes; the victim's tokens are then associated with the attacker's identity at the client. The BFF/native-app-backend pattern is the usual source of the fixation. (security-topics-update-03 \u00a72.3)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-566",
       "category": "technique",
-      "pattern": "PKCE does not mitigate session fixation. The whole flow is completed by the victim, so the PKCE binding between authorization request and token request is preserved end to end; the attack is orthogonal to code injection. (\u00a72.3)",
+      "pattern": "PKCE does not mitigate session fixation. The whole flow is completed by the victim, so the PKCE binding between authorization request and token request is preserved end to end; the attack is orthogonal to code injection. (security-topics-update-03 \u00a72.3)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-567",
       "category": "technique",
-      "pattern": "Fixated-session binding must be validated before the token request. The client MUST validate the binding of a newly fixated authorization session to the existing user session that initiated the flow; where the user session is unreachable at the redirect endpoint, co-locate/re-authenticate or redirect back \u2014 and that further redirect's location MUST NOT be attacker-controllable, or the fix becomes open redirection. (\u00a72.3.2)",
+      "pattern": "Fixated-session binding must be validated before the token request. The client MUST validate the binding of a newly fixated authorization session to the existing user session that initiated the flow; where the user session is unreachable at the redirect endpoint, co-locate/re-authenticate or redirect back \u2014 and that further redirect's location MUST NOT be attacker-controllable, or the fix becomes open redirection. (security-topics-update-03 \u00a72.3.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-568",
       "category": "technique",
-      "pattern": "Shared consent in brokered OAuth. A broker reusing one AS registration for all downstream clients makes the AS unable to distinguish them; consent granted for an honest downstream client is silently reused for a malicious one, with no second consent prompt. (\u00a72.4)",
+      "pattern": "Shared consent in brokered OAuth. A broker reusing one AS registration for all downstream clients makes the AS unable to distinguish them; consent granted for an honest downstream client is silently reused for a malicious one, with no second consent prompt. (security-topics-update-03 \u00a72.4)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-569",
       "category": "technique",
-      "pattern": "Broker-side consent must be per-downstream-client and never carried across clients. The broker MUST show its own consent screen identifying the downstream client before initiating the upstream flow, MUST NOT skip it based on consent for a different downstream client, and MAY remember consent per downstream client only. (\u00a72.4.2.2)",
+      "pattern": "Broker-side consent must be per-downstream-client and never carried across clients. The broker MUST show its own consent screen identifying the downstream client before initiating the upstream flow, MUST NOT skip it based on consent for a different downstream client, and MAY remember consent per downstream client only. (security-topics-update-03 \u00a72.4.2.2)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
-      "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
       "createdAt": "2026-12-08"
     },
     {
       "id": "K-570",
       "category": "technique",
-      "pattern": "Broker invisibility hides the extra party. A broker that renders no consent screen or other UI of its own is invisible to the user, who cannot tell an additional entity mediates between the downstream client and the AS. Invisibility is itself part of the attack surface. (\u00a72.4.1)",
+      "pattern": "Broker invisibility hides the extra party. A broker that renders no consent screen or other UI of its own is invisible to the user, who cannot tell an additional entity mediates between the downstream client and the AS. Invisibility is itself part of the attack surface. (security-topics-update-03 \u00a72.4.1)",
       "evidenceIds": [
         "docs/research/round3-harvest.md"
       ],
       "status": "CONFIRMED",
+      "version": 2,
+      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung; v17 quote-audit 2026-12-08: bare \u00a7 ref named security-topics-update-03 inline, section verified against local draft-ietf-oauth-security-topics-update-03 text",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-600",
+      "category": "technique",
+      "pattern": "Light vs heavy threat model for postMessage: an origin check is insufficient when the attacker controls the embedding page; in the heavy model the attacker directly includes the third-party frame and a correct origin check cannot help \u2014 the defence then needs intra-origin isolation, which no browser mechanism supports. (Son & Shmatikov 2013)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
       "version": 1,
-      "reviewer": "round3-harvest \u00a718: W\u00fcrtele, Hosseyni, Luo & Fung",
+      "reviewer": "round4-harvest \u00a71: Son & Shmatikov 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-601",
+      "category": "technique",
+      "pattern": "Shared pseudo-random 64-bit token (holdtoken) authentication for third-party frames: the token is passed via the frame src and the receiver checks it; origin-independent, same code for any host. (Son & Shmatikov 2013)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a71: Son & Shmatikov 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-602",
+      "category": "technique",
+      "pattern": "Frame-based defence event.source === parent \u2192 return; using top renders it ineffectual. (Son & Shmatikov 2013)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a71: Son & Shmatikov 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-603",
+      "category": "technique",
+      "pattern": "Token-leak vectors for the shared-token defence: the descendant navigation policy and the Referer header; mitigations are noreferer, redirect to a token-free URL, or carrying the token in the fragment instead of src. (Son & Shmatikov 2013)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a71: Son & Shmatikov 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-604",
+      "category": "technique",
+      "pattern": "CSP msg-src: an origin allowlist for postMessage enforced in the browser's message dispatch (Firefox 12 prototype, PostMessageEvent::Run()). (Son & Shmatikov 2013)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a71: Son & Shmatikov 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-605",
+      "category": "technique",
+      "pattern": "RVSCOPE-style receiver collection: redefine addEventListener and harvest listener bodies at scale for offline analysis. (Son & Shmatikov 2013)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a71: Son & Shmatikov 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-606",
+      "category": "technique",
+      "pattern": "Dispatch-by-msg.type with a per-callback origin allowlist defaulting to null/allow-any (ieee.org dispatcher): the check exists per callback but the default is 'allow any'. (Son & Shmatikov 2013)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a71: Son & Shmatikov 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-607",
+      "category": "technique",
+      "pattern": "Local-storage command protocol as attack surface: a receiver exposing get_user / set_user2 style commands over localStorage lets any message sender read/write stored user data (tag.userreport.com). (Son & Shmatikov 2013)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a71: Son & Shmatikov 2013",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-608",
+      "category": "technique",
+      "pattern": "Selective forced execution + Proxy-object taint for handler analysis: flip branch outcomes, feed a Proxy as the event, record the operations performed per identifier (origin checks, type inference). (PMForce, Steffens & Stock 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-609",
+      "category": "technique",
+      "pattern": "Exploit Templates + Z3 constraint solving for payload generation (startsWith/endsWith constraints; XSS polyglots; state-manipulation needs full key+value control), with automatic validation against the uninstrumented handler \u2014 zero false positives by construction. (PMForce 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-610",
+      "category": "technique",
+      "pattern": "Origin-check correctness reversal 2013\u21922020: of 32 handlers exploitable once the origin check is bypassed, 24 had strict correct checks (19 fixed-origin compare, 5 subdomain eTLD+1) and only 8 incorrect (7 indexOf, 1 broken regex) \u2014 the vulnerability is sink reachability, not check shape. (PMForce 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-611",
+      "category": "technique",
+      "pattern": "postMessage relay / laundering taxonomy: 45 relay handlers, 16 abusable (6 relay to parent, 10 to another frame); event.source becomes null in Chrome after the sender frame is navigated (a race condition in Firefox/Safari). (PMForce 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-612",
+      "category": "technique",
+      "pattern": "Storage \u2192 postMessage privacy leaks: storage as the source, postMessage as the sink (7 real handlers). (PMForce 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-613",
+      "category": "technique",
+      "pattern": "Dispatcher structure-uniqueness vs hash-uniqueness: count handlers by lexical structure, not by registered handler \u2014 one dispatcher can invoke different functionality with and without origin checks per site. (PMForce 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-614",
+      "category": "technique",
+      "pattern": "Double Submit cookie manipulation via postMessage \u2192 CSRF / session fixation: a handler that sets arbitrary cookies from message data is a session-fixation primitive. (PMForce 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-615",
+      "category": "technique",
+      "pattern": "Unsatisfiable-constraint false-positive shape: eval(event.data) guarded by an object-type check is unsatisfiable for strings \u2014 forced-execution false positives cluster here. (PMForce 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-616",
+      "category": "technique",
+      "pattern": "Navigation lock + destructive-side-effect suppression during forced execution: abort navigations and stub destructive DOM removals to no-ops so analysis can continue. (PMForce 2020)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a72: PMForce 2020",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-617",
+      "category": "technique",
+      "pattern": "Joint taint flows (value taint + object/pointer taint): a joint flow for o[prop]=value requires o object-tainted AND prop + value value-tainted. (Kang, Li & Cao 2022, ProbeTheProto)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a73: Kang et al. 2022",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-618",
+      "category": "technique",
+      "pattern": "Object taint propagates only on identity (o1=o2), not on derivation (o1=o2+\"value\" does not propagate). (ProbeTheProto 2022)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a73: Kang et al. 2022",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-619",
+      "category": "technique",
+      "pattern": "Intermediate (lookup) vs final sinks: object lookups are intermediate sinks; eval / innerHTML / append / setAttribute / cookies / storage / src / href are final sinks. (ProbeTheProto 2022)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a73: Kang et al. 2022",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-620",
+      "category": "technique",
+      "pattern": "Missing-property-lookup input generation: generate exploit inputs from properties looked up but absent at runtime. (ProbeTheProto 2022)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a73: Kang et al. 2022",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-621",
+      "category": "technique",
+      "pattern": "Pollution of non-Object prototypes: postMessage-delivered payloads can pollute HTMLIFrameElement.prototype / HTMLDivElement.prototype, not just Object.prototype. (ProbeTheProto 2022, holocaust.cz/romea.cz)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a73: Kang et al. 2022",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-622",
+      "category": "technique",
+      "pattern": "Patch-audit lesson: a blocklist on \"__proto__\" is bypassed via constructor/prototype; a hasOwnProperty check placed in the wrong function leaves the flow to document.cookie open (247sports / utag_main). (ProbeTheProto 2022)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a73: Kang et al. 2022",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-623",
+      "category": "technique",
+      "pattern": "Prototype-pollution defence taxonomy: object sanitization (most common, often accidental from assigning {}), property whitelist/blacklist, property sanitization; sanitization bits tracked in taint values. (ProbeTheProto 2022)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a73: Kang et al. 2022",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-624",
+      "category": "technique",
+      "pattern": "Two-phase audience injection: Phase 1 harvest a signed client assertion (aud = honest AS token endpoint) via a malicious AS's falsified Discovery document; Phase 2 replay it at the honest AS (PAR + phishing re-authorization, client-credentials, CIBA, Device Grant). (Hosseyni, K\u00fcsters & W\u00fcrtele 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a74: Hosseyni et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-625",
+      "category": "technique",
+      "pattern": "Same-key reuse across ASs as the audience-injection precondition: clients reuse one key pair across authorization servers (some specs require it; some providers cap keys at low single digits). (Hosseyni et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a74: Hosseyni et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-626",
+      "category": "technique",
+      "pattern": "AS-local colliding client IDs: client IDs are AS-local and low-entropy, sometimes mandated identical across ASs, so the same (client_id, key) pair authenticates at multiple ASs. (Hosseyni et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a74: Hosseyni et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-627",
+      "category": "technique",
+      "pattern": "Assertion harvesters beyond PAR: Token Revocation, Token Introspection, CIBA and Device Authorization Grant endpoints also accept client assertions; merely supporting a vulnerable flow suffices. (Hosseyni et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a74: Hosseyni et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-628",
+      "category": "technique",
+      "pattern": "STS audience-disagreement variant: JWT/SAML authorization grants via a Security Token Service carry the same audience confusion. (Hosseyni et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a74: Hosseyni et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-629",
+      "category": "technique",
+      "pattern": "Sender-constraining defences fail against audience injection: PKCE, DPoP and mTLS do not stop it because the attacker is the sender of both requests, fully impersonating the client with its own key and client_id. (Hosseyni et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a74: Hosseyni et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-630",
+      "category": "technique",
+      "pattern": "OAuth role reversal in integration platforms: the untrusted third-party apps are the authorization servers and the platform is the OAuth client. (Luo et al. 2025, Universal Cross-app Attacks)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a75: Luo et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-631",
+      "category": "technique",
+      "pattern": "COATU vs COATD: the universal-redirect_uri variant vs the distinct-redirect_uri variant of Cross-app OAuth Account Takeover. (Luo et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a75: Luo et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-632",
+      "category": "technique",
+      "pattern": "Single-click enablers R1/R2/R3/R*: cross-site GET starting OAuth with no CSRF protection (works under SameSite=Lax); inadequate dev/prod access control; auto-triggered authorization request; silent authorizations + prompt=none tampering (also bypasses forced re-auth / account selection). (Luo et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a75: Luo et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-633",
+      "category": "technique",
+      "pattern": "App-specific binding defence: the app ID in state matched against the app ID embedded in the redirect_uri path/subdomain at the redirection endpoint; globally unique UUID-based app ID at registration. (Luo et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a75: Luo et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-634",
+      "category": "technique",
+      "pattern": "PKCE chosen-challenge attack: the attacker forces the victim to use the attacker's code challenge, so PKCE does not stop COAT/CORF. (Luo et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a75: Luo et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-635",
+      "category": "technique",
+      "pattern": "COVScan D1/D2/D3 decision-tree black-box detection: replace a distinctive element of redirect_uri in the request to the redirection endpoint, then the auth code; run D2/D3 in separate flows because state is one-time-use; infer success/failure from keywords in the next requests. (Luo et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a75: Luo et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-636",
+      "category": "technique",
+      "pattern": "State opacity to ASes: state is opaque to authorization servers, so an AS cannot track how a flow ends; redirect_uri has weak integrity and is tamperable by an AS. (Luo et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a75: Luo et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-637",
+      "category": "technique",
+      "pattern": "Borrow defined values from other executions to guide undefined-property injection: the same script on another site (different execution/call stack) or the same site, different call stack ('self-serving' values) supply the concrete values a gadget needs. (Kang et al. 2025, GALA)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a76: Kang et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-638",
+      "category": "technique",
+      "pattern": "Direct vs chained gadgets: a gadget chain runs from an undefined property to a sink, or to another undefined property that starts the next gadget. (GALA 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a76: Kang et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-639",
+      "category": "technique",
+      "pattern": "Instrumented V8 property-lookup hooks for undefined locating: ReadAbsentProperty, GetProperty, GetDataProperty, GetPropertyWithAccessor, GetPropertyWithInterceptorInternal, GetObjectProperty, KeyedGetObjectProperty. (GALA 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a76: Kang et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-640",
+      "category": "technique",
+      "pattern": "Per-byte taint with sanitization markers: first 3 bits are sanitization markers, last bit is the taint value; type conversion counts as sanitization; hasOwnProperty is sanitization marker 001. (GALA 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a76: Kang et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-641",
+      "category": "technique",
+      "pattern": "Source vs sink patching (double patching): source patching (hasOwnProperty) protects other sinks but not other sources; sink patching protects other sources but not other sinks \u2014 do both. (GALA 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a76: Kang et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-642",
+      "category": "technique",
+      "pattern": "Ablation lesson: with no defined-value assignment \u2192 0 gadgets; with no context-aware exploit generator \u2192 77/133. Value assignment is the load-bearing phase. (GALA 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a76: Kang et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-643",
+      "category": "technique",
+      "pattern": "Brokered SSO topology: SP \u2192 broker \u2192 IdP \u2192 broker \u2192 SP; the broker is a new single point of failure combining two SSO flows; 25% of SSO websites use brokered SSO. (Innocenti et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a77: Innocenti et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-644",
+      "category": "technique",
+      "pattern": "Double vs out-of-order vs open-end redirection chains: out-of-order (IdP returns directly to the SP, state mismatch unvalidatable by design \u2192 CSRF) and open-end (broker returns to a different site than the initiator, session cookie unreadable there \u2192 CSRF). (Innocenti et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a77: Innocenti et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-645",
+      "category": "technique",
+      "pattern": "Broker open-redirect / token-leak via unvalidated redirect_uri: 49 brokers (20%) validate nothing; token leaks on 36, 34 redeemable \u2192 ATO on 1,950 SPs; custom params callback/returnTo/backURL; javascript: pseudo-protocol XSS on client-side redirects. (Innocenti et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a77: Innocenti et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-646",
+      "category": "technique",
+      "pattern": "Federated vs unauthorized consent: one client ID shared across unrelated SPs at a broker; unscoped tokens (aud anyone) on 6 brokers \u2192 ATO on 799 SPs. (Innocenti et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a77: Innocenti et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-647",
+      "category": "technique",
+      "pattern": "Broker SBCP downgrades: brokers actively strip PKCE (2,954 flows), state and nonce, and tolerate missing/invalid PKCE/state/nonce; only 16 flows use PKCE end-to-end; the SP\u2194broker leg is weaker than the broker\u2194IdP leg. (Innocenti et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a77: Innocenti et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-648",
+      "category": "technique",
+      "pattern": "IDB-DETECTOR backtracking + clustering for broker discovery: backtrack from the IdP's redirect_uri upward (third-party+compliant); cluster by domain/path/params with differ-by-one grouping, \u22652 SPs (first-party+custom). (Innocenti et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a77: Innocenti et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-649",
+      "category": "technique",
+      "pattern": "CNAME cloaking evading site isolation: a first-party broker shares first-party cookies with third parties via CNAME, so eTLD+1 relatedness misclassifies it. (Innocenti et al. 2025)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a77: Innocenti et al. 2025",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-650",
+      "category": "technique",
+      "pattern": "CDCP vs CDSP: Cross-Device Consent Phishing (attacker re-contextualizes a QR/user code; user authorizes; attacker gets tokens, works even with MFA) vs Cross-Device Session Phishing (user tricked into sending a session-transfer code to the attacker). (RFC 10027)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a78: RFC 10027",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-651",
+      "category": "technique",
+      "pattern": "Three cross-device patterns + session transfer: user-transferred session data, backchannel-transferred session, user-transferred authorization data, cross-device session transfer. (RFC 10027)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a78: RFC 10027",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-652",
+      "category": "technique",
+      "pattern": "Unauthenticated inter-device channel: the user is the only authenticator of the channel between the two devices; the only mitigation is the user's judgment. (RFC 10027)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a78: RFC 10027",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-653",
+      "category": "technique",
+      "pattern": "Consent-request overload / MFA fatigue: a flood of backchannel authorization requests hoping for inadvertent approval (bulk requests, fake help desk, overnight admin overload). (RFC 10027)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a78: RFC 10027",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-654",
+      "category": "technique",
+      "pattern": "Just-in-time phishing defeats short-lived codes: the attacker requests the code only after the victim clicks, so a short lifetime does not help. (RFC 10027)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a78: RFC 10027",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-655",
+      "category": "technique",
+      "pattern": "Sender-constrained tokens stop resale, not use: DPoP/mTLS stop token resale but not token use on the compromised device; software keys are exfiltratable. (RFC 10027)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a78: RFC 10027",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-656",
+      "category": "technique",
+      "pattern": "Protocol selection hierarchy: FIDO2/WebAuthn CDA (CTAP 2.2 hybrid, BLE proximity) best; CIBA second; Device Authorization Grant last resort, never for sensitive/high-value/business-critical resources, never same-device. (RFC 10027)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a78: RFC 10027",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-657",
+      "category": "technique",
+      "pattern": "Cross-device mitigation bundle: proximity (strongest), authenticate-then-initiate, request-initiation verification (OTP/PIN out-of-context), request binding with out-of-band data (serial/OTP/location in the QR) \u2014 each with a stated limitation (e.g. the attacker can phish the out-of-band data first). (RFC 10027)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a78: RFC 10027",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-658",
+      "category": "technique",
+      "pattern": "FKS formal authorization + authentication properties and Theorem 1: fixed OAuth is secure w.r.t. both properties (attacker cannot derive an honest RP's protected resource or service token for user u unless the IdP, the browser, or a trusted RP of u is corrupt); the properties do NOT cover forced login under the attacker's account. (Fett, K\u00fcsters & Schmitz 2016)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a79: Fett et al. 2016",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-659",
+      "category": "technique",
+      "pattern": "Explicit vs na\u00efve user intention tracking: a na\u00efve RP encoding the chosen IdP in the redirect_uri path/param lets an attacker IdP redirect the victim to the RP with honest-IdP identity + valid state \u2192 the victim is logged in under the attacker's account. Fix: store the chosen IdP in the server-side session. (Fett, K\u00fcsters & Schmitz 2017)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a710: Fett et al. 2017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-660",
+      "category": "technique",
+      "pattern": "State reuse across malicious\u2192honest IdP flows breaks session integrity: state must be a fresh per-login nonce bound to the session. (Fett et al. 2017)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a710: Fett et al. 2017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-661",
+      "category": "technique",
+      "pattern": "Referer leakage of code/state + single-use fix, and cut-and-paste attacks: stolen codes/tokens from logs/histories are replayable unless codes and state are single-use. (Fett et al. 2017)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a710: Fett et al. 2017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-662",
+      "category": "technique",
+      "pattern": "Parameter pollution: duplicate redirect_uri params \u2014 the IdP checks the first and redirects to the second. (Fett et al. 2017)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a710: Fett et al. 2017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-663",
+      "category": "technique",
+      "pattern": "Login initiation endpoint as an intentional CSRF bypass: do not implement one, or require explicit user confirmation. (Fett et al. 2017)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a710: Fett et al. 2017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-664",
+      "category": "technique",
+      "pattern": "SSRF via request_uri (IdP-side): the attacker puts an arbitrary URI in the authorization request and the IdP fetches it. (Fett et al. 2017)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a710: Fett et al. 2017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-665",
+      "category": "technique",
+      "pattern": "Third-party resources on OIDC endpoint origins enable token theft: use subresource integrity on any third-party resource loaded from an endpoint origin. (Fett et al. 2017)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a710: Fett et al. 2017",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-666",
+      "category": "technique",
+      "pattern": "Second-order vulnerabilities in SSO: a Phase-1 stored payload (Discovery / Dynamic Registration, server-to-server, invisible to the user) executed later in Phase 2/3; first-order tools that check single request/response pairs cannot see it. (Mladenov, Mainka & Schwenk 2015)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a711: Mladenov et al. 2015",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-667",
+      "category": "technique",
+      "pattern": "Malicious Endpoints: a Discovery document returning attacker-chosen token/userInfo endpoints steals the authorization code + client credentials (or the access token in the implicit variant) while the user authenticates normally at the honest OP. (Mladenov et al. 2015)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a711: Mladenov et al. 2015",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-668",
+      "category": "technique",
+      "pattern": "SSRF via endpoint URLs: Discovery endpoints may be http/ftp/smb, any port/path \u2014 the client is forced to GET internal services (Memcached command execution, port scanning, data retrieval). (Mladenov et al. 2015)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a711: Mladenov et al. 2015",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-669",
+      "category": "technique",
+      "pattern": "Stored XSS / SQLi via id_token claims: attacker-controlled sub / name / preferred_username values are stored and rendered by the client. (Mladenov et al. 2015)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a711: Mladenov et al. 2015",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-670",
+      "category": "technique",
+      "pattern": "DoS via a huge file at a malicious endpoint: a 3.7 GB file, 5 parallel flows, Tomcat memory ~3x in seconds, client inaccessible after 60 s. (Mladenov et al. 2015)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a711: Mladenov et al. 2015",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-671",
+      "category": "technique",
+      "pattern": "Malicious-Endpoint countermeasure set: OP whitelisting, endpoint same-domain restriction, HEAD + ~5 MB size cap, client_secret_jwt / private_key_jwt with aud = token endpoint URL, and Discovery\u2194auth-response binding via iss (preferred; became RFC 9207). (Mladenov et al. 2015)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a711: Mladenov et al. 2015",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-672",
+      "category": "technique",
+      "pattern": "OAuth connection authorization context <user, tenant, connector>: the token plus its context tuple; a session gap exists between the Token Vault and the agent, and between the agent backend and its channel (e.g. an IM bot). (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-673",
+      "category": "technique",
+      "pattern": "Guessable OAuth session ID \u2192 0-click forced linking: an 8-digit user ID, or such an ID inside a non-signed JSON, lets the attacker forge a session ID and submit their own auth code at the callback \u2014 no victim interaction. (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-674",
+      "category": "technique",
+      "pattern": "Login CSRF of the app account via the OAuth session cookie: when the session cookie tracks the full user session of the linking initiator, sharing the pre-authorization URL fixates the app session too \u2014 connector takeover plus login CSRF ('killing two birds with one stone'). (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-675",
+      "category": "technique",
+      "pattern": "Cross-tenant Client ID Confusion: a shared client_id across tenants inherits prior consent; access is silently granted to a malicious tenant; fix = per-tenant client registration ('Bring Your Own client_id'). (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-676",
+      "category": "technique",
+      "pattern": "Cross-tenant COAT mechanism + fix: a malicious tenant's custom connector redirects to the benign connector; the Token Vault tracks the malicious connector via the OAuth session; fix = a globally-unique redirect_uri per connector (UUID suffix or tenant-scoped). (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-677",
+      "category": "technique",
+      "pattern": "COSF defences D1\u2013D3 (return to the authenticated space): same-origin callback + verify OAuth session vs user session (D1); native deep-link return to the backend confidential client (D2); post-redirect pattern forwarding code + state to the original origin/UA (D3). (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-678",
+      "category": "technique",
+      "pattern": "Post-redirect open-redirect pitfall: an unvalidated post-redirect URL leaks authorization codes (Microsoft Token Vault: no validation, or root-domain-only validation leaving subdomains/paths as wildcards \u2192 exfiltration to XSS/postMessage pages on Microsoft domains); fix = preconfigured exact-match, no frontend-supplied values. (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-679",
+      "category": "technique",
+      "pattern": "OASIS exclusion-based static detection: the absence of local callback-handling patterns (parses code + state, no id_token) in an Android app signals cloud-side COSF; Jadx + Hermes decompilation; 20 TP / 4 TN / 3 FN / 0 FP. (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-680",
+      "category": "technique",
+      "pattern": "MCP as second-order OAuth: MCP clients of remote hosts are OAuth confidential clients whose tokens are linked to the host's user identity, so COSF manifests in MCP (Manus, Le Chat); an MCP server fetching downstream API credentials via OAuth is account linking. (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-681",
+      "category": "technique",
+      "pattern": "Ineffective COSF defences: PKCE (binds authorization request to token request, not initiation to authorization); short-lived (pre-)auth URLs (replayable by re-initiating after the victim visits); post-callback completion steps relying on attacker-known data (success=true, reusing the session ID). (Luo et al. 2026)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a712: Luo et al. 2026",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-682",
+      "category": "technique",
+      "pattern": "String.search implicit regex coercion: passing an origin string to String.search() coerces it to a RegExp where '.' is a wildcard, so www.d.gits.co passes a check against www.digits.com. Any API that coerces a string to a RegExp is an origin-check bypass vector. (HackerOne #129873, Digits)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a715a: HackerOne #129873",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-683",
+      "category": "technique",
+      "pattern": "postMessage response race: a listener that accepts the first message claiming to be the legitimate async response lets an attacker win the race by flooding messages before the real responder replies; combined with an unvalidated followUpUrl \u2192 location.href and a browser that permits data: top-navigation (Safari), this is credential phishing / XSS. Mitigation: an onSuccess handler that always returns false so the redirect URL is never used. (HackerOne #381356, Marketo / Frans Ros\u00e9n)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a715b: HackerOne #381356",
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "K-684",
+      "category": "technique",
+      "pattern": "Structured-clone escape bypass: an escaping loop that iterates own enumerable properties and rewrites them cannot sanitize a structured-clone object whose properties are read-only (e.g. a File object's name); the clone smuggles unescaped content past the escaper into the template. (HackerOne #231053, Shopify)",
+      "evidenceIds": [
+        "docs/research/round4-harvest.md"
+      ],
+      "status": "CONFIRMED",
+      "version": 1,
+      "reviewer": "round4-harvest \u00a715d: HackerOne #231053",
       "createdAt": "2026-12-08"
     }
   ]

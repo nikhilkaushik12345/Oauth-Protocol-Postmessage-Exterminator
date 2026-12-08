@@ -1,18 +1,21 @@
 'use strict';
-// v12 — opt-in embedding ranker (Xenova/all-MiniLM-L6-v2, cosine 3-NN).
+// v12 — embedding ranker (Xenova/all-MiniLM-L6-v2, cosine 3-NN).
+// v17 — adopted as the DEFAULT ranker (user-approved 2026-12-08).
+// The old deterministic-feature ranker stays available as an opt-out:
+// OAUTH_RANKER=deterministic (see src/rank/default-ranker.js).
 //
-// NOT shipped by default: the weights are 23 MB, the runtime is
-// ~255 MB, and @xenova/transformers is not a repo dependency.
-// Provision once with `bash scripts/provision-embedding.sh` (public
-// weights, free, fetched once and cached locally in local-model/ +
-// embedding-runtime/, both gitignored), then enable with:
-//   OAUTH_EMBEDDING_MODEL_DIR=<weights-dir>
-//   OAUTH_EMBEDDING_RUNTIME_DIR=<runtime-dir>
-// Without weights, loadExtractor() returns { available: false } and
-// the caller keeps the raw lexical NB — the default path is
-// unchanged. The embedding signal is raw source text only (never a
-// deterministic verdict), so its fair comparison is the raw NB —
-// the ranker is HYPOTHESIS_ONLY, like every other ranker here.
+// The weights are 23 MB, the runtime is ~255 MB, and
+// @xenova/transformers is not a repo dependency. Provision once with
+// `bash scripts/provision-embedding.sh` (public weights, free,
+// fetched once and cached locally in local-model/ +
+// embedding-runtime/, both gitignored), then the ranker is the
+// default with no further step. Without weights, loadExtractor()
+// returns { available: false } and the default ranker falls back to
+// the deterministic-feature ranker — the platform still works, it
+// just ranks with the old signal. The embedding signal is raw source
+// text only (never a deterministic verdict), so its fair comparison
+// is the raw NB — the ranker is HYPOTHESIS_ONLY, like every other
+// ranker here.
 //
 // Protocol (identical to the v11 trial, src/rank/embedding-trial.json):
 // mean-pooled, L2-normalised embeddings of the first 4000 chars of
@@ -20,6 +23,7 @@
 // state. Reports leave-one-out 3-NN, the legacy index%5==0 held-out
 // 3-NN, and 5-fold CV. v11 measured on the 232 hand-written entries:
 // LOO 0.858 (199/232), held-out 0.894 (42/47), CV 0.867.
+// v17 re-measured on the current corpus (see src/rank/embedding-v12.json).
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -148,8 +152,25 @@ async function evaluateEmbeddingRanker({ modelDir, runtimeDir, generated = false
   };
 }
 
+// v17 — similarity retrieval through the default (embedding) ranker:
+// embed the query text once, embed each entry's content (or reuse a
+// precomputed `vec` on the entry), return the top-k entries by cosine
+// similarity. Same signal as the 3-NN evaluation above; the ranking
+// use, not the evaluation use. HYPOTHESIS_ONLY — suggestions only,
+// never a label.
+async function rankSimilarEmbedding({ extractor, entries, queryText, k = 5 } = {}) {
+  const queryVec = (await embedAll(extractor, [queryText]))[0];
+  const scored = [];
+  for (const e of entries) {
+    const vec = e.vec || (await embedAll(extractor, [e.content]))[0];
+    scored.push({ fixture: e.fixture, state: e.state, similarity: cosine(queryVec, vec) });
+  }
+  return scored.sort((a, b) => b.similarity - a.similarity).slice(0, k);
+}
+
 module.exports = {
   MODEL, MODEL_DIR_ENV, RUNTIME_DIR_ENV,
   defaultModelDir, defaultRuntimeDir, weightsPresent, runtimeEntry, status,
   loadExtractor, embedAll, evaluateKnn, buildEmbeddingEntries, evaluateEmbeddingRanker,
+  rankSimilarEmbedding,
 };

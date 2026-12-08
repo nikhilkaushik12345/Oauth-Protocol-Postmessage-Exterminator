@@ -265,16 +265,18 @@ async function main() {
     return;
   }
   if (cmd === 'rank:embedding') {
-    // v12 — opt-in embedding ranker evaluation. Enabled ONLY when
-    // provisioned (bash scripts/provision-embedding.sh) + the env
-    // vars point at the weights/runtime; otherwise it reports
-    // available:false and the default ranker is untouched.
+    // v17 — the embedding ranker is the DEFAULT ranker (user-approved
+    // 2026-12-08). Enabled when provisioned (bash
+    // scripts/provision-embedding.sh) + the env vars point at the
+    // weights/runtime; otherwise it reports available:false and the
+    // default ranker falls back to the deterministic-feature ranker
+    // (OAUTH_RANKER=deterministic forces that fallback explicitly).
     const { evaluateEmbeddingRanker } = require('./rank/embedding-rank');
     const generated = rest.includes('--generated') || (arg && arg === '--generated');
     const r = await evaluateEmbeddingRanker({ generated });
     if (!r.available) {
       console.log(`Embedding ranker: NOT AVAILABLE — ${r.reason}`);
-      console.log('Default ranker unchanged (raw lexical NB). Provision with: bash scripts/provision-embedding.sh');
+      console.log('Default ranker falls back to the deterministic-feature ranker. Provision with: bash scripts/provision-embedding.sh');
       return;
     }
     console.log(`Embedding ranker (${r.model}) — ${generated ? 'full corpus (incl. generated)' : 'hand-written fixtures only'} — HYPOTHESIS_ONLY`);

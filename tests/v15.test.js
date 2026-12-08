@@ -241,7 +241,12 @@ function binaryAvailable(bin, args) {
   } catch { return false; }
 }
 const ASTGREP_OK = () => binaryAvailable(process.env.ASTGREP_BIN || 'ast-grep', ['--version']);
-const BEARER_OK = () => binaryAvailable(process.env.BEARER_BIN || 'bearer', ['version', '--disable-version-check']);
+// v17: resolve via the script's resolveBinary(), which falls back to
+// the known install locations when `bearer` is not on PATH (bare exec
+// shells here lack ~/.local/bin) — the old `|| 'bearer'` made the live
+// tests skip as "not installed" on a machine where Bearer was present.
+const { resolveBinary: resolveBearerBin } = require('../scripts/cross-check-bearer');
+const BEARER_OK = () => binaryAvailable(resolveBearerBin(), ['version', '--disable-version-check']);
 
 test('v15 cross-check: ast-grep rules run and behave as locators, incl. the double-quote fix', (t) => {
   const { runAstGrep } = require('../scripts/cross-check-astgrep');
@@ -269,7 +274,7 @@ test('v15 cross-check: ast-grep rules run and behave as locators, incl. the doub
 
 test('v15 cross-check: Bearer rules run and behave as locators/inventory, not verdicts', (t) => {
   const { runBearer } = require('../scripts/cross-check-bearer');
-  const bin = process.env.BEARER_BIN || 'bearer';
+  const bin = resolveBearerBin();
   if (!BEARER_OK()) { t.skip('Bearer not installed (optional cross-check leg)'); return; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'v15-bearer-'));
   try {

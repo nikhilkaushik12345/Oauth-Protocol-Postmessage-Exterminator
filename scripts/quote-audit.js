@@ -1,22 +1,48 @@
 'use strict';
-// v16 — quote-discipline audit.
+// v17 — quote-discipline audit.
 //
 // Every quote in the knowledge store (and in the top-level docs) that
 // cites one of the locally-held source texts must be verbatim, with a
 // section number that exists in that text. Source texts live in
-// knowledge/sources/ (fetched from rfc-editor.org / ietf.org, 2026-12-08):
-//   rfc10017.txt, rfc9700.txt, rfc9449.txt, rfc9901.txt,
-//   draft-ietf-oauth-v2-1-17.txt
+// knowledge/sources/:
+//   RFCs / drafts (fetched from rfc-editor.org / ietf.org):
+//     rfc10017.txt, rfc9700.txt, rfc9449.txt, rfc9901.txt,
+//     rfc8725.txt, rfc7519.txt,
+//     draft-ietf-oauth-v2-1-17.txt,
+//     draft-ietf-oauth-security-topics-update-03.txt
+//   W3C editor's drafts (fetched 2026-12-08, HTML stripped to text):
+//     fedcm-ed.txt (https://w3c-fedid.github.io/FedCM/),
+//     webauthn-3.txt (https://www.w3.org/TR/webauthn-3/)
+//   Papers (PDFs fetched 2026-12-08, plain pdftotext — NOT -layout:
+//     -layout interleaves two-column text line by line and shreds
+//     sentences, so verbatim quotes stop matching; default pdftotext
+//     keeps reading order):
+//     dexterjs.txt — DEXTERJS companion, "Auto-Patching DOM-based XSS
+//       At Scale" (FSE 2015, NUS fse15-main.pdf). NOTE the host
+//       filename is misleading: fse15-main.pdf is the companion paper,
+//       not the tool paper; it holds every DEXTERJS section the store
+//       cites (§3.1.1–§6.4). The 4-page tool paper (fse15-tool.pdf,
+//       "DEXTERJS: Robust Testing Platform…") is not held — no item
+//       cites a section unique to it.
+//     ichnaea.txt (franktip.org/tse2020.pdf),
+//     domsday.txt (plus-tau.github.io ndss18-dom-xss.pdf),
+//     melicher2021.txt (CMU www2021-dom-xss-dnn.pdf),
+//     silentspring.txt (arxiv.org 2207.11171),
+//     taser.txt (software-lab.org icse2020_Taser.pdf)
 //
 // What it checks, per quoted prose span (>= 12 chars, in '...' or
 // "...") in knowledge/knowledge.json and in PHASE_REPORT.md /
 // README.md / docs/*.md (non-research top-level docs):
-//   1. Verbatim: the span (whitespace-normalised; en/em dashes
-//      normalised to the ASCII hyphen RFC plaintext uses, and an
-//      ellipsis '…' or '[...]' splits an abridged quote into parts,
-//      each checked in order) occurs in the cited source text.
-//   2. Section existence: every "RFC NNNN §X" / "draft-17 §X" reference
-//      in the same item names a section heading present in that text.
+//   1. Verbatim: the span (whitespace-normalised; en/em dashes and
+//      RFC "--" normalised to the ASCII hyphen, curly quotes to
+//      straight, line-wrap hyphenation joined, and an ellipsis '…'
+//      or '[...]' splits an abridged quote into parts, each checked
+//      in order, with a hyphen-joined fallback for two-column PDF
+//      layout) occurs in the cited source text.
+//   2. Section existence: every "<source> §X" reference in the same
+//      item names a section present in that source's text (any
+//      locally-held source: RFC, draft, FedCM, WebAuthn, paper;
+//      ranges like "§§4.2–4.3" expand to their endpoints).
 //   3. Pinned facts: K-123's draft-17 date (31 Oct 2026) and expiry
 //      (4 May 2027) against the draft header.
 // Spans citing a source with no local text are UNVERIFIED (listed, never
@@ -28,7 +54,9 @@
 // and the K-324 mislabel there are fixed with v16 markers).
 //
 // Usage: node scripts/quote-audit.js [--out <file>] [--json]
-//   Default out: docs/quote-audit-v16.json. Exit 0 when no VERIFIED
+//   Default out: docs/quote-audit-v16.json (filename kept so the v16
+//   test, which reads that path, still finds the committed record;
+//   the record's own version field is 17). Exit 0 when no VERIFIED
 //   check fails; exit 1 when a verbatim or section check fails.
 //   UNVERIFIED never changes the exit code.
 const fs = require('fs');
@@ -44,14 +72,40 @@ const SOURCES = {
   'RFC 9700': { file: 'rfc9700.txt' },
   'RFC 9449': { file: 'rfc9449.txt' },
   'RFC 9901': { file: 'rfc9901.txt' },
+  'RFC 8725': { file: 'rfc8725.txt' },
+  'RFC 7519': { file: 'rfc7519.txt' },
   'draft-ietf-oauth-v2-1-17': { file: 'draft-ietf-oauth-v2-1-17.txt', aliases: ['OAuth 2.1 draft-17', 'draft-17'] },
+  'draft-ietf-oauth-security-topics-update-03': { file: 'draft-ietf-oauth-security-topics-update-03.txt', aliases: ['security-topics-update-03'] },
+  FedCM: { file: 'fedcm-ed.txt', aliases: ['W3C FedCM'] },
+  'WebAuthn L3': { file: 'webauthn-3.txt', aliases: ['WebAuthn'] },
+  DEXTERJS: { file: 'dexterjs.txt' },
+  Ichnaea: { file: 'ichnaea.txt' },
+  DOMsday: { file: 'domsday.txt' },
+  'Melicher 2021': { file: 'melicher2021.txt', aliases: ['Melicher et al. 2021'] },
+  'Silent Spring': { file: 'silentspring.txt' },
+  Taser: { file: 'taser.txt' },
 };
 
 function norm(s) {
   // Whitespace collapsed; RFC plaintext uses ASCII hyphens where a
   // harvester may have typed an en/em dash — normalise dashes so a
   // word-identical quote is not failed on a glyph (noted in the record).
-  return s.replace(/\u00a0/g, ' ').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim();
+  // RFC plaintext also spells the em dash as "--" (K-504: the RFC 9449
+  // sentence uses "--", the harvester typed "—"); PDF text uses curly
+  // quotes where the store uses straight ones (K-439: Melicher's
+  // “write”); and PDF/RFC line-wrap hyphenation splits words across
+  // lines ("vulnera-\nbilities") — join a hyphen at a line break so
+  // the whole word matches. The join is line-break-only: a mid-line
+  // hyphen ("well-known") is untouched.
+  return s
+    .replace(/\u00a0/g, ' ')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/--/g, '-')
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/(\w)-\n(\w)/g, '$1$2')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function loadSources() {
@@ -76,13 +130,25 @@ function citedSource(text, sources) {
 }
 
 // Per-span source: the citation NEAREST the span (the last citation
-// in the 500 chars before it, else the first in the 200 chars after
-// it). A whole-document "first citation wins" would check every quote
-// against the wrong RFC — K-121 alone cites two RFCs in one pattern,
-// and PHASE_REPORT.md cites several across 1,300 lines.
+// in the 500 chars before it, else the first in the 400 chars after
+// it — v17: widened from 200, because knowledge patterns put their
+// citation at the end of a long pattern, ~250–350 chars after the
+// quote: K-437/K-490/K-499/K-504 all missed at 200). A whole-document
+// "first citation wins" would check every quote against the wrong
+// RFC — K-121 alone cites two RFCs in one pattern, and
+// PHASE_REPORT.md cites several across 1,300 lines.
+// A citation is a source name followed by a section sign ("FedCM
+// §6.4", "RFC 9449 §§8, 11.2"); a bare topic mention of a source
+// name ("WebAuthn origin-bound mechanisms") is NOT a citation.
+// §-form citations are preferred in both windows; only if neither
+// window has one does the search fall back to bare-name matches
+// (needed for K-361, whose citation is "(WebAuthn L3)" with no §).
+// Without the preference, K-540's quote misattributes to WebAuthn:
+// the bare word sits ~150 chars after the quote, its real citation
+// "(draft-17 §8.5.1)" ~500 chars after.
 function sourceNear(text, spanStart, sources) {
   const before = text.slice(Math.max(0, spanStart - 500), spanStart);
-  const after = text.slice(spanStart, spanStart + 200);
+  const after = text.slice(spanStart, spanStart + 400);
   const names = [];
   for (const name of Object.keys(sources)) names.push(name);
   for (const [name, spec] of Object.entries(sources)) {
@@ -95,6 +161,26 @@ function sourceNear(text, spanStart, sources) {
     }
     return null;
   };
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // §-form citations first: last in `before`, else first in `after`.
+  const sectioned = (windowText, wantLast) => {
+    let found = null;
+    let foundIdx = wantLast ? -1 : Infinity;
+    for (const hit of names) {
+      const re = new RegExp(`${esc(hit)}\\s+\u00a7`, 'g');
+      for (const m of windowText.matchAll(re)) {
+        if ((wantLast && m.index > foundIdx) || (!wantLast && m.index < foundIdx)) {
+          foundIdx = m.index;
+          found = keyFor(hit);
+        }
+      }
+    }
+    return found;
+  };
+  const beforeSectioned = sectioned(before, true);
+  if (beforeSectioned) return beforeSectioned;
+  const afterSectioned = sectioned(after, false);
+  if (afterSectioned) return afterSectioned;
   let best = null;
   let bestIdx = -1;
   for (const hit of names) {
@@ -120,39 +206,81 @@ function isCorrectionRecord(context) {
 }
 
 // Ellipsis-aware verbatim check: split the quote on '…' or '[...]',
-// every part must occur in the source text, in order.
+// every part must occur in the source text, in order. Fallback: a
+// hyphen-joined variant of the source, for two-column PDF layout
+// where a line-wrap hyphen lands mid-line after whitespace collapse
+// ("vulnera- bilities" — K-439: pdftotext -layout interleaves the
+// columns, so the word is split as hyphen + space, not hyphen +
+// newline, and norm()'s line-break join cannot see it). The primary
+// check runs first, so a quote that spells the hyphen ("well-known")
+// still matches its mid-line occurrences before the fallback is
+// tried; a fallback match is flagged dehyphenated in the record.
 function verbatimIn(quote, sourceText) {
   const parts = quote.split(/\u2026|\[\.\.\.\]/).map((s) => norm(s)).filter(Boolean);
   if (!parts.length) return { ok: false, reason: 'empty quote' };
-  let from = 0;
-  for (const part of parts) {
-    const at = sourceText.indexOf(part, from);
-    if (at < 0) return { ok: false, reason: `part not found verbatim: ${JSON.stringify(part.slice(0, 80))}` };
-    from = at + part.length;
+  const variants = [sourceText, sourceText.replace(/(\w)- (\w)/g, '$1$2')];
+  for (let v = 0; v < variants.length; v++) {
+    const text = variants[v];
+    let from = 0;
+    let ok = true;
+    for (const part of parts) {
+      const at = text.indexOf(part, from);
+      if (at < 0) { ok = false; break; }
+      from = at + part.length;
+    }
+    if (ok) return { ok: true, parts: parts.length, dehyphenated: v === 1 };
   }
-  return { ok: true, parts: parts.length };
+  const failedPart = parts.find((p) => !sourceText.includes(p) && !variants[1].includes(p));
+  return { ok: false, reason: `part not found verbatim: ${JSON.stringify((failedPart || parts[parts.length - 1]).slice(0, 80))}` };
 }
 
 // Section-existence check: "RFC 10017 §6.3.3.2", "§§7.3, 9.5",
-// "draft-17 §7.3.2". Returns [{ ref, section, ok }] for every ref
-// whose source text is local; refs to non-local sources are skipped
-// (returned as { ok: null, reason: 'source text not local' }).
+// "draft-17 §7.3.2", "FedCM §6.4", "Melicher 2021 §6.3". The source
+// alternation is built from every SOURCES key + alias, longest first
+// so "OAuth 2.1 draft-17" wins over "draft-17". Returns [{ ref,
+// section, ok }] for every ref whose source text is local; refs to
+// non-local sources are skipped (returned as { ok: null, reason:
+// 'source text not local' }). A range ("§§4.2–4.3", "§3.1–3.2") is
+// expanded to its endpoints. Existence is "N. " (RFC plaintext
+// heading) or "N " (Bikeshed heading, e.g. FedCM "6.4 Unauthorized
+// Fetching") — the same weak-but-honest standard v16 used for RFCs.
 function sectionRefs(text, sources) {
   const out = [];
-  const re = /(RFC \d+|draft-ietf-oauth-v2-1-17|draft-17|OAuth 2\.1 draft-17)\s+\u00a7\u00a7?\s*([\d.,\u2013\u2014\- ]+)/g;
+  const names = [];
+  for (const [name, spec] of Object.entries(sources)) {
+    names.push(name);
+    for (const a of spec.aliases || []) names.push(a);
+  }
+  names.sort((a, b) => b.length - a.length);
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(${names.map(esc).join('|')})\\s+\u00a7\u00a7?\\s*([\\d.,\u2013\u2014\\- \u00a7]+)`, 'g');
+  const keyFor = (hit) => {
+    for (const [name, spec] of Object.entries(sources)) {
+      if (hit === name) return name;
+      if ((spec.aliases || []).includes(hit)) return name;
+    }
+    return null;
+  };
   for (const m of text.matchAll(re)) {
-    const cited = m[1];
-    const name = cited.startsWith('RFC') ? cited : 'draft-ietf-oauth-v2-1-17';
-    const rawSections = m[2].split(',').map((s) => s.trim()).filter(Boolean);
+    const name = keyFor(m[1]);
+    const rawSections = m[2].split(',').map((s) => s.replace(/\u00a7/g, '').trim()).filter(Boolean);
+    const sections = [];
     for (const sec of rawSections) {
       // A trailing '.' belongs to the sentence, not the section
       // ("§4." — without this strip the check looks for "4.. ").
       const clean = sec.replace(/\.+$/, '');
-      if (!/^[\d.]+$/.test(clean)) { out.push({ ref: m[0], section: sec, ok: null, reason: 'not a plain section number (range/list) — not checked' }); continue; }
+      // Range "4.2–4.3" / "3.1-3.2": check both endpoints (K-510,
+      // K-401, K-440, K-444, K-451).
+      const range = clean.match(/^([\d.]+)[\u2013\u2014-]([\d.]+)$/);
+      if (range) { sections.push(range[1], range[2]); continue; }
+      sections.push(clean);
+    }
+    for (const sec of sections) {
+      if (!/^[\d.]+$/.test(sec)) { out.push({ ref: m[0], section: sec, ok: null, reason: 'not a plain section number (range/list) — not checked' }); continue; }
       const src = sources[name];
-      if (!src || !src.text) { out.push({ ref: m[0], section: clean, source: name, ok: null, reason: 'source text not local' }); continue; }
-      const ok = src.text.includes(`${clean}. `) || src.text.includes(`${clean}.`);
-      out.push({ ref: m[0], section: clean, source: name, ok, reason: ok ? null : `section ${clean} not found in ${name}` });
+      if (!src || !src.text) { out.push({ ref: m[0], section: sec, source: name, ok: null, reason: 'source text not local' }); continue; }
+      const ok = src.text.includes(`${sec}. `) || src.text.includes(`${sec} `);
+      out.push({ ref: m[0], section: sec, source: name, ok, reason: ok ? null : `section ${sec} not found in ${name}` });
     }
   }
   return out;
@@ -174,6 +302,7 @@ function audit() {
   const verified = [];
   const unverified = [];
   const failed = [];
+  const skipped = [];
 
   const checkText = (where, text) => {
     const spans = [];
@@ -182,7 +311,10 @@ function audit() {
     for (const span of spans) {
       const context = text.slice(Math.max(0, span.index - 400), span.index + 400);
       if (isCorrectionRecord(context)) {
-        unverified.push({ where, quote: span.quote.slice(0, 120), reason: 'quoted as the error inside a correction record — not a verbatim claim' });
+        // v17: a quotation of the error inside a correction record is
+        // not a verbatim claim at all — it is SKIPPED, not UNVERIFIED.
+        // (v16 counted these as unverified, inflating the count by 20.)
+        skipped.push({ where, quote: span.quote.slice(0, 120), reason: 'quoted as the error inside a correction record — not a verbatim claim' });
         continue;
       }
       const srcName = sourceNear(text, span.index, sources);
@@ -241,16 +373,17 @@ function audit() {
   }
 
   return {
-    version: 16,
+    version: 17,
     generated: new Date().toISOString(),
     sources: Object.fromEntries(Object.entries(sources).map(([n, s]) => [n, { file: s.file, present: Boolean(s.text) }])),
     missingSourceTexts: missing,
-    counts: { verified: verified.length, unverified: unverified.length, failed: failed.length },
+    counts: { verified: verified.length, unverified: unverified.length, failed: failed.length, skipped: skipped.length },
     verified,
     unverified,
     failed,
+    skipped,
     pinned,
-    note: 'v16: K-121 verified verbatim (RFC 10017 §6.3.3.3, RFC 9700 §4.17.2) and K-123 verified against the draft-17 header; K-348 corrected to §6.3.3.2 / §7.3.2 with a verbatim quote; K-516 unquoted (harvester phrasing, not an RFC quote). UNVERIFIED spans cite sources with no local text — listed, never failed. Research-harvest working notes (docs/research/*) are out of scope for the automated check and were audited by hand in v16.',
+    note: 'v17: all 16 source texts local (RFCs 8725/7519, security-topics-update-03, FedCM ed., WebAuthn L3, DEXTERJS companion, Ichnaea, DOMsday, Melicher 2021, Silent Spring, Taser). Corrected in v17: K-405/K-412/K-490/K-455 unquoted (harvester phrasing, K-516 precedent), K-439 reworded to the verbatim Melicher sentence, K-442 quote corrected to the paper wording ("the attacker can now control the prototype"), K-446 reworded to verbatim Silent Spring sentences, K-349/K-528–K-554 bare § refs named draft-17 inline, K-556–K-570 bare § refs named security-topics-update-03 inline. K-504 now verifies (after-window 200→400; RFC "--" normalised to "-"). Correction-record quotations are SKIPPED, not UNVERIFIED. Remaining UNVERIFIED spans cite no source at all (tool output, identifiers, the author\'s own emphasis-quoted words) — listed, never failed. Research-harvest working notes (docs/research/*) are out of scope for the automated check and were audited by hand in v16.',
   };
 }
 
@@ -260,7 +393,7 @@ function main() {
   const record = audit();
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(record, null, 2));
-  console.log(`quote audit v16: verified=${record.counts.verified} unverified=${record.counts.unverified} failed=${record.counts.failed} -> ${out}`);
+  console.log(`quote audit v17: verified=${record.counts.verified} unverified=${record.counts.unverified} failed=${record.counts.failed} skipped=${record.counts.skipped} -> ${out}`);
   for (const f of record.failed) console.log(`  FAILED ${f.where}: ${f.reason || JSON.stringify(f)}`);
   if (process.argv.includes('--json')) console.log(JSON.stringify(record, null, 2));
   process.exit(record.counts.failed ? 1 : 0);

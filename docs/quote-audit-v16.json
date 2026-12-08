@@ -1,6 +1,6 @@
 {
-  "version": 16,
-  "generated": "2026-12-08T15:50:56.507Z",
+  "version": 17,
+  "generated": "2026-12-08T17:47:05.315Z",
   "sources": {
     "RFC 10017": {
       "file": "rfc10017.txt",
@@ -18,16 +18,61 @@
       "file": "rfc9901.txt",
       "present": true
     },
+    "RFC 8725": {
+      "file": "rfc8725.txt",
+      "present": true
+    },
+    "RFC 7519": {
+      "file": "rfc7519.txt",
+      "present": true
+    },
     "draft-ietf-oauth-v2-1-17": {
       "file": "draft-ietf-oauth-v2-1-17.txt",
+      "present": true
+    },
+    "draft-ietf-oauth-security-topics-update-03": {
+      "file": "draft-ietf-oauth-security-topics-update-03.txt",
+      "present": true
+    },
+    "FedCM": {
+      "file": "fedcm-ed.txt",
+      "present": true
+    },
+    "WebAuthn L3": {
+      "file": "webauthn-3.txt",
+      "present": true
+    },
+    "DEXTERJS": {
+      "file": "dexterjs.txt",
+      "present": true
+    },
+    "Ichnaea": {
+      "file": "ichnaea.txt",
+      "present": true
+    },
+    "DOMsday": {
+      "file": "domsday.txt",
+      "present": true
+    },
+    "Melicher 2021": {
+      "file": "melicher2021.txt",
+      "present": true
+    },
+    "Silent Spring": {
+      "file": "silentspring.txt",
+      "present": true
+    },
+    "Taser": {
+      "file": "taser.txt",
       "present": true
     }
   },
   "missingSourceTexts": [],
   "counts": {
-    "verified": 75,
-    "unverified": 114,
-    "failed": 0
+    "verified": 206,
+    "unverified": 33,
+    "failed": 0,
+    "skipped": 20
   },
   "verified": [
     {
@@ -121,6 +166,486 @@
       "check": "section exists"
     },
     {
+      "where": "K-349",
+      "sectionRef": "OAuth 2.1 draft-17 §4.1",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-349",
+      "sectionRef": "draft-17 §7.5.1",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-358",
+      "sectionRef": "WebAuthn L3 §7",
+      "source": "WebAuthn L3",
+      "check": "section exists"
+    },
+    {
+      "where": "K-361",
+      "quote": "publickey-credentials-create",
+      "source": "WebAuthn L3",
+      "parts": 1
+    },
+    {
+      "where": "K-361",
+      "quote": "publickey-credentials-get",
+      "source": "WebAuthn L3",
+      "parts": 1
+    },
+    {
+      "where": "K-392",
+      "sectionRef": "DEXTERJS §3.1.1.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-394",
+      "sectionRef": "DEXTERJS §3.1.2, ",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-395",
+      "sectionRef": "DEXTERJS §3.2.1.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-396",
+      "sectionRef": "DEXTERJS §3.2.2.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-397",
+      "sectionRef": "DEXTERJS §3.2.1.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-398",
+      "sectionRef": "DEXTERJS §4.3.1.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-399",
+      "sectionRef": "DEXTERJS §4.3.2.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-400",
+      "sectionRef": "DEXTERJS §4.3.3.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-401",
+      "sectionRef": "DEXTERJS §4.2.1–4.3.3.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-401",
+      "sectionRef": "DEXTERJS §4.2.1–4.3.3.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-402",
+      "sectionRef": "DEXTERJS §5.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-403",
+      "quote": "easily inconsistent with the ground truth",
+      "source": "DEXTERJS",
+      "parts": 1
+    },
+    {
+      "where": "K-403",
+      "sectionRef": "DEXTERJS §6.4, ",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-404",
+      "sectionRef": "DEXTERJS §6.2.",
+      "source": "DEXTERJS",
+      "check": "section exists"
+    },
+    {
+      "where": "K-405",
+      "sectionRef": "Ichnaea §3.1, ",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-406",
+      "sectionRef": "Ichnaea §4, ",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-407",
+      "sectionRef": "Ichnaea §3.3.",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-408",
+      "sectionRef": "Ichnaea §3.3.",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-409",
+      "sectionRef": "Ichnaea §3.3.",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-410",
+      "sectionRef": "Ichnaea §5.4, §6.",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-410",
+      "sectionRef": "Ichnaea §5.4, §6.",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-411",
+      "sectionRef": "Ichnaea §4.",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-412",
+      "sectionRef": "Ichnaea §7.",
+      "source": "Ichnaea",
+      "check": "section exists"
+    },
+    {
+      "where": "K-428",
+      "quote": "multiple encodings",
+      "source": "DOMsday",
+      "parts": 1
+    },
+    {
+      "where": "K-436",
+      "sectionRef": "Melicher 2021 §6.1.2.",
+      "source": "Melicher 2021",
+      "check": "section exists"
+    },
+    {
+      "where": "K-437",
+      "quote": "false positives",
+      "source": "Melicher 2021",
+      "parts": 1
+    },
+    {
+      "where": "K-437",
+      "sectionRef": "Melicher 2021 §6.2.",
+      "source": "Melicher 2021",
+      "check": "section exists"
+    },
+    {
+      "where": "K-438",
+      "sectionRef": "Melicher 2021 §4.2, §5.2.2.",
+      "source": "Melicher 2021",
+      "check": "section exists"
+    },
+    {
+      "where": "K-438",
+      "sectionRef": "Melicher 2021 §4.2, §5.2.2.",
+      "source": "Melicher 2021",
+      "check": "section exists"
+    },
+    {
+      "where": "K-439",
+      "quote": "60% of our unique unconfirmed vulnerabilities contain \"write\"",
+      "source": "Melicher 2021",
+      "parts": 1
+    },
+    {
+      "where": "K-439",
+      "sectionRef": "Melicher 2021 §6.3.",
+      "source": "Melicher 2021",
+      "check": "section exists"
+    },
+    {
+      "where": "K-440",
+      "sectionRef": "Melicher 2021 §4.2.3–4.2.4.",
+      "source": "Melicher 2021",
+      "check": "section exists"
+    },
+    {
+      "where": "K-440",
+      "sectionRef": "Melicher 2021 §4.2.3–4.2.4.",
+      "source": "Melicher 2021",
+      "check": "section exists"
+    },
+    {
+      "where": "K-442",
+      "quote": "the attacker can now control the prototype",
+      "source": "Silent Spring",
+      "parts": 1
+    },
+    {
+      "where": "K-442",
+      "sectionRef": "Silent Spring §4.1.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-443",
+      "sectionRef": "Silent Spring §4.1, §6.1.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-443",
+      "sectionRef": "Silent Spring §4.1, §6.1.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-444",
+      "sectionRef": "Silent Spring §4.2, §6.2.1–6.2.2.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-444",
+      "sectionRef": "Silent Spring §4.2, §6.2.1–6.2.2.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-444",
+      "sectionRef": "Silent Spring §4.2, §6.2.1–6.2.2.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-445",
+      "sectionRef": "Silent Spring §4.2.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-446",
+      "quote": "consider safe all call sites with constants as arguments",
+      "source": "Silent Spring",
+      "parts": 1
+    },
+    {
+      "where": "K-446",
+      "quote": "this assumption does not hold in the presence of prototype pollutions",
+      "source": "Silent Spring",
+      "parts": 1
+    },
+    {
+      "where": "K-446",
+      "sectionRef": "Silent Spring §6.2.3.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-447",
+      "sectionRef": "Silent Spring §6.2.3.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-448",
+      "sectionRef": "Silent Spring §6.3.1.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-449",
+      "sectionRef": "Silent Spring §4.1.",
+      "source": "Silent Spring",
+      "check": "section exists"
+    },
+    {
+      "where": "K-451",
+      "sectionRef": "Taser §3.1–3.2.",
+      "source": "Taser",
+      "check": "section exists"
+    },
+    {
+      "where": "K-451",
+      "sectionRef": "Taser §3.1–3.2.",
+      "source": "Taser",
+      "check": "section exists"
+    },
+    {
+      "where": "K-452",
+      "sectionRef": "Taser §3.3.",
+      "source": "Taser",
+      "check": "section exists"
+    },
+    {
+      "where": "K-453",
+      "sectionRef": "Taser §4.3.",
+      "source": "Taser",
+      "check": "section exists"
+    },
+    {
+      "where": "K-454",
+      "sectionRef": "Taser §5.",
+      "source": "Taser",
+      "check": "section exists"
+    },
+    {
+      "where": "K-455",
+      "quote": "will warn even about vulnerabilities in code that a client does not use, or not use in a vulnerable way",
+      "source": "Taser",
+      "parts": 1
+    },
+    {
+      "where": "K-455",
+      "sectionRef": "Taser §7.2.",
+      "source": "Taser",
+      "check": "section exists"
+    },
+    {
+      "where": "K-456",
+      "sectionRef": "Taser §7.1.",
+      "source": "Taser",
+      "check": "section exists"
+    },
+    {
+      "where": "K-487",
+      "sectionRef": "FedCM §3 ",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-488",
+      "sectionRef": "FedCM §3.1, §7.3.1.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-488",
+      "sectionRef": "FedCM §3.1, §7.3.1.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-489",
+      "sectionRef": "FedCM §3, §7.2.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-489",
+      "sectionRef": "FedCM §3, §7.2.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-490",
+      "quote": "just having the origin of the fetch is not a sufficient mitigation",
+      "source": "FedCM",
+      "parts": 1
+    },
+    {
+      "where": "K-490",
+      "sectionRef": "FedCM §6.4.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-491",
+      "sectionRef": "FedCM §7.3.2.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-492",
+      "sectionRef": "FedCM §3.6, §7.2.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-492",
+      "sectionRef": "FedCM §3.6, §7.2.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-493",
+      "sectionRef": "FedCM §6.6.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-494",
+      "sectionRef": "FedCM §6.9.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-495",
+      "sectionRef": "FedCM §7.3.4.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-496",
+      "sectionRef": "FedCM §5.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-497",
+      "sectionRef": "FedCM §6.3.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-498",
+      "sectionRef": "FedCM §3.5.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-499",
+      "quote": "Click here to win $100!",
+      "source": "FedCM",
+      "parts": 1
+    },
+    {
+      "where": "K-499",
+      "sectionRef": "FedCM §6.7, §6.8.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-499",
+      "sectionRef": "FedCM §6.7, §6.8.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
+      "where": "K-500",
+      "sectionRef": "FedCM §7.2.",
+      "source": "FedCM",
+      "check": "section exists"
+    },
+    {
       "where": "K-501",
       "sectionRef": "RFC 9449 §4.",
       "source": "RFC 9449",
@@ -149,6 +674,12 @@
       "sectionRef": "RFC 9449 §§6, 7.2.",
       "source": "RFC 9449",
       "check": "section exists"
+    },
+    {
+      "where": "K-504",
+      "quote": "all that is actually being proved … is possession of a DPoP proof — not of the proof-of-possession key",
+      "source": "RFC 9449",
+      "parts": 2
     },
     {
       "where": "K-504",
@@ -207,6 +738,18 @@
     {
       "where": "K-509",
       "sectionRef": "RFC 9449 §§4.2, 11.7.",
+      "source": "RFC 9449",
+      "check": "section exists"
+    },
+    {
+      "where": "K-510",
+      "sectionRef": "RFC 9449 §§4.2–4.3, 11.5, 11.6.",
+      "source": "RFC 9449",
+      "check": "section exists"
+    },
+    {
+      "where": "K-510",
+      "sectionRef": "RFC 9449 §§4.2–4.3, 11.5, 11.6.",
       "source": "RFC 9449",
       "check": "section exists"
     },
@@ -374,6 +917,12 @@
     },
     {
       "where": "K-525",
+      "sectionRef": "RFC 8725 §3.11 ",
+      "source": "RFC 8725",
+      "check": "section exists"
+    },
+    {
+      "where": "K-525",
       "sectionRef": "RFC 9901 §§4.3, 9.11.",
       "source": "RFC 9901",
       "check": "section exists"
@@ -400,6 +949,288 @@
       "where": "K-527",
       "sectionRef": "RFC 9901 §§10.2, 10.3.",
       "source": "RFC 9901",
+      "check": "section exists"
+    },
+    {
+      "where": "K-528",
+      "sectionRef": "draft-17 §2.3.6",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-529",
+      "sectionRef": "draft-17 §7.5.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-530",
+      "sectionRef": "draft-17 §7.5.3",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-531",
+      "sectionRef": "draft-17 §7.5.4",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-532",
+      "sectionRef": "draft-17 §7.9",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-533",
+      "sectionRef": "draft-17 §7.13.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-534",
+      "sectionRef": "draft-17 §7.15.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-535",
+      "sectionRef": "draft-17 §7.15",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-536",
+      "sectionRef": "draft-17 §7.7",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-537",
+      "sectionRef": "draft-17 §7.4",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-538",
+      "sectionRef": "draft-17 §9.5.3",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-539",
+      "sectionRef": "draft-17 §8.5.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-540",
+      "quote": "the host application can record every keystroke entered in the login form to capture usernames and passwords, automatically submit forms to bypass user consent,",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "parts": 1
+    },
+    {
+      "where": "K-540",
+      "sectionRef": "draft-17 §8.5.1",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-541",
+      "sectionRef": "draft-17 §4.3.3",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-542",
+      "sectionRef": "draft-17 §9.3.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-544",
+      "sectionRef": "draft-17 §10.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-545",
+      "sectionRef": "draft-17 §4.1.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-546",
+      "sectionRef": "draft-17 §2.4",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-547",
+      "sectionRef": "draft-17 §8.4.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-548",
+      "sectionRef": "draft-17 §8.1",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-548",
+      "sectionRef": "draft-17 §9.3.1",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-548",
+      "sectionRef": "draft-17 §§8.1, 9.3.1",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-548",
+      "sectionRef": "draft-17 §§8.1, 9.3.1",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-549",
+      "sectionRef": "draft-17 §9.5.1",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-550",
+      "sectionRef": "draft-17 §9.4",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-551",
+      "sectionRef": "draft-17 §§3.1, 3.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-551",
+      "sectionRef": "draft-17 §§3.1, 3.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-552",
+      "sectionRef": "draft-17 §§4.1.2.1, 2.3.5",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-552",
+      "sectionRef": "draft-17 §§4.1.2.1, 2.3.5",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-553",
+      "sectionRef": "draft-17 §7.10",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-554",
+      "sectionRef": "draft-17 §7.2",
+      "source": "draft-ietf-oauth-v2-1-17",
+      "check": "section exists"
+    },
+    {
+      "where": "K-556",
+      "sectionRef": "RFC 7519 §4.1.3 ",
+      "source": "RFC 7519",
+      "check": "section exists"
+    },
+    {
+      "where": "K-556",
+      "sectionRef": "security-topics-update-03 §2.1.2",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-557",
+      "sectionRef": "security-topics-update-03 §2.1.2",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-558",
+      "sectionRef": "security-topics-update-03 §2.1.1.3",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-559",
+      "sectionRef": "security-topics-update-03 §2.1.1.1",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-560",
+      "sectionRef": "security-topics-update-03 §2.2",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-561",
+      "sectionRef": "security-topics-update-03 §2.2.1",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-562",
+      "sectionRef": "security-topics-update-03 §2.2.2",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-563",
+      "sectionRef": "security-topics-update-03 §2.2.2",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-565",
+      "sectionRef": "security-topics-update-03 §2.3",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-566",
+      "sectionRef": "security-topics-update-03 §2.3",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-567",
+      "sectionRef": "security-topics-update-03 §2.3.2",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-568",
+      "sectionRef": "security-topics-update-03 §2.4",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-569",
+      "sectionRef": "security-topics-update-03 §2.4.2.2",
+      "source": "draft-ietf-oauth-security-topics-update-03",
+      "check": "section exists"
+    },
+    {
+      "where": "K-570",
+      "sectionRef": "security-topics-update-03 §2.4.1",
+      "source": "draft-ietf-oauth-security-topics-update-03",
       "check": "section exists"
     },
     {
@@ -484,311 +1315,6 @@
       "reason": "no local source cited nearby"
     },
     {
-      "where": "K-349",
-      "sectionRef": "(§7.5.1)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-361",
-      "quote": "publickey-credentials-create",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-361",
-      "quote": "publickey-credentials-get",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-403",
-      "quote": "easily inconsistent with the ground truth",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-405",
-      "quote": "tainted by the URL fragment",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-405",
-      "quote": "tainted by postMessage data",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-412",
-      "quote": "no flow found",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-428",
-      "quote": "multiple encodings",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-437",
-      "quote": "false positives",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-439",
-      "quote": " 6.93); 60% of unconfirmed vulns contain ",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-442",
-      "quote": "the attacker now controls the prototype",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-446",
-      "quote": "Constant argument ⇒ safe",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-455",
-      "quote": "Depends on a vulnerable library",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-455",
-      "quote": "uses it unsafely",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-490",
-      "quote": "just having the origin of the fetch is not a sufficient mitigation",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-490",
-      "quote": "Origin alone is insufficient",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-499",
-      "quote": "Click here to win $100!",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-504",
-      "quote": "all that is actually being proved … is possession of a DPoP proof — not of the proof-of-possession key",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-510",
-      "sectionRef": "RFC 9449 §§4.2–4.3, 11.5, 11.6.",
-      "reason": "not a plain section number (range/list) — not checked"
-    },
-    {
-      "where": "K-525",
-      "sectionRef": "RFC 8725 §3.11 ",
-      "reason": "source text not local"
-    },
-    {
-      "where": "K-528",
-      "sectionRef": "(§2.3.6)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-529",
-      "sectionRef": "(§7.5.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-530",
-      "sectionRef": "(§7.5.3)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-531",
-      "sectionRef": "(§7.5.4)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-532",
-      "sectionRef": "(§7.9)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-533",
-      "sectionRef": "(§7.13.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-534",
-      "sectionRef": "(§7.15.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-535",
-      "sectionRef": "(§7.15)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-536",
-      "sectionRef": "(§7.7)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-537",
-      "sectionRef": "(§7.4)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-538",
-      "sectionRef": "(§9.5.3)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-539",
-      "sectionRef": "(§8.5.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-540",
-      "quote": "Uses an embedded web-view for login",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "K-540",
-      "sectionRef": "(§8.5.1)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-541",
-      "sectionRef": "(§4.3.3)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-542",
-      "sectionRef": "(§9.3.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-544",
-      "sectionRef": "(§10.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-545",
-      "sectionRef": "(§4.1.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-546",
-      "sectionRef": "(§2.4)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-547",
-      "sectionRef": "(§8.4.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-548",
-      "sectionRef": "(§8.1)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-548",
-      "sectionRef": "(§9.3.1)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-549",
-      "sectionRef": "(§9.5.1)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-550",
-      "sectionRef": "(§9.4)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-553",
-      "sectionRef": "(§7.10)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-554",
-      "sectionRef": "(§7.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-556",
-      "sectionRef": "RFC 7519 §4.1.3 ",
-      "reason": "source text not local"
-    },
-    {
-      "where": "K-556",
-      "sectionRef": "(§2.1.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-557",
-      "sectionRef": "(§2.1.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-558",
-      "sectionRef": "(§2.1.1.3)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-559",
-      "sectionRef": "(§2.1.1.1)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-560",
-      "sectionRef": "(§2.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-561",
-      "sectionRef": "(§2.2.1)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-562",
-      "sectionRef": "(§2.2.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-563",
-      "sectionRef": "(§2.2.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-565",
-      "sectionRef": "(§2.3)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-566",
-      "sectionRef": "(§2.3)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-567",
-      "sectionRef": "(§2.3.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-568",
-      "sectionRef": "(§2.4)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-569",
-      "sectionRef": "(§2.4.2.2)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "K-570",
-      "sectionRef": "(§2.4.1)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
       "where": "PHASE_REPORT.md",
       "quote": "gap report runs on the real benchmark and lists per-state accuracy",
       "reason": "no local source cited nearby"
@@ -871,6 +1397,89 @@
     {
       "where": "PHASE_REPORT.md",
       "quote": "byte-identical on hit",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "quote": "deobfuscated input — the original bundle source map does not apply to deobfuscated positions",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "PHASE_REPORT.md",
+      "sectionRef": "(§4.6)",
+      "reason": "bare section reference — source not named inline, not checked"
+    },
+    {
+      "where": "README.md",
+      "quote": "callback page exposes success/error/state paths",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/cross-check.md",
+      "quote": "$HOME/.local/bin:$PATH",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/cross-check.md",
+      "quote": "could not process any of it",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/cross-check.md",
+      "quote": "$HOME/.local/bin:$PATH",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/cross-check.md",
+      "quote": "no origin check anywhere in the handler",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/cross-check.md",
+      "quote": "no origin check",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/devtools-mcp-spike.md",
+      "quote": "*devtools*mcp*",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/devtools-mcp-spike.md",
+      "quote": "*chrome-devtools*",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/devtools-mcp-spike.md",
+      "quote": "chrome-devtools-mcp|devtools-mcp",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/devtools-mcp-spike.md",
+      "quote": "chrome-devtools-mcp",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/devtools-mcp-spike.md",
+      "quote": "chrome_devtools",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/devtools-mcp-spike.md",
+      "quote": "Chrome DevTools MCP server",
+      "reason": "no local source cited nearby"
+    },
+    {
+      "where": "docs/release.md",
+      "quote": "no worse than the baseline",
+      "reason": "no local source cited nearby"
+    }
+  ],
+  "failed": [],
+  "skipped": [
+    {
+      "where": "PHASE_REPORT.md",
+      "quote": "byte-identical on hit",
       "reason": "quoted as the error inside a correction record — not a verbatim claim"
     },
     {
@@ -920,16 +1529,6 @@
     },
     {
       "where": "PHASE_REPORT.md",
-      "quote": "byte-identical on hit",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "PHASE_REPORT.md",
-      "quote": "deobfuscated input — the original bundle source map does not apply to deobfuscated positions",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "PHASE_REPORT.md",
       "quote": "benchmark: fixtures 57, 91, 92",
       "reason": "quoted as the error inside a correction record — not a verbatim claim"
     },
@@ -964,44 +1563,9 @@
       "reason": "quoted as the error inside a correction record — not a verbatim claim"
     },
     {
-      "where": "PHASE_REPORT.md",
-      "sectionRef": "(§4.6)",
-      "reason": "bare section reference — source not named inline, not checked"
-    },
-    {
-      "where": "README.md",
-      "quote": "callback page exposes success/error/state paths",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/cross-check.md",
-      "quote": "$HOME/.local/bin:$PATH",
-      "reason": "no local source cited nearby"
-    },
-    {
       "where": "docs/cross-check.md",
       "quote": "$HOME/.local/bin:$PATH",
       "reason": "quoted as the error inside a correction record — not a verbatim claim"
-    },
-    {
-      "where": "docs/cross-check.md",
-      "quote": "could not process any of it",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/cross-check.md",
-      "quote": "$HOME/.local/bin:$PATH",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/cross-check.md",
-      "quote": "no origin check anywhere in the handler",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/cross-check.md",
-      "quote": "no origin check",
-      "reason": "no local source cited nearby"
     },
     {
       "where": "docs/cross-check.md",
@@ -1009,47 +1573,11 @@
       "reason": "quoted as the error inside a correction record — not a verbatim claim"
     },
     {
-      "where": "docs/devtools-mcp-spike.md",
-      "quote": "*devtools*mcp*",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/devtools-mcp-spike.md",
-      "quote": "*chrome-devtools*",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/devtools-mcp-spike.md",
-      "quote": "chrome-devtools-mcp|devtools-mcp",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/devtools-mcp-spike.md",
-      "quote": "chrome-devtools-mcp",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/devtools-mcp-spike.md",
-      "quote": "chrome_devtools",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/devtools-mcp-spike.md",
-      "quote": "Chrome DevTools MCP server",
-      "reason": "no local source cited nearby"
-    },
-    {
-      "where": "docs/release.md",
-      "quote": "no worse than the baseline",
-      "reason": "no local source cited nearby"
-    },
-    {
       "where": "docs/release.md",
       "quote": "v15.0.0: final hardening — app-vs-library taint attribution, disk-cache relabel, Bearer + ast-grep cross-check legs, kno",
       "reason": "quoted as the error inside a correction record — not a verbatim claim"
     }
   ],
-  "failed": [],
   "pinned": [
     {
       "check": "K-123 draft-17 date 31 Oct 2026",
@@ -1060,5 +1588,5 @@
       "ok": true
     }
   ],
-  "note": "v16: K-121 verified verbatim (RFC 10017 §6.3.3.3, RFC 9700 §4.17.2) and K-123 verified against the draft-17 header; K-348 corrected to §6.3.3.2 / §7.3.2 with a verbatim quote; K-516 unquoted (harvester phrasing, not an RFC quote). UNVERIFIED spans cite sources with no local text — listed, never failed. Research-harvest working notes (docs/research/*) are out of scope for the automated check and were audited by hand in v16."
+  "note": "v17: all 16 source texts local (RFCs 8725/7519, security-topics-update-03, FedCM ed., WebAuthn L3, DEXTERJS companion, Ichnaea, DOMsday, Melicher 2021, Silent Spring, Taser). Corrected in v17: K-405/K-412/K-490/K-455 unquoted (harvester phrasing, K-516 precedent), K-439 reworded to the verbatim Melicher sentence, K-442 quote corrected to the paper wording (\"the attacker can now control the prototype\"), K-446 reworded to verbatim Silent Spring sentences, K-349/K-528–K-554 bare § refs named draft-17 inline, K-556–K-570 bare § refs named security-topics-update-03 inline. K-504 now verifies (after-window 200→400; RFC \"--\" normalised to \"-\"). Correction-record quotations are SKIPPED, not UNVERIFIED. Remaining UNVERIFIED spans cite no source at all (tool output, identifiers, the author's own emphasis-quoted words) — listed, never failed. Research-harvest working notes (docs/research/*) are out of scope for the automated check and were audited by hand in v16."
 }
