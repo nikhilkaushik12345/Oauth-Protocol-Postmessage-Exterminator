@@ -1,6 +1,6 @@
 {
   "version": "11.0.0",
-  "generatedAt": "2026-12-08T01:47:43.855Z",
+  "generatedAt": "2026-12-08T03:11:22.909Z",
   "verdict": "HYPOTHESIS_ONLY — every ranker below ranks hypotheses; none decides a finding and none overrides the deterministic verdict.",
   "splits": {
     "seeds": [
@@ -19,45 +19,64 @@
     "ok": true,
     "violations": [],
     "notes": [
-      "feature 'hasAllowlist' perfectly separates class 'ALLOWLIST_VALIDATION' (21/21 in-class, 0/281 out-of-class) — approved AST/raw feature, informational only",
-      "feature 'hasRegex' perfectly separates class 'REGEX_VALIDATION' (21/21 in-class, 0/281 out-of-class) — approved AST/raw feature, informational only",
-      "feature 'hasIndirect' perfectly separates class 'INDIRECT_VALIDATION' (7/7 in-class, 0/295 out-of-class) — approved AST/raw feature, informational only",
-      "feature 'hasUrlComponent' perfectly separates class 'URL_COMPONENT_VALIDATION' (6/6 in-class, 0/296 out-of-class) — approved AST/raw feature, informational only"
+      "feature 'hasAllowlist' perfectly separates class 'ALLOWLIST_VALIDATION' (21/21 in-class, 0/288 out-of-class) — approved AST/raw feature, informational only",
+      "feature 'hasRegex' perfectly separates class 'REGEX_VALIDATION' (21/21 in-class, 0/288 out-of-class) — approved AST/raw feature, informational only",
+      "feature 'hasIndirect' perfectly separates class 'INDIRECT_VALIDATION' (7/7 in-class, 0/302 out-of-class) — approved AST/raw feature, informational only",
+      "feature 'hasUrlComponent' perfectly separates class 'URL_COMPONENT_VALIDATION' (8/8 in-class, 0/301 out-of-class) — approved AST/raw feature, informational only"
     ]
   },
   "mainNbAst": {
     "legacy": {
-      "train": 241,
-      "test": 61,
-      "accuracy": 0.9344262295081968,
-      "correct": "57/61"
+      "train": 247,
+      "test": 62,
+      "accuracy": 0.9354838709677419,
+      "correct": "58/62",
+      "fixtureStraddle": [
+        "118-listener-readd.js",
+        "160-listener-remove-reregister.js",
+        "182-sourcemap-vue-bundle",
+        "192-two-listeners-two-states.js",
+        "201-sourcemap-chain",
+        "202-sourcemap-chain-broken-map",
+        "204-sourcemap-chain-inline",
+        "206-sourcemap-chain-missing-source",
+        "314-sdk-bus-forward-guarded.js",
+        "316-sdk-bus-forward-data-guarded.js",
+        "318-sdk-bus-project",
+        "332-ternary-handler-choice.js",
+        "339-real-bundle-sdk",
+        "347-crosswindow-broadcastchannel-guarded",
+        "371-crosswindow-broadcastchannel-template-name",
+        "42-two-listeners.js"
+      ],
+      "note": "legacy rule straddles 16 fixture(s) (118-listener-readd.js, 160-listener-remove-reregister.js, 182-sourcemap-vue-bundle, 192-two-listeners-two-states.js, 201-sourcemap-chain, 202-sourcemap-chain-broken-map, 204-sourcemap-chain-inline, 206-sourcemap-chain-missing-source, 314-sdk-bus-forward-guarded.js, 316-sdk-bus-forward-data-guarded.js, 318-sdk-bus-project, 332-ternary-handler-choice.js, 339-real-bundle-sdk, 347-crosswindow-broadcastchannel-guarded, 371-crosswindow-broadcastchannel-template-name, 42-two-listeners.js) — entry-level split, not fixture-level; see makeSplit for the leakage-free split"
     },
     "seeded": [
       {
         "seed": "v11-20261208",
-        "train": 183,
-        "validation": 56,
-        "test": 63,
-        "testAccuracy": 0.9047619047619048,
-        "testCorrect": "57/63",
-        "validationAccuracy": 0.9285714285714286,
-        "validationCorrect": "52/56",
+        "train": 189,
+        "validation": 58,
+        "test": 62,
+        "testAccuracy": 0.8870967741935484,
+        "testCorrect": "55/62",
+        "validationAccuracy": 0.9137931034482759,
+        "validationCorrect": "53/58",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 41,
-            "correct": 41
+            "total": 40,
+            "correct": 40
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 4,
-            "correct": 4
+            "total": 5,
+            "correct": 5
           },
           "URL_COMPONENT_VALIDATION": {
             "total": 3,
             "correct": 0
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 5,
-            "correct": 5
+            "total": 4,
+            "correct": 4
           },
           "REGEX_VALIDATION": {
             "total": 4,
@@ -69,7 +88,7 @@
           },
           "INDIRECT_VALIDATION": {
             "total": 2,
-            "correct": 1
+            "correct": 0
           },
           "PARTIAL_VALIDATION": {
             "total": 1,
@@ -83,29 +102,29 @@
       },
       {
         "seed": "v11-seed-2",
-        "train": 179,
-        "validation": 57,
-        "test": 66,
-        "testAccuracy": 0.8939393939393939,
-        "testCorrect": "59/66",
-        "validationAccuracy": 0.9298245614035088,
-        "validationCorrect": "53/57",
+        "train": 185,
+        "validation": 59,
+        "test": 65,
+        "testAccuracy": 0.9384615384615385,
+        "testCorrect": "61/65",
+        "validationAccuracy": 0.9491525423728814,
+        "validationCorrect": "56/59",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
             "total": 44,
             "correct": 43
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 4,
+            "total": 5,
             "correct": 4
           },
           "URL_COMPONENT_VALIDATION": {
-            "total": 3,
-            "correct": 0
+            "total": 2,
+            "correct": 2
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 5,
-            "correct": 5
+            "total": 4,
+            "correct": 4
           },
           "REGEX_VALIDATION": {
             "total": 4,
@@ -117,7 +136,7 @@
           },
           "INDIRECT_VALIDATION": {
             "total": 2,
-            "correct": 1
+            "correct": 2
           },
           "PARTIAL_VALIDATION": {
             "total": 1,
@@ -131,25 +150,25 @@
       },
       {
         "seed": "v11-seed-3",
-        "train": 177,
-        "validation": 63,
+        "train": 181,
+        "validation": 66,
         "test": 62,
-        "testAccuracy": 0.9193548387096774,
-        "testCorrect": "57/62",
-        "validationAccuracy": 0.9523809523809523,
-        "validationCorrect": "60/63",
+        "testAccuracy": 0.9516129032258065,
+        "testCorrect": "59/62",
+        "validationAccuracy": 0.9545454545454546,
+        "validationCorrect": "63/66",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
             "total": 38,
             "correct": 37
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 7,
-            "correct": 7
+            "total": 9,
+            "correct": 8
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 5,
-            "correct": 5
+            "total": 4,
+            "correct": 4
           },
           "REGEX_VALIDATION": {
             "total": 4,
@@ -161,7 +180,7 @@
           },
           "INDIRECT_VALIDATION": {
             "total": 2,
-            "correct": 0
+            "correct": 2
           },
           "PARTIAL_VALIDATION": {
             "total": 1,
@@ -169,25 +188,27 @@
           },
           "UNKNOWN": {
             "total": 1,
-            "correct": 0
+            "correct": 1
           },
           "URL_COMPONENT_VALIDATION": {
-            "total": 2,
-            "correct": 2
+            "total": 1,
+            "correct": 1
           }
         }
       }
     ],
-    "seededMean": 0.9060187124703254,
-    "seededMin": 0.8939393939393939,
-    "seededMax": 0.9193548387096774
+    "seededMean": 0.9257237386269644,
+    "seededMin": 0.8870967741935484,
+    "seededMax": 0.9516129032258065
   },
   "rawNbLexical": {
     "legacy": {
       "train": 185,
       "test": 47,
       "accuracy": 0.7659574468085106,
-      "correct": "36/47"
+      "correct": "36/47",
+      "fixtureStraddle": [],
+      "note": "legacy rule straddles no fixture"
     },
     "seeded": [
       {
@@ -332,7 +353,9 @@
       "train": 185,
       "test": 47,
       "accuracy": 0.8085106382978723,
-      "correct": "38/47"
+      "correct": "38/47",
+      "fixtureStraddle": [],
+      "note": "legacy rule straddles no fixture"
     },
     "seeded": [
       {
@@ -474,37 +497,56 @@
   },
   "mlpAst": {
     "legacy": {
-      "train": 241,
-      "test": 61,
-      "accuracy": 0.8688524590163934,
-      "correct": "53/61"
+      "train": 247,
+      "test": 62,
+      "accuracy": 0.8870967741935484,
+      "correct": "55/62",
+      "fixtureStraddle": [
+        "118-listener-readd.js",
+        "160-listener-remove-reregister.js",
+        "182-sourcemap-vue-bundle",
+        "192-two-listeners-two-states.js",
+        "201-sourcemap-chain",
+        "202-sourcemap-chain-broken-map",
+        "204-sourcemap-chain-inline",
+        "206-sourcemap-chain-missing-source",
+        "314-sdk-bus-forward-guarded.js",
+        "316-sdk-bus-forward-data-guarded.js",
+        "318-sdk-bus-project",
+        "332-ternary-handler-choice.js",
+        "339-real-bundle-sdk",
+        "347-crosswindow-broadcastchannel-guarded",
+        "371-crosswindow-broadcastchannel-template-name",
+        "42-two-listeners.js"
+      ],
+      "note": "legacy rule straddles 16 fixture(s) (118-listener-readd.js, 160-listener-remove-reregister.js, 182-sourcemap-vue-bundle, 192-two-listeners-two-states.js, 201-sourcemap-chain, 202-sourcemap-chain-broken-map, 204-sourcemap-chain-inline, 206-sourcemap-chain-missing-source, 314-sdk-bus-forward-guarded.js, 316-sdk-bus-forward-data-guarded.js, 318-sdk-bus-project, 332-ternary-handler-choice.js, 339-real-bundle-sdk, 347-crosswindow-broadcastchannel-guarded, 371-crosswindow-broadcastchannel-template-name, 42-two-listeners.js) — entry-level split, not fixture-level; see makeSplit for the leakage-free split"
     },
     "seeded": [
       {
         "seed": "v11-20261208",
-        "train": 183,
-        "validation": 56,
-        "test": 63,
-        "testAccuracy": 0.8412698412698413,
-        "testCorrect": "53/63",
-        "validationAccuracy": 0.8928571428571429,
-        "validationCorrect": "50/56",
+        "train": 189,
+        "validation": 58,
+        "test": 62,
+        "testAccuracy": 0.8387096774193549,
+        "testCorrect": "52/62",
+        "validationAccuracy": 0.8620689655172413,
+        "validationCorrect": "50/58",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 41,
-            "correct": 41
+            "total": 40,
+            "correct": 40
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 4,
-            "correct": 2
+            "total": 5,
+            "correct": 4
           },
           "URL_COMPONENT_VALIDATION": {
             "total": 3,
             "correct": 0
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 5,
-            "correct": 5
+            "total": 4,
+            "correct": 4
           },
           "REGEX_VALIDATION": {
             "total": 4,
@@ -516,7 +558,7 @@
           },
           "INDIRECT_VALIDATION": {
             "total": 2,
-            "correct": 1
+            "correct": 0
           },
           "PARTIAL_VALIDATION": {
             "total": 1,
@@ -530,29 +572,29 @@
       },
       {
         "seed": "v11-seed-2",
-        "train": 179,
-        "validation": 57,
-        "test": 66,
-        "testAccuracy": 0.8636363636363636,
-        "testCorrect": "57/66",
-        "validationAccuracy": 0.8947368421052632,
-        "validationCorrect": "51/57",
+        "train": 185,
+        "validation": 59,
+        "test": 65,
+        "testAccuracy": 0.8769230769230769,
+        "testCorrect": "57/65",
+        "validationAccuracy": 0.8983050847457628,
+        "validationCorrect": "53/59",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
             "total": 44,
             "correct": 43
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 4,
+            "total": 5,
             "correct": 4
           },
           "URL_COMPONENT_VALIDATION": {
-            "total": 3,
-            "correct": 0
+            "total": 2,
+            "correct": 1
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 5,
-            "correct": 5
+            "total": 4,
+            "correct": 4
           },
           "REGEX_VALIDATION": {
             "total": 4,
@@ -578,25 +620,25 @@
       },
       {
         "seed": "v11-seed-3",
-        "train": 177,
-        "validation": 63,
+        "train": 181,
+        "validation": 66,
         "test": 62,
-        "testAccuracy": 0.8709677419354839,
-        "testCorrect": "54/62",
-        "validationAccuracy": 0.9047619047619048,
-        "validationCorrect": "57/63",
+        "testAccuracy": 0.8548387096774194,
+        "testCorrect": "53/62",
+        "validationAccuracy": 0.9090909090909091,
+        "validationCorrect": "60/66",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
             "total": 38,
             "correct": 37
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 7,
-            "correct": 6
+            "total": 9,
+            "correct": 8
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 5,
-            "correct": 5
+            "total": 4,
+            "correct": 4
           },
           "REGEX_VALIDATION": {
             "total": 4,
@@ -619,21 +661,21 @@
             "correct": 0
           },
           "URL_COMPONENT_VALIDATION": {
-            "total": 2,
-            "correct": 2
+            "total": 1,
+            "correct": 0
           }
         }
       }
     ],
-    "seededMean": 0.8586246489472296,
-    "seededMin": 0.8412698412698413,
-    "seededMax": 0.8709677419354839
+    "seededMean": 0.8568238213399505,
+    "seededMin": 0.8387096774193549,
+    "seededMax": 0.8769230769230769
   },
   "calibration": {
     "seed": "v11-20261208",
-    "ece": 0.059715364177997776,
-    "accuracy": 0.9047619047619048,
-    "total": 63,
+    "ece": 0.08855278383467344,
+    "accuracy": 0.8870967741935484,
+    "total": 62,
     "bins": [
       {
         "bin": 4,
@@ -642,10 +684,10 @@
           0.5
         ],
         "n": 1,
-        "correct": 0,
-        "meanConfidence": 0.44597073399068965,
-        "accuracy": 0,
-        "gap": 0.44597073399068965
+        "correct": 1,
+        "meanConfidence": 0.4821108149302963,
+        "accuracy": 1,
+        "gap": -0.5178891850697037
       },
       {
         "bin": 5,
@@ -653,11 +695,11 @@
           0.5,
           0.6
         ],
-        "n": 5,
-        "correct": 1,
-        "meanConfidence": 0.5383753627362713,
-        "accuracy": 0.2,
-        "gap": 0.3383753627362713
+        "n": 6,
+        "correct": 0,
+        "meanConfidence": 0.5133403231495903,
+        "accuracy": 0,
+        "gap": 0.5133403231495903
       },
       {
         "bin": 6,
@@ -667,21 +709,21 @@
         ],
         "n": 2,
         "correct": 2,
-        "meanConfidence": 0.6235176550271695,
+        "meanConfidence": 0.6288894847953651,
         "accuracy": 1,
-        "gap": -0.3764823449728305
+        "gap": -0.3711105152046349
       },
       {
-        "bin": 7,
+        "bin": 8,
         "range": [
-          0.7,
-          0.8
+          0.8,
+          0.9
         ],
-        "n": 2,
-        "correct": 1,
-        "meanConfidence": 0.76818308918545,
-        "accuracy": 0.5,
-        "gap": 0.26818308918545
+        "n": 1,
+        "correct": 0,
+        "meanConfidence": 0.8780108052282499,
+        "accuracy": 0,
+        "gap": 0.8780108052282499
       },
       {
         "bin": 9,
@@ -689,76 +731,76 @@
           0.9,
           1
         ],
-        "n": 53,
-        "correct": 53,
-        "meanConfidence": 0.9936813296749952,
+        "n": 52,
+        "correct": 52,
+        "meanConfidence": 0.9947671223433656,
         "accuracy": 1,
-        "gap": -0.0063186703250047715
+        "gap": -0.005232877656634383
       }
     ],
     "perClass": {
       "EXACT_ORIGIN_VALIDATION": {
-        "total": 41,
-        "correct": 41,
-        "meanConfidence": 0.9872645502380367,
+        "total": 40,
+        "correct": 40,
+        "meanConfidence": 0.9848030782578808,
         "accuracy": 1,
-        "gap": -0.01273544976196328
+        "gap": -0.015196921742119174
       },
       "NO_ORIGIN_ACCESS_OBSERVED": {
-        "total": 4,
-        "correct": 4,
-        "meanConfidence": 0.9331248779808881,
+        "total": 5,
+        "correct": 5,
+        "meanConfidence": 0.9878041895766785,
         "accuracy": 1,
-        "gap": -0.06687512201911194
+        "gap": -0.012195810423321518
       },
       "URL_COMPONENT_VALIDATION": {
         "total": 3,
         "correct": 0,
-        "meanConfidence": 0.5067781047031394,
+        "meanConfidence": 0.5037368002933483,
         "accuracy": 0,
-        "gap": 0.5067781047031394
+        "gap": 0.5037368002933483
       },
       "ALLOWLIST_VALIDATION": {
-        "total": 5,
-        "correct": 5,
-        "meanConfidence": 0.9737657310198579,
+        "total": 4,
+        "correct": 4,
+        "meanConfidence": 0.9883699615948733,
         "accuracy": 1,
-        "gap": -0.02623426898014214
+        "gap": -0.011630038405126664
       },
       "REGEX_VALIDATION": {
         "total": 4,
         "correct": 4,
-        "meanConfidence": 0.991786339479256,
+        "meanConfidence": 0.9813443130517976,
         "accuracy": 1,
-        "gap": -0.008213660520744015
+        "gap": -0.01865568694820241
       },
       "HOSTNAME_ONLY_VALIDATION": {
         "total": 2,
         "correct": 2,
-        "meanConfidence": 0.6235176550271695,
+        "meanConfidence": 0.6288894847953651,
         "accuracy": 1,
-        "gap": -0.3764823449728305
+        "gap": -0.3711105152046349
       },
       "INDIRECT_VALIDATION": {
         "total": 2,
-        "correct": 1,
-        "meanConfidence": 0.7138029193918627,
-        "accuracy": 0.5,
-        "gap": 0.2138029193918627
+        "correct": 0,
+        "meanConfidence": 0.5148055693188222,
+        "accuracy": 0,
+        "gap": 0.5148055693188222
       },
       "PARTIAL_VALIDATION": {
         "total": 1,
         "correct": 0,
-        "meanConfidence": 0.5768808720397353,
+        "meanConfidence": 0.5392203993798526,
         "accuracy": 0,
-        "gap": 0.5768808720397353
+        "gap": 0.5392203993798526
       },
       "UNKNOWN": {
         "total": 1,
         "correct": 0,
-        "meanConfidence": 0.76818308918545,
+        "meanConfidence": 0.8780108052282499,
         "accuracy": 0,
-        "gap": 0.76818308918545
+        "gap": 0.8780108052282499
       }
     }
   },
@@ -835,11 +877,11 @@
       "93-switch-exact.js",
       "25-dynamic-regex.js"
     ],
-    "evalSetSize": 296,
-    "baseAccuracy": 0.9527027027027027,
-    "baseCorrect": "282/296",
-    "feedbackAccuracy": 0.9527027027027027,
-    "feedbackCorrect": "282/296",
+    "evalSetSize": 303,
+    "baseAccuracy": 0.9636963696369637,
+    "baseCorrect": "292/303",
+    "feedbackAccuracy": 0.9636963696369637,
+    "feedbackCorrect": "292/303",
     "delta": 0,
     "note": "HYPOTHESIS_ONLY — feedback changes ranker training weights only; it never changes a deterministic verdict, a fixture label, or detection logic."
   },
@@ -849,7 +891,7 @@
       "crosswindow": {
         "errors": [
           {
-            "fixture": "348-crosswindow-messagechannel",
+            "fixture": "346-crosswindow-broadcastchannel-mismatch",
             "truth": "URL_COMPONENT_VALIDATION",
             "predicted": "EXACT_ORIGIN_VALIDATION"
           },
@@ -860,11 +902,6 @@
           },
           {
             "fixture": "347-crosswindow-broadcastchannel-guarded",
-            "truth": "URL_COMPONENT_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
-          },
-          {
-            "fixture": "345-crosswindow-broadcastchannel",
             "truth": "URL_COMPONENT_VALIDATION",
             "predicted": "EXACT_ORIGIN_VALIDATION"
           }
@@ -875,24 +912,24 @@
       "other": {
         "errors": [
           {
+            "fixture": "59-indirect-two-hop.js",
+            "truth": "INDIRECT_VALIDATION",
+            "predicted": "EXACT_ORIGIN_VALIDATION"
+          },
+          {
             "fixture": "60-indirect-negated.js",
             "truth": "INDIRECT_VALIDATION",
             "predicted": "EXACT_ORIGIN_VALIDATION"
           },
           {
-            "fixture": "76-origin-indexof-gap.js",
+            "fixture": "174-origin-indexof-zero.js",
             "truth": "PARTIAL_VALIDATION",
             "predicted": "ALLOWLIST_VALIDATION"
           },
           {
-            "fixture": "331-factory-call-unknown.js",
+            "fixture": "336-map-get-unknown-key.js",
             "truth": "UNKNOWN",
             "predicted": "NO_ORIGIN_ACCESS_OBSERVED"
-          },
-          {
-            "fixture": "22-cross-module-helper",
-            "truth": "INDIRECT_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
           },
           {
             "fixture": "08-partial-startswith.js",
@@ -900,14 +937,9 @@
             "predicted": "EXACT_ORIGIN_VALIDATION"
           },
           {
-            "fixture": "07-indirect-helper.js",
-            "truth": "INDIRECT_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
-          },
-          {
             "fixture": "173-origin-startswith-partial.js",
             "truth": "PARTIAL_VALIDATION",
-            "predicted": "ALLOWLIST_VALIDATION"
+            "predicted": "EXACT_ORIGIN_VALIDATION"
           }
         ],
         "candidateFeatures": [],
@@ -919,6 +951,16 @@
             "fixture": "317-sdk-bus-two-channels.js",
             "truth": "EXACT_ORIGIN_VALIDATION",
             "predicted": "NO_ORIGIN_ACCESS_OBSERVED"
+          },
+          {
+            "fixture": "337-real-bundle-react",
+            "truth": "NO_ORIGIN_ACCESS_OBSERVED",
+            "predicted": "UNKNOWN"
+          },
+          {
+            "fixture": "364-bus-module-collision",
+            "truth": "NO_ORIGIN_ACCESS_OBSERVED",
+            "predicted": "UNKNOWN"
           },
           {
             "fixture": "364-bus-module-collision",
@@ -960,6 +1002,49 @@
     "adoptMargin": 0.03,
     "mlpAdopted": false,
     "reason": "MLP on raw lexical features gains -0.014 seeded-mean over raw NB, below the 0.03 margin — NOT adopted; the raw NB ranker stays. The MLP result is recorded, not hidden.",
-    "embeddingTrial": null
+    "embeddingTrial": {
+      "attempts": [
+        {
+          "error": "TypeError: fetch failed — HeadersTimeoutError (undici) while pipeline() downloaded the model from the Hugging Face hub",
+          "method": "pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2') — Node fetch through the sandbox proxy",
+          "outcome": "failed before any embedding was produced",
+          "run": "2026-12-08 attempt 1"
+        },
+        {
+          "error": "same HeadersTimeoutError on the hub download (NODE_USE_ENV_PROXY=1 set)",
+          "method": "same, retry with NODE_USE_ENV_PROXY=1",
+          "outcome": "failed before any embedding was produced",
+          "run": "2026-12-08 attempt 2"
+        },
+        {
+          "error": null,
+          "method": "weights fetched with curl (proxy-aware, follows the hub 307 redirect) into local-model/ (config.json, tokenizer.json, tokenizer_config.json, vocab.txt, onnx/model_quantized.onnx, 23 MB), then pipeline('feature-extraction', 'local-model') with env.allowLocalModels=true, env.allowRemoteModels=false, env.localModelPath set to the trial dir",
+          "outcome": "succeeded — model loaded locally, 232 fixtures embedded",
+          "run": "2026-12-08 attempt 3 (local)"
+        }
+      ],
+      "cvFolds": [
+        0.894,
+        0.809,
+        0.804,
+        0.957,
+        0.87
+      ],
+      "cvMean": 0.867,
+      "decision": "NOT adopted in v11 — measured win is real, but the model is not shippable in this environment: the platform's own runtime (Node fetch) cannot download the weights (two HeadersTimeout failures through the proxy; only a manual curl fetch works), so adding @xenova/transformers as a dependency would break the reproducible pipeline on the committed tree, and vendoring 23 MB of weights + onnxruntime for a hypothesis-only ranking aid was not done without the owner deciding it. The embedding result is recorded as the non-circular baseline to beat; the shipped rankers stay the raw lexical NB (0.766 held-out) and the AST NB (0.934, circular by design). Adoption is deferred to v12 pending a vendored-weights / curl-fetch provisioning decision.",
+      "entries": 232,
+      "heldOutAccuracy": 0.894,
+      "heldOutCorrect": "42/47",
+      "heldOutRule": "index % 5 === 0 held-out, 3-NN on the rest",
+      "looAccuracy": 0.858,
+      "looCorrect": "199/232",
+      "looRule": "leave-one-out 3-NN (v4 protocol)",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "note": "This result SUPERSEDES the v4 figure (leave-one-out 3-NN 0.333). The v4 trial's setup is not reproducible from its notes; the v11 trial ran the stated protocol for real on all 232 single-file labelled fixtures (mean-pooled, L2-normalised embeddings of the first 4000 chars of source, cosine 3-NN) and measured 0.858 LOO. Both figures are recorded here so the discrepancy is visible, not hidden. The embedding signal is independent of the deterministic analyser (raw source text only), so its fair comparison is the raw lexical NB (held-out 0.766, CV 0.745), which it beats by 0.128 held-out / 0.122 CV — above the 0.03 adopt margin on accuracy, but adoption was still declined for the provisioning reasons above.",
+      "protocol": "mean-pooled, L2-normalised embeddings of the first 4000 chars of each single-file fixture source; cosine 3-NN; label = first origin state; 232 entries (project fixtures skipped, sender-only fixtures skipped — same entry set as npm run rank:raw)",
+      "reproduce": "curl the six weight files from https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main/ into <dir>/ (config.json, tokenizer.json, tokenizer_config.json, vocab.txt, onnx/model_quantized.onnx, onnx/config.json), npm install @xenova/transformers@2.17.2 in a scratch dir (NOT a repo dependency), then run src/rank/embedding-eval.mjs with EMBEDDING_MODEL_DIR=<dir>",
+      "vsRawNbCvGain": 0.122,
+      "vsRawNbHeldOutGain": 0.128
+    }
   }
 }

@@ -233,7 +233,7 @@ function runRankReport({ writeJson = true } = {}) {
     console.log(`    candidate features: ${d.candidateFeatures.map((c) => `${c.feature} (${Math.round(c.rateInTrueClass * 100)}% of true class)`).join(', ') || 'none'}`);
     console.log(`    next: ${d.nextExperiment}`);
   }
-  if (embedding) console.log(`Embedding trial (${embedding.model}): LOO 3-NN ${embedding.looAccuracy} held-out ${embedding.heldOutAccuracy} CV ${embedding.cvMean} — ${embedding.decision}`);
+  if (embedding) console.log(`Embedding trial (${embedding.model}): LOO 3-NN ${embedding.looAccuracy} (${embedding.looCorrect}) held-out ${embedding.heldOutAccuracy} (${embedding.heldOutCorrect}) CV ${embedding.cvMean} — ${embedding.decision.split(' — ')[0]}`);
   else console.log('Embedding trial: no result file (src/rank/embedding-trial.json absent) — see PHASE_REPORT for the trial outcome.');
   return report;
 }

@@ -1,21 +1,84 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v10.0.0** — fixtures 339 → 366, cross-window / storage / window.name /
-Referer taint (storage round-trips by key, window.name persistence,
-BroadcastChannel / MessageChannel carriers, postMessage chains with
-labelled window hops), server round-trip correlation (token-exchange
-sinks stitched to client leaks: compromised / defended / unverified),
-the v9 left-open items resolved (structural framework roles under
-minification, graph wrapper call sites, bus-module keying, sourcemap
-chain-end distinction), and a live cross-window demo flow.
+**v11.0.0** — neural self-learning, done honestly: seeded stratified
+train/val/test splits (the old index%5 rule is shown to straddle 16
+multi-listener fixtures, now recorded), calibration (ECE 0.089),
+a leakage guard for circular features, reviewer-feedback learning
+with provenance (6 decisions, delta +0.000), a pure-JS MLP trial
+(not adopted, −0.014) and a real embedding retry — MiniLM-L6-v2
+3-NN measures LOO 0.858 / held-out 0.894 / CV 0.867, beating the raw
+NB by 0.128 but NOT adopted (weights cannot be downloaded by the
+platform's own runtime; provisioning deferred to v12) — plus the
+v10 left-opens: dynamic-URL window edges, dynamic BroadcastChannel
+names, live localhost Referer confirmation, and body-shape
+token-exchange discovery. Fixtures 366 → 374. The verdict stays
+HYPOTHESIS_ONLY throughout.
 Synthetic fixtures + localhost runtime only. No live Gmail login, no real OAuth consent,
 no real codes/tokens/cookies, no unauthorized live-site testing.
 Secrets are redacted by default (keys / types / hashes only).
 Non-localhost URLs are refused unless explicitly allowlisted.
 
-Verified 2026-12-08: `npm test` 226/226, benchmark 366/366 fixtures,
+Verified 2026-12-08: `npm test` 244/244, benchmark 374/374 fixtures,
 listener/sender precision/recall 1.000, origin accuracy 1.000,
-resolution 0.983. See `PHASE_REPORT.md` for the v10 section.
+resolution 0.984. See `PHASE_REPORT.md` for the v11 section.
+
+## v11.0.0 — neural self-learning, done honestly + v10 left-opens resolved
+
+- **Fixtures 366 → 374** (`fixtures/368-375`, `fixtures/manifest.json`
+  v11.0.0): 368/369 dynamic window edges (window.open / iframe src
+  built from consts — chain leak); 370 dynamic URL from a parameter
+  (pinned: no edge, no chain); 371/372 BroadcastChannel names from a
+  template literal / concatenation (channel leak); 373/374 token
+  exchange by body shape (code + grant_type=authorization_code at a
+  non-/token URL); 375 body-shape negative (client_credentials
+  without the code, code with refresh_token — no exchange).
+- **Seeded split discipline** (`src/rank/splits.js`): train/val/test
+  60/20/20, seeded shuffle, stratified by label, grouped by fixture
+  so a fixture never straddles splits; reproducible from the seed.
+  Testing the OLD rule found it straddles 16 multi-listener fixtures
+  — the v4–v10 held-out numbers were never leakage-free, and that is
+  now recorded on the split instead of hidden.
+- **Calibration, leakage guard, feedback** (`src/rank/calibration.js`,
+  `src/rank/leakage.js`, `src/rank/feedback.js` + `feedback.json`):
+  NB probabilities are reported per bin with ECE (0.089; the 0.9–1.0
+  bin is calibrated, gap −0.005; mid bins are not); any feature that
+  encodes the label is caught and aborts the report; six reviewer
+  decisions with provenance become weighted ranker training signal
+  only — they never touch detection logic, and missing provenance or
+  a conflicting state is rejected. Measured delta: +0.000.
+- **Larger models, tried for real** (`src/rank/mlp.js`,
+  `src/rank/embedding-trial.json`, `src/rank/embedding-eval.mjs`):
+  pure-JS MLP on raw lexical features scores 0.703 seeded mean vs
+  raw NB 0.717 — not adopted. MiniLM-L6-v2 embeddings (3-NN) measure
+  LOO 0.858, held-out 0.894, CV 0.867 — beating the raw NB by 0.128
+  held-out — but NOT adopted: Node fetch cannot download the weights
+  in this environment (two HeadersTimeout failures; only curl works),
+  so the dependency is not shippable here. Full protocol, all three
+  attempts and the v4 0.333 discrepancy are recorded, not hidden.
+- **`npm run rank:report`** (`src/rank/report.js`, writes
+  `src/rank/report.json`): per-split numbers on three seeds, calibration,
+  feedback delta, and per-family error analysis — 14 errors in 4 families,
+  all pointing at analyser gaps (finer validation kinds, the origin-read
+  fact on bus listeners), not ranking gaps.
+- **v10 left-opens — three resolved, two pinned**: window.open /
+  iframe src from consts now resolve through the const fixpoint and
+  stitch cross-window chains; BroadcastChannel names from template
+  literals / concatenations resolve; the Referer header is confirmed
+  LIVE on localhost (full callback URL arrives; no-referrer suppresses
+  it); token exchanges are recognised by body shape
+  (code + grant_type=authorization_code, PARTIALLY_RESOLVED). A
+  factory returning different handlers per branch (331) and an
+  all-unresolvable ternary (336) stay UNKNOWN by design.
+- Verified: `npm test` **244/244** (was 226; +18 v11 tests), benchmark
+  **374/374 NO_REGRESSION** (listener P/R 1.000, tp=309; sender P/R
+  1.000, tp=203; origin accuracy 1.000, resolution 0.984);
+  `npm run rank` held-out 0.935 (58/62), 5-fold CV 0.948,
+  HYPOTHESIS_ONLY (deterministic 1.000); `rank:raw` held-out 0.766
+  (36/47), CV 0.745; `rank:report` seeded test mean 0.926;
+  `rank:taint` CV 0.747, held-out 0.667 (4/6); gap 5 unresolved
+  (14/120/195 by design + pinned gaps 331/336). Two pre-existing
+  expectations were updated because the set grew: the manifest-count
+  tests 366 → 374.
 
 ## v10.0.0 — fixtures 339 → 366, cross-window taint, server round-trip correlation, v9 left-opens resolved
 
@@ -365,8 +428,8 @@ dance-break matrix proves the landing-page half. The dance-break matrix
 mutations and observes whether the credential stays in the landing URL with
 gadgets firing: **4/4 covered** (CDP).
 
-**3. Fixtures as regression only.** The 366 fixtures stay green (benchmark
-366/366, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
+**3. Fixtures as regression only.** The 374 fixtures stay green (benchmark
+374/374, NO_REGRESSION). The 25 taint fixtures (`fixtures/taint/`, manifest
 v2) are hand-labelled leak kinds; the static engine matches 25/25. The
 taint ranker (`npm run rank:taint`) is hypothesis-only: 27 labelled entries,
 5-fold CV mean 0.747, held-out 0.667 (4/6) — it ranks ambiguous paths for
@@ -445,9 +508,10 @@ versioned knowledge store, promotion gate).
 ## Run it
 ```bash
 npm install
-npm test            # 226 tests (incl. runtime demo-flow tests on both providers)
-npm run benchmark   # 366 synthetic fixtures
+npm test            # 244 tests (incl. runtime demo-flow tests on both providers)
+npm run benchmark   # 374 synthetic fixtures
 npm run rank        # ranking-layer held-out evaluation + 5-fold CV
+npm run rank:report # self-improvement report: per-split numbers, calibration, feedback, error families
 npm run rank:raw    # raw lexical classifier (no deterministic features)
 npm run rank:taint  # taint ranker (hypothesis-only) — CV + held-out + review queue
 npm run gap         # benchmark + gap report

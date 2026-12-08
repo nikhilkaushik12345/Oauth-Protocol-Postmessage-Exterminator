@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-08T01:02:56.956Z",
+  "generatedAt": "2026-12-08T03:12:09.433Z",
   "analysisVersion": "2.0.0",
   "benchmark": {
-    "fixtures": 366,
-    "passed": 366,
+    "fixtures": 374,
+    "passed": 374,
     "failed": [],
     "listener": {
-      "tp": 302,
+      "tp": 309,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "sender": {
-      "tp": 193,
+      "tp": 203,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "originClassificationAccuracy": 1,
-    "originResolutionRate": 0.9834437086092715,
+    "originResolutionRate": 0.9838187702265372,
     "promotion": "NO_REGRESSION"
   },
   "perStateAccuracy": [
@@ -35,14 +35,14 @@
       "total": 5
     },
     {
-      "state": "URL_COMPONENT_VALIDATION",
-      "accuracy": 1,
-      "total": 6
-    },
-    {
       "state": "INDIRECT_VALIDATION",
       "accuracy": 1,
       "total": 7
+    },
+    {
+      "state": "URL_COMPONENT_VALIDATION",
+      "accuracy": 1,
+      "total": 8
     },
     {
       "state": "HOSTNAME_ONLY_VALIDATION",
@@ -62,7 +62,7 @@
     {
       "state": "NO_ORIGIN_ACCESS_OBSERVED",
       "accuracy": 1,
-      "total": 27
+      "total": 32
     },
     {
       "state": "EXACT_ORIGIN_VALIDATION",

@@ -263,6 +263,28 @@ test('v11 pinned gaps: factory-per-branch and all-unresolvable ternary stay UNKN
   assert.deepEqual(analyzeFile(FX('195-function-constructor-unknown.js')).originAnalyses.map((o) => o.state), ['UNKNOWN']);
 });
 
+// ---- 1d. Larger local model (embedding) — measured win, not adopted ----
+test('v11 embedding trial: measured numbers recorded; model NOT adopted as a dependency', () => {
+  const trial = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'rank', 'embedding-trial.json'), 'utf8'));
+  assert.equal(trial.model, 'Xenova/all-MiniLM-L6-v2');
+  assert.equal(trial.entries, 232);
+  assert.equal(trial.looAccuracy, 0.858);
+  assert.equal(trial.looCorrect, '199/232');
+  assert.equal(trial.heldOutAccuracy, 0.894);
+  assert.equal(trial.heldOutCorrect, '42/47');
+  assert.equal(trial.cvMean, 0.867);
+  // It beats the raw lexical NB (held-out 0.766, CV 0.745) by a real
+  // margin — and is STILL not adopted: the weights cannot be fetched
+  // by the platform's own runtime (two Node-fetch download failures),
+  // so the dependency is not shippable here. The decision is pinned.
+  assert.ok(trial.decision.startsWith('NOT adopted in v11'));
+  assert.ok(trial.attempts.length === 3, 'all three attempts recorded, failures included');
+  assert.ok(trial.attempts.some((a) => a.outcome.startsWith('failed')), 'download failures recorded, not hidden');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.ok(!pkg.dependencies['@xenova/transformers'], 'no embedding dependency added without a shippable provisioning path');
+  assert.ok(!pkg.dependencies['onnxruntime-node'], 'no onnxruntime dependency added');
+});
+
 // ---- Manifest ----
 test('v11 manifest: 374 fixtures at version 11.0.0', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
