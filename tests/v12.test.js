@@ -78,7 +78,7 @@ test('v12 generator: committed generated/ matches a fresh generation exactly', (
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
   const genEntries = manifest.fixtures.filter((fx) => (fx.file || '').startsWith('generated/'));
   assert.equal(genEntries.length, 1088, `manifest must hold 1088 generated entries, got ${genEntries.length}`);
-  assert.equal(manifest.fixtures.length, 1475, `manifest total must be 1475, got ${manifest.fixtures.length}`); // v13: 1463 + 12 pinning fixtures (377-388)
+  assert.equal(manifest.fixtures.length, 1477, `manifest total must be 1477, got ${manifest.fixtures.length}`); // v13: 1463 + 14 pinning fixtures (377-390)
   for (const fx of genEntries) assert.ok(fs.existsSync(FX(fx.file)), `${fx.file} exists`);
 });
 
@@ -422,31 +422,39 @@ test('v12 feedback bulk: learning report applies the 6 decisions with provenance
 });
 
 // ---- 8. rank:report pins (committed artifact, cheap read — no re-run) ----
-test('v12 rank:report: committed report.json pins the v12 numbers', () => {
+test('v12 rank:report: committed report.json pins the v12 numbers — updated by v13 to the v13 numbers (disclosed, same pattern as v8–v12)', () => {
   const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'rank', 'report.json'), 'utf8'));
-  assert.equal(report.version, '12.0.0');
+  assert.equal(report.version, '13.0.0');
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
-  // Main NB seeded mean 0.926 (v11) -> 0.994: the generated fixtures are
-  // regular, so AST features generalise better. Raw NB 0.717 -> 0.544
-  // and MLP-raw 0.703 -> 0.444 for the mirror reason (identical lexical
-  // surface across states); both stay hypothesis-only baselines.
+  // Main NB seeded mean 0.926 (v11) -> 0.994 (v12) -> 0.999 (v13): the
+  // v13 guard-linking fixes (switch/&&/ternary/bus/indexOf) give the
+  // ranker the guardedSink fact it was missing. Legacy held-out is now
+  // 1.000 (283/283). Raw NB 0.717 -> 0.544 (v12) -> 0.963 (v13): the v13
+  // validation-construct lexical flags (includes/startsWith/indexOf/
+  // .test/new URL/helper-call) name the construct the old presence flags
+  // could not see on template-identical fixtures. MLP-raw follows
+  // 0.703 -> 0.444 -> 0.831; both stay hypothesis-only baselines, and
+  // the MLP is still not adopted (it trails the raw NB by 0.131).
   assert.ok(report.mainNbAst.seededMean > 0.98 && report.mainNbAst.seededMean <= 1, `main NB seeded mean ${report.mainNbAst.seededMean}`);
-  assert.ok(report.rawNbLexical.seededMean > 0.5 && report.rawNbLexical.seededMean < 0.6, `raw NB seeded mean ${report.rawNbLexical.seededMean}`);
-  assert.equal(report.largerModelDecision.mlpAdopted, false, 'MLP still not adopted (gain -0.100)');
+  assert.ok(report.rawNbLexical.seededMean > 0.9 && report.rawNbLexical.seededMean <= 1, `raw NB seeded mean ${report.rawNbLexical.seededMean}`);
+  assert.equal(report.largerModelDecision.mlpAdopted, false, 'MLP still not adopted (gain -0.131)');
   assert.ok(report.calibration.ece < 0.01, `calibration ECE ${report.calibration.ece} (v11: 0.089)`);
-  // Feedback delta +0.000 (v11, eval n=303) -> +0.002 (v12, eval n=1392):
-  // the same 6 decisions now move 3 entries on the much larger eval set.
+  // Feedback delta +0.000 (v11, eval n=303) -> +0.002 (v12, eval n=1392)
+  // -> +0.000 (v13, eval n=1406): the same 6 decisions now move 0
+  // entries on the larger eval set (base 1403/1406 is already near the
+  // ceiling). The bulk loader is unchanged; the reviewer set is still 6.
   assert.equal(report.feedbackLearning.applied, 6);
-  assert.equal(report.feedbackLearning.baseCorrect, '1384/1392');
-  assert.equal(report.feedbackLearning.feedbackCorrect, '1387/1392');
-  assert.ok(Math.abs(report.feedbackLearning.delta - 0.0021551724137931494) < 1e-9, `feedback delta ${report.feedbackLearning.delta}`);
-  // Error families 14 in 4 (v11) -> 5 in 2: the v11 analyser work paid
-  // off — BroadcastChannel URL_COMPONENT->EXACT confusions (346, 347)
-  // and bus origin-read errors (317, 364) are gone; what remains is
-  // switch (93, 46) and framework/bus (337 x2, 318) ranker misses on
-  // fixtures the analyser itself gets right.
-  assert.equal(report.errorFamilies.totalErrors, 5);
-  assert.deepEqual(Object.keys(report.errorFamilies.byFamily).sort(), ['framework/bus', 'switch']);
+  assert.equal(report.feedbackLearning.baseCorrect, '1403/1406');
+  assert.equal(report.feedbackLearning.feedbackCorrect, '1403/1406');
+  assert.ok(Math.abs(report.feedbackLearning.delta - 0) < 1e-9, `feedback delta ${report.feedbackLearning.delta}`);
+  // Error families 14 in 4 (v11) -> 5 in 2 (v12) -> 1 in 1 (v13): the v13
+  // analyser work closed the switch family (93, 46) and the framework/bus
+  // family (337 x2, 318). What remains is a single 94 miss: the sink in
+  // a switch `default:` branch is unguarded BY DESIGN (the analyser is
+  // right), and the NB double-counts guardedSink/unguardedSink against
+  // the hasExact fact. No conjunction feature was added to game it.
+  assert.equal(report.errorFamilies.totalErrors, 1);
+  assert.deepEqual(Object.keys(report.errorFamilies.byFamily).sort(), ['switch']);
   // Embedding opt-in numbers, as committed by npm run rank:embedding.
   const optIn = report.largerModelDecision.embeddingOptIn;
   assert.equal(optIn.handwritten.looCorrect, '199/233');

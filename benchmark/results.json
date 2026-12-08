@@ -1,9 +1,9 @@
 {
-  "fixtures": 1463,
-  "passed": 1463,
+  "fixtures": 1477,
+  "passed": 1477,
   "failed": [],
   "listener": {
-    "tp": 1398,
+    "tp": 1412,
     "fp": 0,
     "fn": 0,
     "precision": 1,
@@ -17,7 +17,7 @@
     "recall": 1
   },
   "originClassificationAccuracy": 1,
-  "originResolutionRate": 0.9964234620886981,
+  "originResolutionRate": 0.9964589235127479,
   "rows": [
     {
       "file": "01-exact-origin.js",
@@ -7147,6 +7147,258 @@
         "STATIC"
       ],
       "notes": "v12: protocol-only check on new URL(event.origin) — genuine URL-component validation",
+      "correlations": 0
+    },
+    {
+      "file": "377-logical-and-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: short-circuit guard `origin === X && sink` — sink guarded (same shape as 337's minified app listener)",
+      "correlations": 0
+    },
+    {
+      "file": "378-logical-and-negated.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: negated short-circuit `origin !== X && sink` — exact check exists, sink unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "379-ternary-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: ternary guard — sink in the consequent of an exact check is guarded",
+      "correlations": 0
+    },
+    {
+      "file": "380-ternary-negated-alternate.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: negated ternary — sink in the alternate of a `!==` test is guarded",
+      "correlations": 0
+    },
+    {
+      "file": "381-positive-return-unguarded.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: polarity pin — `if (origin === X) return;` leaves the sink after it unguarded (pre-v13 wrongly guarded)",
+      "correlations": 0
+    },
+    {
+      "file": "382-negative-if-unguarded.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: polarity pin — sink inside `if (origin !== X)` is unguarded (pre-v13 wrongly guarded)",
+      "correlations": 0
+    },
+    {
+      "file": "383-switch-fallthrough-guarded.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: switch fall-through between two full-URL cases — sink in the second case guarded",
+      "correlations": 0
+    },
+    {
+      "file": "384-switch-default-fallthrough.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: break-less default first — default sink and URL-case sink both unguarded (fall-through from default)",
+      "correlations": 0
+    },
+    {
+      "file": "385-minified-one-line-return.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: minified one-line early return — column-aware linking marks the sink guarded",
+      "correlations": 0
+    },
+    {
+      "file": "386-or-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: disjunctive guard — either exact comparison holding validates the consequent",
+      "correlations": 0
+    },
+    {
+      "file": "387-negated-guard-return.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: negated guard `if (!(origin === X)) return;` — sink after it guarded",
+      "correlations": 0
+    },
+    {
+      "file": "388-switch-default-break-guarded.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: break'd default before the URL case — case sink guarded (contrast 384)",
+      "correlations": 0
+    },
+    {
+      "file": "389-boolean-false-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "gotStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: boolean-literal comparison `includes(...) === false` negates the check — return in its consequent validates the sink after it",
+      "correlations": 0
+    },
+    {
+      "file": "390-indexof-present-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "gotStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v13: indexOf present-check `!== -1` is positive — sink in its consequent is guarded (contrast 58/76/168)",
       "correlations": 0
     },
     {

@@ -17,6 +17,18 @@ const RAW_FEATURE_NAMES = [
   'ifCount', 'returnCount', 'tryCount', 'awaitCount', 'thenCalls',
   'destructuringCount', 'templateLiterals', 'callCount', 'stringLiterals',
   'lengthBucket', 'hasSwitch', 'hasSetOrMap', 'hasJson', 'hasUrlSearchParams',
+  // v13: validation-construct surface, still source-text only (no analyser
+  // output). The generated corpus shares identical boilerplate across
+  // states, so the old flags could not separate EXACT / PARTIAL /
+  // HOSTNAME / URL_COMPONENT / INDIRECT — every one of them is `if` +
+  // `return` + an origin mention + an https literal. These flags name
+  // the construct itself (includes / startsWith / indexOf / .test /
+  // new URL + component / helper-call name), which DOES vary by kind.
+  // Measured before/after on the seeded splits in rank:report; adopted
+  // only if the raw NB seeded mean rises.
+  'hasIncludes', 'hasStartsWith', 'hasIndexOf', 'hasEndsWith', 'hasSomeCall',
+  'hasFindCall', 'hasTestCall', 'hasMatchCall', 'hasNewURL', 'hasHostnameProp',
+  'hasProtocolProp', 'hasLocationOrigin', 'hasHelperCall', 'hasNotEqual',
 ];
 
 function countRe(content, re) {
@@ -52,6 +64,21 @@ function rawFeaturesForSource(content) {
   f.hasSetOrMap = countRe(content, /\b(Set|Map)\b/g) > 0 ? 1 : 0;
   f.hasJson = countRe(content, /JSON\.(parse|stringify)/g) > 0 ? 1 : 0;
   f.hasUrlSearchParams = countRe(content, /URLSearchParams/g) > 0 ? 1 : 0;
+  // v13 validation-construct flags (source text only).
+  f.hasIncludes = countRe(content, /\.includes\s*\(/g) > 0 ? 1 : 0;
+  f.hasStartsWith = countRe(content, /\.startsWith\s*\(/g) > 0 ? 1 : 0;
+  f.hasIndexOf = countRe(content, /\.indexOf\s*\(/g) > 0 ? 1 : 0;
+  f.hasEndsWith = countRe(content, /\.endsWith\s*\(/g) > 0 ? 1 : 0;
+  f.hasSomeCall = countRe(content, /\.some\s*\(/g) > 0 ? 1 : 0;
+  f.hasFindCall = countRe(content, /\.find\s*\(/g) > 0 ? 1 : 0;
+  f.hasTestCall = countRe(content, /\.test\s*\(/g) > 0 ? 1 : 0;
+  f.hasMatchCall = countRe(content, /\.match\s*\(/g) > 0 ? 1 : 0;
+  f.hasNewURL = countRe(content, /new\s+URL\s*\(/g) > 0 ? 1 : 0;
+  f.hasHostnameProp = countRe(content, /\.hostname\b/g) > 0 ? 1 : 0;
+  f.hasProtocolProp = countRe(content, /\.protocol\b/g) > 0 ? 1 : 0;
+  f.hasLocationOrigin = countRe(content, /location\.origin\b/g) > 0 ? 1 : 0;
+  f.hasHelperCall = countRe(content, /\b(trust\w*|valid\w*|allow\w*|check\w*|is[A-Z]\w*)\s*\(/g) > 0 ? 1 : 0;
+  f.hasNotEqual = countRe(content, /!==/g) > 0 ? 1 : 0;
   return f;
 }
 

@@ -278,10 +278,66 @@ function analyseControlFlow({ fnNode, validations, sinks, content }) {
       if (l === -1 && r === -1) return -1;
       return 0;
     }
+    if (node.type === 'BinaryExpression') {
+      // Same indexOf-sentinel / boolean-literal special cases as origin.js
+      // (v13): `indexOf(...) === -1` is negative, `=== false` flips the
+      // other side. They run before the validation-expression fallback,
+      // whose recorded operator (`===` for the indexOf PARTIAL validation)
+      // would otherwise misread them.
+      const idx = indexOfComparisonPolarity(node);
+      if (idx !== null) return idx;
+      const bl = booleanLiteralPolarity(node);
+      if (bl !== null) return bl;
+    }
     const s = exprStr(node);
     const hit = (validations || []).find((v) => v.expression && s.includes(v.expression.slice(0, 30)));
     if (hit) return (hit.operator === '!==' || hit.operator === '!=') ? -1 : 1;
     return 0;
+  };
+  // v13 helpers for polarityOfTest (see origin.js for the semantics).
+  const indexOfComparisonPolarity = (node) => {
+    if (node.type !== 'BinaryExpression') return null;
+    const sides = [node.left, node.right];
+    const callSide = sides.find((s) => s && s.type === 'CallExpression' && s.callee && s.callee.type === 'MemberExpression' &&
+      (s.callee.property.name === 'indexOf' || s.callee.property.value === 'indexOf'));
+    if (!callSide) return null;
+    // Babel parses `-1` as UnaryExpression(-, NumericLiteral 1), never as
+    // a NumericLiteral with value -1 — resolve the numeric value first.
+    const numValue = (s) => {
+      if (!s) return null;
+      if (s.type === 'NumericLiteral') return s.value;
+      if (s.type === 'UnaryExpression' && s.operator === '-' && s.argument && s.argument.type === 'NumericLiteral') return -s.argument.value;
+      if (s.type === 'UnaryExpression' && s.operator === '+' && s.argument && s.argument.type === 'NumericLiteral') return s.argument.value;
+      return null;
+    };
+    const numSide = sides.find((s) => numValue(s) !== null);
+    if (!numSide) return null;
+    const numVal = numValue(numSide);
+    if (numVal !== -1 && numVal !== 0) return null;
+    const flipped = node.left === numSide;
+    const op = flipped ? ({ '===': '===', '!==': '!==', '==': '==', '!=': '!=', '>': '<', '>=': '<=', '<': '>', '<=': '>=' }[node.operator] || node.operator) : node.operator;
+    if (numVal === -1) {
+      if (op === '===' || op === '==') return -1;
+      if (op === '!==' || op === '!=') return 1;
+      if (op === '<' || op === '<=') return -1;
+      if (op === '>' || op === '>=') return 1;
+      return 0;
+    }
+    if (op === '===' || op === '==') return 1;
+    if (op === '!==' || op === '!=') return -1;
+    return 0;
+  };
+  const booleanLiteralPolarity = (node) => {
+    if (node.type !== 'BinaryExpression') return null;
+    const sides = [node.left, node.right];
+    const litSide = sides.find((s) => s && s.type === 'BooleanLiteral');
+    if (!litSide) return null;
+    const other = node.left === litSide ? node.right : node.left;
+    const p = polarityOfTest(other);
+    if (p === 0) return null;
+    if (node.operator === '===' || node.operator === '==') return litSide.value ? p : -p;
+    if (node.operator === '!==' || node.operator === '!=') return litSide.value ? -p : p;
+    return null;
   };
   const guards = [];
   const hasValidationIn = (node) => polarityOfTest(node) !== 0;
@@ -353,7 +409,7 @@ function analyseControlFlow({ fnNode, validations, sinks, content }) {
         if (g.kind === 'validated-if' && g.alternateRange && g.polarity === -1 && posInRange(pos, g.alternateRange)) {
           guardKind = 'inside-validated-branch'; validationLinked = true; break;
         }
-        if (g.kind === 'validated-if' && g.consequentReturns && g.polarity === -1 && g.consequentRange && posBefore(g.consequentRange.end, pos)) {
+        if (g.kind === 'validated-if' && g.consequentReturns && g.polarity === -1 && g.consequentRange && !posBefore(pos, g.consequentRange.end)) {
           guardKind = 'after-early-return-guard'; validationLinked = true; break;
         }
         if (g.kind === 'validated-if' && g.alternateRange && g.polarity === 1 && posInRange(pos, g.alternateRange)) {

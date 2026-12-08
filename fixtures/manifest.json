@@ -4306,6 +4306,26 @@
       "notes": "v13: break'd default before the URL case \u2014 case sink guarded (contrast 384)"
     },
     {
+      "file": "389-boolean-false-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: boolean-literal comparison `includes(...) === false` negates the check \u2014 return in its consequent validates the sink after it"
+    },
+    {
+      "file": "390-indexof-present-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "ALLOWLIST_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v13: indexOf present-check `!== -1` is positive \u2014 sink in its consequent is guarded (contrast 58/76/168)"
+    },
+    {
       "file": "generated/gen-inline-exact-literal-wildcard-direct.js",
       "listeners": 1,
       "senders": 1,

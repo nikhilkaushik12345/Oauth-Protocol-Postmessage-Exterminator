@@ -1,0 +1,213 @@
+{
+ "codeql": {
+  "agreeNoOrigin": 112,
+  "command": "codeql database create db-fixtures-v13 --language=javascript --source-root=fixtures && codeql database analyze db-fixtures-v13 <both queries> --format=csv --additional-packs=codeql-repo",
+  "findings": 775,
+  "install": "codeql-cli-binaries codeql-linux64.zip + sparse clone of github.com/github/codeql at tag codeql-cli/v2.27.6 (already present from v3; /home/hatch/codeql-work)",
+  "knownHistory": {
+   "fixture02Agree": true,
+   "fixture74FalsePositivePersists": true,
+   "fixture74Note": "74-url-object-origin.js (new URL(event.origin).origin exact check) is still flagged by CodeQL \u2014 URL-wrapped exact comparison, not recognised by its direct-comparison model. The platform resolves it to EXACT.",
+   "indexOfStillMissed": true,
+   "regexFromConfigStillMissed": true,
+   "setMapSwitchNote": "57/91/92/178 (Set/Map allowlist), 46/93/94/383/384/388 (switch-case) still flagged by CodeQL; the platform resolves both. The 3 new v13 switch fixtures (383/384/388) are the only new MOC findings vs the pre-v13 run (770 -> 773).",
+   "setMapSwitchStillMissed": true,
+   "unknownAbstained": true,
+   "unknownAbstainedFixtures": [
+    "14-unresolved-callback.js",
+    "120-function-constructor.js",
+    "195-function-constructor-unknown.js",
+    "331-factory-call-unknown.js",
+    "336-map-get-unknown-key.js"
+   ],
+   "unknownAbstainedNote": "Neither tool flags the UNKNOWN fixtures \u2014 both correctly abstain where the handler body is not statically visible. The platform records UNKNOWN, never invents a verdict."
+  },
+  "missedUnguarded": 6,
+  "missedUnguardedFixtures": [
+   "337-real-bundle-react",
+   "345-crosswindow-broadcastchannel",
+   "346-crosswindow-broadcastchannel-mismatch",
+   "348-crosswindow-messagechannel",
+   "371-crosswindow-broadcastchannel-template-name",
+   "372-crosswindow-broadcastchannel-concat-name"
+  ],
+  "missedUnguardedNote": "Genuine CodeQL misses: 337 is a minified React bundle whose handler CodeQL's model does not resolve; 345/346/348/371/372 are BroadcastChannel/MessageChannel receivers (channel.onmessage / port.onmessage), not window message handlers \u2014 MissingOriginCheck only models window handlers. The analyser finds all six (NO_ORIGIN).",
+  "missingOriginCheck": 773,
+  "originAccessedNoValidation": 72,
+  "originAccessedNote": "Origin read but no validation established \u2014 CodeQL flags, the analyser names the finer state. Agreement on the substance (no validation), not a contradiction.",
+  "outOfManifestFlags": [
+   "taint/03-unguarded-receipt.js",
+   "taint/12-weak-hostname.js",
+   "taint/18-url-echo.js"
+  ],
+  "outOfManifestNote": "Taint corpus, not the benchmark manifest. 03 is genuinely unguarded (agree); 12 is a weak-hostname receipt (consistent); 18 is a url-echo-send handler with no origin check (consistent).",
+  "postMessageStar": 2,
+  "postMessageStarFiles": [
+   "340-crosswindow-storage-leak/reader.js",
+   "342-crosswindow-storage-sanitised/reader.js"
+  ],
+  "postMessageStarNote": "First Star hits ever (v3-v5: 0). Both readers post storage-read data to '*'; the analyser agrees both projects have WILDCARD senders. 342 is the sanitised variant \u2014 the query fires on the data flow regardless of sanitisation, which is a scope note, not a contradiction.",
+  "queries": [
+   "javascript/ql/src/Security/CWE-201/PostMessageStar.ql (js/cross-window-information-leak)",
+   "javascript/ql/src/Security/CWE-020/MissingOriginCheck.ql (js/missing-origin-check)"
+  ],
+  "toolMissByState": {
+   "ALLOWLIST_VALIDATION": 77,
+   "EXACT_ORIGIN_VALIDATION": 7,
+   "EXACT_ORIGIN_VALIDATION/REGEX_VALIDATION": 1,
+   "HOSTNAME_ONLY_VALIDATION": 81,
+   "INDIRECT_VALIDATION": 3,
+   "PARTIAL_VALIDATION": 148,
+   "REGEX_VALIDATION": 180,
+   "URL_COMPONENT_VALIDATION": 89
+  },
+  "toolMissGenerated": 536,
+  "toolMissHandWritten": 50,
+  "toolMissValidated": 586,
+  "version": "2.27.6"
+ },
+ "corpus": {
+  "analyser": "1477/1477 passed, listener P/R 1.000 (tp=1412), sender P/R 1.000 (tp=748), origin accuracy 1.000, resolution 0.996, NO_REGRESSION",
+  "fixtures": 1477,
+  "generated": 1088,
+  "handWritten": 389,
+  "manifest": "fixtures/manifest.json"
+ },
+ "date": "2026-12-08",
+ "divergenceAccounting": {
+  "classes": [
+   "platform-miss",
+   "tool-miss",
+   "tool-false-positive",
+   "agree"
+  ],
+  "codeql": {
+   "agree": 184,
+   "agreeNote": "112 NO_ORIGIN fixtures + 72 origin-accessed-no-validation fixtures.",
+   "platformMiss": 0,
+   "platformMissNote": "No CodeQL finding exposed a platform miss: every flagged fixture is either genuinely unguarded (agree), origin-accessed without validation (agree on substance), or validated in a way CodeQL's model does not recognise (tool-miss). The platform has no miss against any CodeQL finding.",
+   "toolFalsePositive": 1,
+   "toolFalsePositiveNote": "Fixture 74 (URL-wrapped exact check) is the one CodeQL false positive: the check IS exact, CodeQL flags it anyway. Recorded as a known divergence since v3, still present in v13.",
+   "toolMiss": 586,
+   "toolMissNote": "586 fixtures whose validations CodeQL's exact-comparison-only model does not recognise (regex 180, partial 148, URL-component 89, hostname-only 81, allowlist 77, exact 7 incl. the URL-wrapped 74 and switch 46/93/94/383/384/388, indirect 3, exact/regex 1).",
+   "toolMissedDetections": 6,
+   "toolMissedDetectionsNote": "CodeQL missed 6 genuinely-unguarded fixtures the analyser finds (337 minified bundle + 345/346/348/371/372 BroadcastChannel/MessageChannel receivers). A tool false-negative, counted separately from the 586 flagged-validated tool-misses."
+  },
+  "semgrep": {
+   "agree": 332,
+   "agreeNote": "317 wildcard fixtures + 15 genuinely-unguarded innerHTML fixtures (327 + 17 findings, with 298/384 double-counted per sink).",
+   "platformMiss": 0,
+   "platformMissNote": "No Semgrep finding exposed a platform miss. Two platform corrections moved WITH the cross-check: 170 (false-guarded -> unguarded) and 93 (unguarded -> guarded via switch linking).",
+   "toolFalsePositive": 0,
+   "toolFalsePositiveNote": "The innerHTML rule is a locator, not a verdict: its 81 guarded-only hits are not false positives of the RULE as documented (it flags the sink pattern; the guard is out of scope for it). Counted as tool-limitation, not FP.",
+   "toolMiss": 41,
+   "toolMissNote": "41 unguarded innerHTML fixtures the locator cannot see (registration shape or data style). No platform miss among them."
+  }
+ },
+ "extensions": {
+  "comparison": "documented",
+  "domInvader": {
+   "documentedBehavioursCompared": [
+    "canary taint: random marker injected into URL params/forms/WebSocket/web messages; finding = canary reaching a sink unsanitised",
+    "origin-spoofing probes: fake origin that both starts and ends with the true origin's domain, catching startsWith/endsWith/unanchored-regex checks",
+    "automated message generation: infers expected payload shape, follows up along new code paths",
+    "cross-domain leak detection: URL-derived data sent to another origin",
+    "severity/confidence grading from sink type + whether tainted data reached it"
+   ],
+   "platformCoverage": "Canary tracer (src/runtime/canary.js) injects a unique synthetic credential into the localhost Dirty Dance demo flows and reports per-canary sink reachability; origin-spoofing shapes (startsWith/endsWith/unanchored regex) are covered statically by fixtures 08/75/107/108/110/171/172/173/175/176/273/274/276 and the PARTIAL/HOSTNAME_ONLY states; cross-domain leak detection is covered by the taint leak channels (storage/window.name/Referer) and the crosswindow fixtures 340-372. What DOM Invader adds that the platform does not: live-browser automated message generation against real handlers. What the platform adds that DOM Invader does not (documented): static validation-to-operation linking with guard polarity, per-listener state splitting, and a 1477-fixture labelled corpus with measured precision/recall.",
+   "status": "not-run"
+  },
+  "fancyTracker": {
+   "documentedModel": "Dynamic passive browser extension (Frans Rosen postMessage-tracker lineage; FancyTracker MV3, Firefox port): hooks addEventListener in every frame, unwraps wrapper/bound listeners, triages interesting values (UUIDs, HTML, blob URLs). No static analysis, no fuzzing in the original.",
+   "platformCoverage": "Listener inventory + wrapper/bound unwrapping are static here (fixtures 10/21/32/86/112/134/136-139/254/255/289/290/327/328); interesting-value triage is the taint layer's sink kinds. A passive runtime hook is not reproduced \u2014 the platform's runtime tracer (CDP) records live sessions instead.",
+   "status": "not-run"
+  },
+  "frogPost": {
+   "documentedModel": "Browser extension (Black Hat Arsenal Europe 2025) that extracts guards before fuzzing, inventories hidden/zombie listeners, and fuzzes handlers with a payload list. Single-site interactive tool, not a headless at-scale scanner. No published precision/recall on postMessage handlers in the pages read.",
+   "platformCoverage": "Guard extraction is the platform's static origin analysis (validation kinds + polarity + linking); zombie/hidden listeners are the discovery layer (aliased/wrapper/dynamic-import/bus listeners, fixtures 09/10/87-90/113/118/136-139/207-240). Fuzzing payloads are out of scope for the static platform; the runtime tracer covers the dynamic side on localhost demos only.",
+   "status": "not-run"
+  },
+  "pmHook": {
+   "documentedModel": "Dynamic Chrome extension (AppCheck/Sec-1): wraps handlers to log every message, replays with a dynamic hostname, and checks regex/indexOf bypasses. Pattern matching cannot judge soundness \u2014 a regex test is treated as safe regardless of anchoring/escaping; helper-function checks, checks in another function, and event.source checks are outside its two patterns; no data-flow to sinks.",
+   "platformCoverage": "The regex/indexOf bypass checklist is the platform's REGEX/PARTIAL validation kinds with anchoring analysis (fixtures 04/05/25/26/38/55/56/81/104/105/110/161-165/174-176/179/273/274) plus guard-polarity linking; helper-function checks are INDIRECT_VALIDATION (fixtures 07/40/59/90/119/240); event.source checks are fixture 19/73. The platform judges exactly the soundness questions PMHook's patterns cannot.",
+   "status": "not-run"
+  },
+  "posta": {
+   "documentedModel": "Dynamic browser extension + optional local dev server: frame-graph attribution (sender frame -> receiver frame), document_start injection, replay-with-edited-data as PoC primitive.",
+   "platformCoverage": "Frame-graph attribution is the cross-window correlation layer (fixtures 340-372, src/crosswindow.js, src/project.js correlateProject); replay-with-edited-data is the runtime tracer's resend on localhost demos. No browser-extension delivery.",
+   "status": "not-run"
+  },
+  "reason": "DOM Invader is a Burp Suite extension (requires Burp + an interactive browser session); FrogPost, FancyTracker/postMessage-tracker, Posta and PMHook are browser extensions (Chrome/Firefox) with no headless/CLI mode in their documented form. None can run against the fixture corpus in this environment. Comparison is against their documented behaviours in docs/research/harvest-tooling.md, with the platform's own canary tracer (src/runtime/canary.js, v7, localhost demo only, CDP) as the reference implementation.",
+  "runHeadlessly": false
+ },
+ "scope": "Synthetic fixtures only. Nothing here is a claim about real-world code.",
+ "semgrep": {
+  "command": "semgrep --config semgrep/rules/postmessage.yml fixtures/ --json",
+  "findings": 426,
+  "innerHTML": {
+   "agreeFindings": 17,
+   "agreeFixtures": [
+    "109-allowlist-after-sink.js",
+    "16-false-positive-wrong-value.js",
+    "170-allowlist-port-confusion.js",
+    "180-false-positive-data-origin.js",
+    "190-wildcard-plus-nocheck.js",
+    "298-two-listeners-exact-and-nocheck.js",
+    "37-wrong-origin-value.js",
+    "378-logical-and-negated.js",
+    "381-positive-return-unguarded.js",
+    "382-negative-if-unguarded.js",
+    "384-switch-default-fallthrough.js",
+    "42-two-listeners.js",
+    "94-switch-default-unguarded.js",
+    "generated/gen-inline-none-no-origin-innerhtml-direct.js",
+    "generated/gen-inline-none-reads-origin-innerhtml-direct.js"
+   ],
+   "agreeGenuinelyUnguarded": 15,
+   "findings": 99,
+   "guardedOnlyFindings": 82,
+   "guardedOnlyHits": 81,
+   "guardedOnlyNote": "Locator rule cannot see the guard (regex/allowlist/switch/&&/ternary/bus/indirect) \u2014 expected limitation of a syntactic locator, recorded per fixture in the v13 cross-check section of docs/cross-check.md.",
+   "missedNote": "The locator only matches inline addEventListener registrations with a direct `innerHTML = event.data[.prop]` sink (2/36 generated unguarded fixtures hit, both inline+direct). Named-function, onmessage-assignment, aliased, class-method, wrapper and destructured registrations are invisible to it, as are aliased/destructured data styles and bus subscribers. 318 and 337 left the missed list in v13 because the platform now links their sinks (bus-emitter-validation, logical-and guard) \u2014 they are guarded, not missed.",
+   "missedUnguarded": 41,
+   "missedUnguardedGenerated": 34,
+   "missedUnguardedHandWritten": [
+    "02-no-origin.js",
+    "160-listener-remove-reregister.js",
+    "253-callback-conditional-handler-choice.js",
+    "315-sdk-bus-forward-unguarded-trap.js",
+    "329-forwarding-wrapper-unguarded-trap.js",
+    "332-ternary-handler-choice.js",
+    "364-bus-module-collision"
+   ],
+   "movedSincePreV13": {
+    "170-allowlist-port-confusion.js": "guarded-only hit -> agree: the v13 polarity fix correctly reclassifies its `if (origin === X:443) return;` sink as unguarded (positive-return shape; the check never passes).",
+    "318-sdk-bus-project": "missed -> guarded: cross-file bus operation linking marks the subscriber sink guarded.",
+    "337-real-bundle-react": "missed -> guarded: the && guard in the minified bundle now links.",
+    "93-switch-exact.js": "agree -> guarded-only hit: the v13 switch-case linking now marks its sink guarded; the locator still fires on the sink pattern."
+   }
+  },
+  "install": "pip --user (already present from v5; ~/.local/bin/semgrep)",
+  "rules": [
+   "postmessage-wildcard-target-origin",
+   "postmessage-missing-origin-check-before-innerhtml"
+  ],
+  "version": "1.188.0",
+  "wildcard": {
+   "agreeFixtures": 317,
+   "agreeSenders": 321,
+   "analyserOnlyFixtures": [],
+   "findings": 327,
+   "semgrepOnlyFiles": [
+    "taint/01-wildcard-send.js",
+    "taint/13-response-json.js",
+    "taint/18-url-echo.js",
+    "taint/19-storage-read.js",
+    "taint/21-source-only-check.js",
+    "taint/22-fragment-switch.js"
+   ],
+   "semgrepOnlyNote": "Out of the benchmark manifest (taint corpus, fixtures/taint/manifest.json). All 6 are real wildcard call sites: 01/13/19/22 carry the taint kind wildcard-send; 18/21 carry url-echo-send and also contain a literal postMessage(..., '*'). Not tool false positives \u2014 a taxonomy difference, not a disagreement."
+  }
+ },
+ "version": "13.0.0"
+}

@@ -366,8 +366,26 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
       if (l === -1 && r === -1) return -1;
       return 0;
     }
-    if (node.type === 'BinaryExpression' && (node.operator === '===' || node.operator === '!==' || node.operator === '==' || node.operator === '!=')) {
-      if (isOrigin(node.left) || isOrigin(node.right)) return (node.operator === '===' || node.operator === '==') ? 1 : -1;
+    if (node.type === 'BinaryExpression') {
+      // v13 fix (found by the rank:report re-run): `indexOf(...) === -1`
+      // is a NEGATIVE check — true means the value is ABSENT — but the
+      // generic `===` rule below read it as positive, unlinking the
+      // return-guarded sinks of 58/76/168. The sentinel semantics are:
+      // === -1 / < 0 / <= -1 ⟹ absent (-1); !== -1 / > -1 / >= 0 ⟹
+      // present (+1); === 0 ⟹ present-at-0 (+1); !== 0 ⟹ false means
+      // present-at-0 (-1); anything else about the index is ambiguous (0).
+      // A boolean literal on one side flips the other side's polarity:
+      // `X === false` / `X !== true` negate X, `X === true` / `X !== false`
+      // keep it. Both special cases run BEFORE the generic origin rule,
+      // whose `isOrigin` test would otherwise misread them (indexOf's
+      // argument contains event.origin; `=== false` contains it too).
+      const idx = indexOfComparisonPolarity(node);
+      if (idx !== null) return idx;
+      const bl = booleanLiteralPolarity(node);
+      if (bl !== null) return bl;
+      if ((node.operator === '===' || node.operator === '!==' || node.operator === '==' || node.operator === '!=')) {
+        if (isOrigin(node.left) || isOrigin(node.right)) return (node.operator === '===' || node.operator === '==') ? 1 : -1;
+      }
       return 0;
     }
     // Validation calls: regex.test(origin), set.has(origin),
@@ -378,6 +396,54 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
     const hit = validations.find((v) => v.expression && testStr.includes(v.expression.slice(0, 40)));
     if (hit) return (hit.operator === '!==' || hit.operator === '!=') ? -1 : 1;
     return 0;
+  };
+  // v13 helpers for polarityOf: indexOf sentinel comparisons and boolean
+  // literal comparisons (see polarityOf). Both return null when the node
+  // is not their shape, so the generic rule still decides the rest.
+  const indexOfComparisonPolarity = (node) => {
+    if (node.type !== 'BinaryExpression') return null;
+    const sides = [node.left, node.right];
+    const callSide = sides.find((s) => s && s.type === 'CallExpression' && s.callee && s.callee.type === 'MemberExpression' &&
+      (s.callee.property.name === 'indexOf' || s.callee.property.value === 'indexOf'));
+    if (!callSide) return null;
+    // Babel parses `-1` as UnaryExpression(-, NumericLiteral 1), never as
+    // a NumericLiteral with value -1 — resolve the numeric value first.
+    const numValue = (s) => {
+      if (!s) return null;
+      if (s.type === 'NumericLiteral') return s.value;
+      if (s.type === 'UnaryExpression' && s.operator === '-' && s.argument && s.argument.type === 'NumericLiteral') return -s.argument.value;
+      if (s.type === 'UnaryExpression' && s.operator === '+' && s.argument && s.argument.type === 'NumericLiteral') return s.argument.value;
+      return null;
+    };
+    const numSide = sides.find((s) => numValue(s) !== null);
+    if (!numSide) return null;
+    const numVal = numValue(numSide);
+    if (numVal !== -1 && numVal !== 0) return null;
+    const flipped = node.left === numSide; // `0 === indexOf(...)` reads the same
+    const op = flipped ? ({ '===': '===', '!==': '!==', '==': '==', '!=': '!=', '>': '<', '>=': '<=', '<': '>', '<=': '>=' }[node.operator] || node.operator) : node.operator;
+    if (numVal === -1) {
+      if (op === '===' || op === '==') return -1;
+      if (op === '!==' || op === '!=') return 1;
+      if (op === '<' || op === '<=') return -1;
+      if (op === '>' || op === '>=') return 1;
+      return 0;
+    }
+    // numVal === 0
+    if (op === '===' || op === '==') return 1;
+    if (op === '!==' || op === '!=') return -1;
+    return 0;
+  };
+  const booleanLiteralPolarity = (node) => {
+    if (node.type !== 'BinaryExpression') return null;
+    const sides = [node.left, node.right];
+    const litSide = sides.find((s) => s && s.type === 'BooleanLiteral');
+    if (!litSide) return null;
+    const other = node.left === litSide ? node.right : node.left;
+    const p = polarityOf(other);
+    if (p === 0) return null;
+    if (node.operator === '===' || node.operator === '==') return litSide.value ? p : -p;
+    if (node.operator === '!==' || node.operator === '!=') return litSide.value ? -p : p;
+    return null;
   };
   const switchValidation = validations.find((v) => v.operator === 'switch-case');
   const guards = [];
@@ -431,8 +497,11 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
           // the alternate of a negative guard
           if (g.polarity === 1 && g.consequent && g.consequent.loc && posInRange(pos, g.consequent.loc)) { guardedBy = validations[0]; guardKind = 'inside-validated-branch'; break; }
           if (g.polarity === -1 && g.alternate && g.alternate.loc && posInRange(pos, g.alternate.loc)) { guardedBy = validations[0]; guardKind = 'inside-validated-branch'; break; }
-          // sink after a return/throw guard whose test-false implies validated
-          if (g.polarity === -1 && g.isReturnGuard && g.consequent && g.consequent.loc && posBefore(g.consequent.loc.end, pos)) { guardedBy = validations[0]; guardKind = 'after-early-return-guard'; break; }
+          // sink after a return/throw guard whose test-false implies validated.
+          // The comparison is >=, not >: Babel loc.end is exclusive, so a
+          // minified `return;window...` sink starts exactly at the guard's
+          // end column (fixture 182's bundle missed the link with strict >).
+          if (g.polarity === -1 && g.isReturnGuard && g.consequent && g.consequent.loc && !posBefore(pos, g.consequent.loc.end)) { guardedBy = validations[0]; guardKind = 'after-early-return-guard'; break; }
         } else if (g.kind === 'switch') {
           if (!switchValidation) continue;
           for (const c of g.cases) {
