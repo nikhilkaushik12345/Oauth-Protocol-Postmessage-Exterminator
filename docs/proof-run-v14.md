@@ -145,14 +145,65 @@ trial files):
   browser — verification disabled here), JSXRay (0 warnings on all 12
   fixtures): no postMessage detection gain.
 
-Verdict: **none qualified for integration** — on the measured trial set
-both best candidates are strictly worse than the platform on listener
-validation (more false positives, plus a missed re-registered listener
-each), and their wildcard findings duplicate the platform's own shipped
-Semgrep rules. No tool was integrated as a cross-check in v14; the
-survey files and the two verification runs above are the record. The
-rules remain useful as pattern references (notably SemSec's
-no-origin pattern as a negative example of literal-check matching).
+Verdict (updated by the parent's integration direction): **semsec
+integrated in v14** — see the next section. eslint-plugin-browser-security
+remains not integrated (strictly worse on listener validation, and its
+wildcard findings duplicate the platform's own shipped Semgrep rules);
+Bearer and ast-grep are recorded as v15 candidates (corroboration value
+only on the measured set — the platform misses nothing there — so they
+did not justify a new binary/dependency inside v14).
+
+### semsec integration (v14 — `semgrep/rules-extra/`, `scripts/cross-check-semsec.js`, `docs/cross-check-semsec-v14.json`)
+
+Picked by measured gain + integration cost: semsec is the only candidate
+that adds a signal the platform's own Semgrep rules lack (a listener
+locator) at zero new-dependency cost — Semgrep 1.188.0 was already
+installed and verified here, and the two YAMLs were already in the repo
+as survey evidence. Bearer was the survey's #1 by breadth but needs a
+73 MB binary download for corroboration value only; ast-grep's gain is
+narrow (innerHTML locator 3/4 vs the platform's own 2/4).
+
+What was wired in: the two rule files copied to canonical
+`semgrep/rules-extra/semsec-react-vue.yaml` (20 rules) +
+`semsec-js-taint.yaml` (8 rules); `scripts/cross-check-semsec.js`
+runs them with the existing Semgrep install over a corpus, compares
+every finding against the deterministic analyser, and writes
+`docs/cross-check-semsec-v14.json`. The comparison treats the rules as
+LOCATORS, not verdicts, and measures them per listener / per sender.
+
+Full-corpus numbers (1489 fixtures, Semgrep 1.188.0, one measured run —
+see the nondeterminism note below): **1358 findings over 1050 files**
+(no-origin 569, innerHTML 429, wildcard 339, eval-usage 18,
+localstorage-token 3). no-origin locator: **77 hits on unguarded
+listeners, 492 FPs on guarded listeners (491 files — every indirect
+validation shape the platform resolves), 139 unguarded listeners missed**
+(named-function, conditional-handler, bus and channel listeners the
+inline-function pattern cannot see). Hits + misses = 216, the platform's
+whole walked-corpus unguarded count, so the accounting closes.
+Wildcard: **339/339 findings agree with platform WILDCARD senders;
+platform senders covered 339/339, 0 uncovered.** innerHTML: **54
+findings inside unguarded listeners, 370 inside guarded listeners, 5
+unmatched** (the rule is a generic XSS locator; the platform's dom-sink
+leak is credential-taint only, so the two are different signals and the
+comparison is per listener, not per leak). Platform denominators on the
+walked corpus (1582 files): 1453 listeners, 216 unguarded, 339 wildcard
+senders (exact figures in the JSON record).
+
+Nondeterminism, honestly recorded: Semgrep's results on this corpus
+vary run to run ONLY inside `fixtures/337-real-bundle-react/bundle.js`
+(minified React): four runs measured 1341/1345/1358/1371 findings;
+no-origin was stable at 569 in all four, localstorage at 3; wildcard
+337–339, innerHTML 424–429, eval-usage 8–18. Under CPU contention
+Semgrep finds fewer matches in the minified bundle. The test pins the
+stable counts exactly and the volatile ones as ranges.
+
+Verification by hand (not trusted from the survey): the canonical rule
+copies reproduce the survey's trial numbers exactly (18 findings:
+11/5/2); the trial comparison reproduces the hand-scored split
+(4 hits / 7 FPs / 1 miss; wildcard 2/2; innerHTML 4 unguarded / 1
+guarded). A live smoke test in `tests/v14.test.js` runs the rules on
+01/02/17 and asserts the locator semantics (no-origin fires on the
+guarded 01 too; wildcard fires only on 17).
 
 ### Measured-runs companion (survey agent, `docs/research/tool-survey-measured-runs.md`)
 

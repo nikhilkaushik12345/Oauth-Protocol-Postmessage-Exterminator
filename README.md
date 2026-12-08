@@ -1,6 +1,35 @@
 # Adaptive, Evidence-Driven OAuth Communication Security Research Platform
 
-**v13.0.0** — guard polarity, done honestly: the validation-to-operation
+**v14.0.0** — scoped taint, report v2, proof run, semsec integration:
+trace the code through every scope it crosses (function, closure,
+module, window, popup, iframe, worker, service-worker, storage,
+network) with a per-scope listener map and a scoped-taint graph
+(`node src/index.js scoped-taint <dir-or-file>`); the HTML report is
+now interactive (live taint graph, runtime timeline, DD-01..DD-14
+checklist, cross-check view) as a single self-contained file; the
+proof run puts the platform head-to-head against Semgrep 1.188.0 and
+CodeQL 2.27.6 on 6 held-out real bundles (platform best recall,
+worst precision on framework bundles — reported honestly in
+`docs/proof-run-v14.md`); the semsec rule pack (MIT) is integrated as
+a cross-check (`semgrep/rules-extra/`,
+`node scripts/cross-check-semsec.js`, record
+`docs/cross-check-semsec-v14.json` — 1358 findings, no-origin locator
+77 hits / 492 FPs / 139 misses, wildcard 339/339 agreement); the proof
+run also exposed and fixed a real gap — `.jsx`/`.ts`/`.tsx` sources
+were invisible to the scanner (0 files) — and the gate found and fixed
+a second one, a disk-cache race between serial and parallel analysis.
+Synthetic fixtures + localhost runtime only. No live Gmail login, no real OAuth consent,
+no real codes/tokens/cookies, no unauthorized live-site testing.
+Secrets are redacted by default (keys / types / hashes only).
+Non-localhost URLs are refused unless explicitly allowlisted.
+
+Verified 2026-12-08: `npm test` 297/297, benchmark 1489/1489 fixtures,
+listener/sender precision/recall 1.000 (tp=1426/757), origin accuracy
+1.000, resolution 0.996, NO_REGRESSION; `npm run rank` held-out 1.000
+(286/286), CV 0.999; `rank:report` main NB seeded 0.999, raw NB 0.954,
+1 error (47, analyser-correct). See `PHASE_REPORT.md` for the v14 section.
+
+## v13.0.0 — guard polarity, done honestly: the validation-to-operation
 linker is now polarity-aware (a sink inside `if (origin !== X)` or after
 `if (origin === X) return;` is unguarded, not guarded — the pre-v13
 linker had both backwards), switch-case validations link with

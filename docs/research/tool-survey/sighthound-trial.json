@@ -1,0 +1,512 @@
+[
+  {
+    "file": "trial/74-url-object-origin.js",
+    "line": 2,
+    "column": 0,
+    "end_line": 2,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "URL Manipulation",
+    "snippet": "window.addEventListener('message', (event) => {\n  if (new URL(event.origin).origin !== 'https://app.example.com') return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});",
+    "severity": "Medium",
+    "confidence": "Medium",
+    "description": "User input flows to URL construction without validation",
+    "cwe_id": "cwe-601",
+    "source_info": {
+      "source_type": "event.data",
+      "location": "trial/74-url-object-origin.js:2",
+      "context": "window.addEventListener('message', (event) => {\n  if (new URL(event.origin).origin !== 'https://app.example.com') return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});"
+    },
+    "sink_info": {
+      "sink_type": "URL(",
+      "function_name": "global",
+      "location": "trial/74-url-object-origin.js:2",
+      "variable": "event.data"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "url-manipulation"
+    ]
+  },
+  {
+    "file": "trial/01-exact-origin.js",
+    "line": 2,
+    "column": 0,
+    "end_line": 2,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Cross-Site Scripting",
+    "snippet": "window.addEventListener('message', (event) => {\n  if (event.origin !== 'https://app.example.com') return;\n  const data = event.data;\n  window.parent.postMessage({ ok: true, data }, 'https://app.example.com');\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to output context without proper encoding",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "event.data",
+      "location": "trial/01-exact-origin.js:2",
+      "context": "window.addEventListener('message', (event) => {\n  if (event.origin !== 'https://app.example.com') return;\n  const data = event.data;\n  window.parent.postMessage({ ok: true, data }, 'https://app.example.com');\n});"
+    },
+    "sink_info": {
+      "sink_type": "addEventListener",
+      "function_name": "global",
+      "location": "trial/01-exact-origin.js:2",
+      "variable": "event.data"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/68-wildcard-no-check.js",
+    "line": 2,
+    "column": 0,
+    "end_line": 2,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Cross-Site Scripting",
+    "snippet": "window.addEventListener('message', (event) => {\n  window.parent.postMessage(event.data, '*');\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to output context without proper encoding",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "event.data",
+      "location": "trial/68-wildcard-no-check.js:2",
+      "context": "window.addEventListener('message', (event) => {\n  window.parent.postMessage(event.data, '*');\n});"
+    },
+    "sink_info": {
+      "sink_type": "addEventListener",
+      "function_name": "global",
+      "location": "trial/68-wildcard-no-check.js:2",
+      "variable": "event.data"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/160-listener-remove-reregister.js",
+    "line": 4,
+    "column": 0,
+    "end_line": 4,
+    "end_column": 0,
+    "function": "h1",
+    "finding_type": "DOM-based XSS",
+    "snippet": "document.body.innerHTML = event.data.html;",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to dangerous DOM manipulation without sanitization",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "*.innerHTML",
+      "location": "trial/160-listener-remove-reregister.js:4",
+      "context": "document.body.innerHTML = event.data.html;"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "h1",
+      "location": "trial/160-listener-remove-reregister.js:4",
+      "variable": "*.innerHTML"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/160-listener-remove-reregister.js",
+    "line": 7,
+    "column": 0,
+    "end_line": 7,
+    "end_column": 0,
+    "function": "h2",
+    "finding_type": "DOM-based XSS",
+    "snippet": "document.body.innerHTML = event.data.html;",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to dangerous DOM manipulation without sanitization",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "*.innerHTML",
+      "location": "trial/160-listener-remove-reregister.js:7",
+      "context": "document.body.innerHTML = event.data.html;"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "h2",
+      "location": "trial/160-listener-remove-reregister.js:7",
+      "variable": "*.innerHTML"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/42-two-listeners.js",
+    "line": 1,
+    "column": 0,
+    "end_line": 1,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Cross-Site Scripting",
+    "snippet": "window.addEventListener('message', (event) => {\n  if (event.origin !== 'https://app.example.com') return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to output context without proper encoding",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "event.data",
+      "location": "trial/42-two-listeners.js:1",
+      "context": "window.addEventListener('message', (event) => {\n  if (event.origin !== 'https://app.example.com') return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});"
+    },
+    "sink_info": {
+      "sink_type": "addEventListener",
+      "function_name": "global",
+      "location": "trial/42-two-listeners.js:1",
+      "variable": "event.data"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/42-two-listeners.js",
+    "line": 5,
+    "column": 0,
+    "end_line": 5,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "DOM-based XSS",
+    "snippet": "window.addEventListener('message', (event) => {\n  document.body.innerHTML = event.data.html;\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to dangerous DOM manipulation without sanitization",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "*.innerHTML",
+      "location": "trial/42-two-listeners.js:5",
+      "context": "window.addEventListener('message', (event) => {\n  document.body.innerHTML = event.data.html;\n});"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "global",
+      "location": "trial/42-two-listeners.js:5",
+      "variable": "*.innerHTML"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/42-two-listeners.js",
+    "line": 6,
+    "column": 0,
+    "end_line": 6,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "DOM-based XSS",
+    "snippet": "document.body.innerHTML = event.data.html;",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to dangerous DOM manipulation without sanitization",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "*.innerHTML",
+      "location": "trial/42-two-listeners.js:6",
+      "context": "document.body.innerHTML = event.data.html;"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "global",
+      "location": "trial/42-two-listeners.js:6",
+      "variable": "*.innerHTML"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/57-set-has-gap.js",
+    "line": 3,
+    "column": 0,
+    "end_line": 3,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Cross-Site Scripting",
+    "snippet": "window.addEventListener('message', (event) => {\n  if (!ALLOWED.has(event.origin)) return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to output context without proper encoding",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "event.data",
+      "location": "trial/57-set-has-gap.js:3",
+      "context": "window.addEventListener('message', (event) => {\n  if (!ALLOWED.has(event.origin)) return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});"
+    },
+    "sink_info": {
+      "sink_type": "addEventListener",
+      "function_name": "global",
+      "location": "trial/57-set-has-gap.js:3",
+      "variable": "event.data"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/16-false-positive-wrong-value.js",
+    "line": 2,
+    "column": 0,
+    "end_line": 2,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "DOM-based XSS",
+    "snippet": "window.addEventListener('message', (event) => {\n  if (event.data.origin !== 'https://app.example.com') return;\n  document.getElementById('out').innerHTML = event.data.html;\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to dangerous DOM manipulation without sanitization",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "*.innerHTML",
+      "location": "trial/16-false-positive-wrong-value.js:2",
+      "context": "window.addEventListener('message', (event) => {\n  if (event.data.origin !== 'https://app.example.com') return;\n  document.getElementById('out').innerHTML = event.data.html;\n});"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "global",
+      "location": "trial/16-false-positive-wrong-value.js:2",
+      "variable": "*.innerHTML"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/16-false-positive-wrong-value.js",
+    "line": 4,
+    "column": 0,
+    "end_line": 4,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "DOM-based XSS",
+    "snippet": "document.getElementById('out').innerHTML = event.data.html;",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to dangerous DOM manipulation without sanitization",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "*.innerHTML",
+      "location": "trial/16-false-positive-wrong-value.js:4",
+      "context": "document.getElementById('out').innerHTML = event.data.html;"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "global",
+      "location": "trial/16-false-positive-wrong-value.js:4",
+      "variable": "*.innerHTML"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/07-indirect-helper.js",
+    "line": 5,
+    "column": 0,
+    "end_line": 5,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Cross-Site Scripting",
+    "snippet": "window.addEventListener('message', (event) => {\n  if (!isTrustedOrigin(event.origin)) return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to output context without proper encoding",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "event.data",
+      "location": "trial/07-indirect-helper.js:5",
+      "context": "window.addEventListener('message', (event) => {\n  if (!isTrustedOrigin(event.origin)) return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});"
+    },
+    "sink_info": {
+      "sink_type": "addEventListener",
+      "function_name": "global",
+      "location": "trial/07-indirect-helper.js:5",
+      "variable": "event.data"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/08-partial-startswith.js",
+    "line": 2,
+    "column": 0,
+    "end_line": 2,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Cross-Site Scripting",
+    "snippet": "window.addEventListener('message', (event) => {\n  if (!event.origin.startsWith('https://app.example')) return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to output context without proper encoding",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "event.data",
+      "location": "trial/08-partial-startswith.js:2",
+      "context": "window.addEventListener('message', (event) => {\n  if (!event.origin.startsWith('https://app.example')) return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});"
+    },
+    "sink_info": {
+      "sink_type": "addEventListener",
+      "function_name": "global",
+      "location": "trial/08-partial-startswith.js:2",
+      "variable": "event.data"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/04-regex-anchored.js",
+    "line": 2,
+    "column": 0,
+    "end_line": 2,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Cross-Site Scripting",
+    "snippet": "window.addEventListener('message', (event) => {\n  if (!/^https:\\/\\/app\\.example\\.com$/.test(event.origin)) return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to output context without proper encoding",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "event.data",
+      "location": "trial/04-regex-anchored.js:2",
+      "context": "window.addEventListener('message', (event) => {\n  if (!/^https:\\/\\/app\\.example\\.com$/.test(event.origin)) return;\n  window.parent.postMessage(event.data, 'https://app.example.com');\n});"
+    },
+    "sink_info": {
+      "sink_type": "addEventListener",
+      "function_name": "global",
+      "location": "trial/04-regex-anchored.js:2",
+      "variable": "event.data"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/02-no-origin.js",
+    "line": 2,
+    "column": 0,
+    "end_line": 2,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "DOM-based XSS",
+    "snippet": "window.addEventListener('message', function (e) {\n  const html = e.data.html;\n  document.getElementById('out').innerHTML = html;\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "User input flows to dangerous DOM manipulation without sanitization",
+    "cwe_id": "cwe-79",
+    "source_info": {
+      "source_type": "*.innerHTML",
+      "location": "trial/02-no-origin.js:2",
+      "context": "window.addEventListener('message', function (e) {\n  const html = e.data.html;\n  document.getElementById('out').innerHTML = html;\n});"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "global",
+      "location": "trial/02-no-origin.js:2",
+      "variable": "*.innerHTML"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "xss"
+    ]
+  },
+  {
+    "file": "trial/02-no-origin.js",
+    "line": 2,
+    "column": 0,
+    "end_line": 2,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Missing Origin Validation",
+    "snippet": "window.addEventListener('message', function (e) {\n  const html = e.data.html;\n  document.getElementById('out').innerHTML = html;\n});",
+    "severity": "High",
+    "confidence": "High",
+    "description": "postMessage data is processed without validating the message origin",
+    "cwe_id": "cwe-346",
+    "source_info": {
+      "source_type": "e.data",
+      "location": "trial/02-no-origin.js:3",
+      "context": "html = e.data.html"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "global",
+      "location": "trial/02-no-origin.js:2",
+      "variable": "html"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "postmessage"
+    ]
+  },
+  {
+    "file": "trial/02-no-origin.js",
+    "line": 4,
+    "column": 0,
+    "end_line": 4,
+    "end_column": 0,
+    "function": "global",
+    "finding_type": "Missing Origin Validation",
+    "snippet": "document.getElementById('out').innerHTML = html",
+    "severity": "High",
+    "confidence": "High",
+    "description": "postMessage data is processed without validating the message origin",
+    "cwe_id": "cwe-346",
+    "source_info": {
+      "source_type": "e.data",
+      "location": "trial/02-no-origin.js:3",
+      "context": "html = e.data.html"
+    },
+    "sink_info": {
+      "sink_type": "*.innerHTML",
+      "function_name": "global",
+      "location": "trial/02-no-origin.js:4",
+      "variable": "html"
+    },
+    "tags": [
+      "taint_analysis",
+      "data_flow",
+      "postmessage"
+    ]
+  }
+]

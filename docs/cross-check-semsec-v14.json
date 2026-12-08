@@ -1,0 +1,2718 @@
+{
+  "version": "14.0.0",
+  "generatedAt": "2026-12-08T07:04:58.017Z",
+  "tool": "semsec (RobustaStudio/semsec, MIT) via Semgrep",
+  "semgrepVersion": "1.188.0",
+  "configs": [
+    "semgrep/rules-extra/semsec-react-vue.yaml",
+    "semgrep/rules-extra/semsec-js-taint.yaml"
+  ],
+  "corpus": {
+    "dir": "fixtures",
+    "fixtures": 1489,
+    "filesWalked": 1582,
+    "filesWithFindings": 1050
+  },
+  "platformTotals": {
+    "files": 1582,
+    "listeners": 1453,
+    "unguardedListeners": 216,
+    "wildcardSenders": 339
+  },
+  "totals": {
+    "findings": 1358,
+    "byRule": {
+      "robusta-vibe-postmessage-no-origin": 569,
+      "robusta-vibe-dom-innerhtml": 429,
+      "robusta-vibe-eval-usage": 18,
+      "robusta-vibe-postmessage-wildcard": 339,
+      "robusta-vibe-localstorage-token": 3
+    }
+  },
+  "comparison": {
+    "note": "semsec rules are LOCATORS, not verdicts. The no-origin rule fires on every inline-function listener (guarded or not) and misses named-function listeners; agreement is measured per listener against the deterministic analyser, never assumed.",
+    "nondeterminismNote": "Semgrep results on this corpus vary run to run ONLY inside fixtures/337-real-bundle-react/bundle.js (minified React): four runs measured 1341/1345/1358/1371 findings; no-origin was stable at 569 in all four, localstorage at 3; wildcard 337-339, innerHTML 424-429, eval-usage 8-18. Under CPU contention Semgrep finds fewer matches in the minified bundle. The numbers in this record are one measured run; the test pins the stable counts exactly and the volatile ones as ranges.",
+    "noOrigin": {
+      "findings": 569,
+      "locatorHitsUnguarded": 77,
+      "locatorFalsePositivesGuarded": 492,
+      "unmatched": 0,
+      "guardedFlaggedFiles": {
+        "fixtures/01-exact-origin.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/03-allowlist.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/04-regex-anchored.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/05-regex-partial.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/07-indirect-helper.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/08-partial-startswith.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/104-regex-config-flags.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/105-regex-from-map.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/106-allowlist-set-map.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/107-hostname-confusion.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/108-origin-substring.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/109-allowlist-after-sink.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/110-regex-subdomain-trap.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/113-dynamic-import-callback.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/114-sourcemap-chained/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/114-sourcemap-chained/src/auth.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/115-nested-guard-5hop.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/119-async-import-validation.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/123-react-context-provider.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/125-vue-composition-allowlist.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/126-angular-injectable-constructor.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/129-svelte-store-forward.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/13-minified.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/130-nextjs-use-client.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/131-nuxt-onmounted-allowlist.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/141-json-parse-flow.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/142-json-stringify-forward.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/143-urlsearchparams-data.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/15-false-positive-origin-after-sink.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/152-dataflow-6hop.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/153-dataflow-closure-chain.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/154-dataflow-array-chain.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/155-dataflow-object-nested.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/156-dataflow-await-chain.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/157-dataflow-then-chain.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/158-dataflow-catch-branch.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/161-regex-unanchored-dotstar.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/162-regex-case-insensitive.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/163-regex-unicode-flag.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/164-regex-from-map.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/165-regex-template-dynamic.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/168-allowlist-indexof-negated.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/169-allowlist-trailing-slash.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/170-allowlist-port-confusion.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/171-subdomain-endswith.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/172-subdomain-includes.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/173-origin-startswith-partial.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/174-origin-indexof-zero.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/175-regex-dotstar-subdomain.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/176-regex-unescaped-dot.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/177-allowlist-config-array.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/178-allowlist-new-set.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/179-regex-match-method.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/181-sourcemap-react-bundle/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/181-sourcemap-react-bundle/src/App.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/182-sourcemap-vue-bundle/bundle.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/182-sourcemap-vue-bundle/src/main.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/183-sourcemap-missing-sources/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/184-sourcemap-inline/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/184-sourcemap-inline/src/original.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/19-event-source-check.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/191-exact-plus-wildcard-sender.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/192-two-listeners-two-states.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 2
+        },
+        "fixtures/198-dataflow-json-stringify-sink.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/199-dataflow-urlsearchparams-sink.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/20-conditional-async.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/200-dataflow-5hop-json.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/201-sourcemap-chain/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/201-sourcemap-chain/intermediate.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/201-sourcemap-chain/original.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/202-sourcemap-chain-broken-map/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/202-sourcemap-chain-broken-map/intermediate.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/202-sourcemap-chain-broken-map/original.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/203-sourcemap-chain-unmapped/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/203-sourcemap-chain-unmapped/intermediate.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/203-sourcemap-chain-unmapped/original.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/204-sourcemap-chain-inline/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/204-sourcemap-chain-inline/intermediate.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/204-sourcemap-chain-inline/original.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/205-sourcemap-chain-invalid/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/205-sourcemap-chain-invalid/intermediate.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/205-sourcemap-chain-invalid/original.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/206-sourcemap-chain-missing-source/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/206-sourcemap-chain-missing-source/intermediate.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/212-dynamic-import-async-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/213-dynamic-import-then-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/214-dynamic-import-catch-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/216-dynamic-import-timeout-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/217-dynamic-import-class-method.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/218-dynamic-import-then-handler-module.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/22-cross-module-helper/main.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/222-dynamic-import-async-iife-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/227-dynamic-import-try-catch-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/228-dynamic-import-async-handler-forward.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/23-cross-module-allowlist/main.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/231-dynamic-import-listener-module/handler.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/233-dynamic-import-unknown-module/handler.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/234-dynamic-import-arrow-const-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/239-dynamic-import-nested-in-handler.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/24-sender-receiver-pair/receiver.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/240-dynamic-import-helper-template.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/25-dynamic-regex.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/251-callback-string-literal-handler-code.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/252-callback-eval-adjacent-real-handler.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/259-callback-iife-returns-handler.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/26-regex-from-config.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/261-leak-localstorage-token.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/263-leak-sessionstorage-token.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/273-bypass-hostname-endswith.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/274-bypass-regex-alternation.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/275-allowlist-config-set.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/276-bypass-origin-includes.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/277-exact-receiver-wildcard-sender.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/280-iframe-forward-to-top.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/282-solid-createeffect-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/283-lit-connected-callback.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/284-object-method-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/285-ember-service-init.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/29-async-listener.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/291-dataflow-7hop.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/292-dataflow-json-params-combined.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/293-dataflow-array-map-token.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/294-dataflow-optional-chaining.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/295-dataflow-nullish-coalescing.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/298-two-listeners-exact-and-nocheck.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/30-promise-chain.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/300-listener-sender-same-origin-pair.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/314-sdk-bus-forward-guarded.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/316-sdk-bus-forward-data-guarded.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/317-sdk-bus-two-channels.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/318-sdk-bus-project/receiver.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/319-sdk-bus-channel-mismatch.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/327-forwarding-wrapper-inline.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/34-sourcemap-valid/generated.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/34-sourcemap-valid/original.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/345-crosswindow-broadcastchannel/sender.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/346-crosswindow-broadcastchannel-mismatch/sender.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/347-crosswindow-broadcastchannel-guarded/sender.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/348-crosswindow-messagechannel/sender.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/35-sourcemap-broken.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/350-crosswindow-postmessage-chain-blocked/popup.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/364-bus-module-collision/emitterA.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/365-sourcemap-chain-absent-with-map/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/366-sourcemap-chain-absent-no-map/bundle.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/371-crosswindow-broadcastchannel-template-name/sender.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/372-crosswindow-broadcastchannel-concat-name/sender.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/376-url-component-protocol.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/379-ternary-guard.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/38-regex-subdomain-trap.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/380-ternary-negated-alternate.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/381-positive-return-unguarded.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/382-negative-if-unguarded.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/383-switch-fallthrough-guarded.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/384-switch-default-fallthrough.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/385-minified-one-line-return.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/386-or-guard.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/387-negated-guard-return.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/388-switch-default-break-guarded.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/389-boolean-false-guard.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/39-allowlist-async.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/390-indexof-present-guard.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/396-scoped-validated-boundary.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/40-dataflow-helper.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/42-two-listeners.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/43-multi-hop-dataflow.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/44-try-catch-guard.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/45-else-branch.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/46-switch-origin.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/48-nested-guards.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/49-throw-guard.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/50-async-await.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/51-promise-then.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/52-destructured-origin.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/54-hostname-plus-exact.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/55-regex-flag.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/56-regex-template.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/57-set-has-gap.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/58-allowlist-indexof.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/59-indirect-two-hop.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/60-indirect-negated.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/73-source-plus-origin.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/74-url-object-origin.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/75-endswith-trap.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/76-origin-indexof-gap.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/80-cross-file-dataflow/main.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/81-regex-match.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/82-allowlist-two-fetch.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/90-dynamic-import-helper.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/91-set-has-allowlist.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/92-map-has-allowlist.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/93-switch-exact.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/94-switch-default-unguarded.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/95-multi-hop-5.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/96-object-property-dataflow.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/97-array-destructuring.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/98-closure-dataflow.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/99-destructured-token.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-allowlist-includes-fetch-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-allowlist-includes-fetch-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-allowlist-includes-wildcard-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-allowlist-includes-wildcard-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-exact-literal-fetch-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-exact-literal-fetch-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-exact-literal-wildcard-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-exact-literal-wildcard-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-regex-anchored-fetch-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-regex-anchored-fetch-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-regex-anchored-wildcard-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-regex-anchored-wildcard-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-url-component-fetch-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-url-component-fetch-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-url-component-wildcard-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-angular-constructor-url-component-wildcard-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-addressed-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-addressed-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-addressed-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-fetch-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-fetch-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-fetch-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-innerhtml-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-innerhtml-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-innerhtml-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-wildcard-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-wildcard-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-has-wildcard-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-addressed-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-addressed-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-addressed-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-fetch-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-fetch-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-fetch-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-innerhtml-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-innerhtml-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-innerhtml-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-wildcard-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-wildcard-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-includes-wildcard-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-addressed-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-addressed-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-addressed-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-fetch-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-fetch-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-fetch-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-innerhtml-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-innerhtml-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-innerhtml-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-wildcard-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-wildcard-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-allowlist-some-wildcard-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-addressed-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-addressed-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-addressed-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-fetch-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-fetch-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-fetch-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-innerhtml-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-innerhtml-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-innerhtml-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-wildcard-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-wildcard-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-literal-wildcard-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-addressed-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-addressed-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-addressed-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-fetch-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-fetch-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-fetch-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-innerhtml-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-innerhtml-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-innerhtml-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-wildcard-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-wildcard-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-exact-location-origin-wildcard-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-addressed-aliased.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-addressed-destructured.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-addressed-direct.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-fetch-aliased.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-fetch-destructured.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-fetch-direct.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-innerhtml-aliased.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-innerhtml-destructured.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-innerhtml-direct.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-wildcard-aliased.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-wildcard-destructured.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-hostname-wildcard-direct.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-addressed-aliased.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-addressed-destructured.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-addressed-direct.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-fetch-aliased.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-fetch-destructured.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-fetch-direct.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-innerhtml-aliased.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-innerhtml-destructured.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-innerhtml-direct.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-wildcard-aliased.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-wildcard-destructured.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-indirect-helper-wildcard-direct.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-addressed-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-addressed-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-addressed-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-fetch-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-fetch-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-fetch-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-innerhtml-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-innerhtml-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-innerhtml-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-wildcard-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-wildcard-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-indexof-wildcard-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-addressed-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-addressed-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-addressed-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-fetch-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-fetch-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-fetch-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-innerhtml-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-innerhtml-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-innerhtml-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-wildcard-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-wildcard-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-partial-startswith-wildcard-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-addressed-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-addressed-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-addressed-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-fetch-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-fetch-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-fetch-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-innerhtml-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-innerhtml-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-innerhtml-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-wildcard-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-wildcard-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-anchored-wildcard-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-addressed-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-addressed-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-addressed-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-fetch-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-fetch-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-fetch-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-innerhtml-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-innerhtml-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-innerhtml-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-wildcard-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-wildcard-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-regex-unanchored-wildcard-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-addressed-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-addressed-destructured.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-addressed-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-fetch-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-fetch-destructured.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-fetch-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-innerhtml-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-innerhtml-destructured.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-innerhtml-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-wildcard-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-wildcard-destructured.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-destructured-url-component-wildcard-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-addressed-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-addressed-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-addressed-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-fetch-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-fetch-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-fetch-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-innerhtml-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-innerhtml-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-innerhtml-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-wildcard-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-wildcard-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-has-wildcard-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-addressed-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-addressed-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-addressed-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-fetch-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-fetch-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-fetch-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-innerhtml-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-innerhtml-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-innerhtml-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-wildcard-aliased.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-wildcard-destructured.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-allowlist-includes-wildcard-direct.js": {
+          "state": "ALLOWLIST_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-addressed-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-addressed-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-addressed-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-fetch-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-fetch-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-fetch-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-innerhtml-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-innerhtml-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-innerhtml-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-wildcard-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-wildcard-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-literal-wildcard-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-addressed-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-addressed-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-addressed-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-fetch-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-fetch-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-fetch-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-innerhtml-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-innerhtml-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-innerhtml-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-wildcard-aliased.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-wildcard-destructured.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-exact-location-origin-wildcard-direct.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-addressed-aliased.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-addressed-destructured.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-addressed-direct.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-fetch-aliased.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-fetch-destructured.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-fetch-direct.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-innerhtml-aliased.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-innerhtml-destructured.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-innerhtml-direct.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-wildcard-aliased.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-wildcard-destructured.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-indirect-helper-wildcard-direct.js": {
+          "state": "INDIRECT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-addressed-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-addressed-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-addressed-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-fetch-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-fetch-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-fetch-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-innerhtml-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-innerhtml-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-innerhtml-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-wildcard-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-wildcard-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-indexof-wildcard-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-addressed-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-addressed-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-addressed-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-fetch-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-fetch-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-fetch-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-innerhtml-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-innerhtml-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-innerhtml-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-wildcard-aliased.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-wildcard-destructured.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-partial-startswith-wildcard-direct.js": {
+          "state": "PARTIAL_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-addressed-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-addressed-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-addressed-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-fetch-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-fetch-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-fetch-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-innerhtml-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-innerhtml-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-innerhtml-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-wildcard-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-wildcard-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-anchored-wildcard-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-addressed-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-addressed-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-addressed-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-fetch-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-fetch-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-fetch-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-innerhtml-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-innerhtml-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-innerhtml-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-wildcard-aliased.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-wildcard-destructured.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-regex-unanchored-wildcard-direct.js": {
+          "state": "REGEX_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-addressed-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-addressed-destructured.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-addressed-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-fetch-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-fetch-destructured.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-fetch-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-innerhtml-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-innerhtml-destructured.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-innerhtml-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-wildcard-aliased.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-wildcard-destructured.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/generated/gen-inline-url-component-wildcard-direct.js": {
+          "state": "URL_COMPONENT_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/real-bundles-src/sdk-app/src/index.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/01-wildcard-send.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/02-storage.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/05-dom-sink.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/06-console.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/08-navigation.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/09-third-party-fetch.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/10-ambiguous-dynamic.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/11-destructured-chain.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/12-weak-hostname.js": {
+          "state": "HOSTNAME_ONLY_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/14-await-then.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/17-beacon.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/23-scrub-safe.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        },
+        "fixtures/taint/24-websocket.js": {
+          "state": "EXACT_ORIGIN_VALIDATION",
+          "findings": 1
+        }
+      }
+    },
+    "wildcard": {
+      "findings": 339,
+      "agreedWithPlatform": 339,
+      "platformWildcardSenders": 339,
+      "platformWildcardSendersCovered": 339,
+      "platformWildcardSendersUncovered": []
+    },
+    "innerHtml": {
+      "findings": 429,
+      "hitsOnUnguardedListeners": 54,
+      "onGuardedListeners": 370,
+      "unmatched": 5
+    },
+    "semsecMisses": [
+      {
+        "file": "fixtures/160-listener-remove-reregister.js",
+        "line": 11,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/253-callback-conditional-handler-choice.js",
+        "line": 12,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/315-sdk-bus-forward-unguarded-trap.js",
+        "line": 12,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/332-ternary-handler-choice.js",
+        "line": 11,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/337-real-bundle-react/bundle.js",
+        "line": 1,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/345-crosswindow-broadcastchannel/receiver.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/346-crosswindow-broadcastchannel-mismatch/receiver.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/348-crosswindow-messagechannel/receiver.js",
+        "line": 4,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/371-crosswindow-broadcastchannel-template-name/receiver.js",
+        "line": 5,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/372-crosswindow-broadcastchannel-concat-name/receiver.js",
+        "line": 6,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/401-scoped-worker/worker.js",
+        "line": 4,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/402-scoped-service-worker/sw.js",
+        "line": 4,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-addressed-aliased.js",
+        "line": 7,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-addressed-destructured.js",
+        "line": 7,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-addressed-direct.js",
+        "line": 6,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-fetch-aliased.js",
+        "line": 7,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-fetch-destructured.js",
+        "line": 7,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-fetch-direct.js",
+        "line": 6,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-innerhtml-aliased.js",
+        "line": 7,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-innerhtml-destructured.js",
+        "line": 7,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-innerhtml-direct.js",
+        "line": 6,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-wildcard-aliased.js",
+        "line": 7,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-wildcard-destructured.js",
+        "line": 7,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-no-origin-wildcard-direct.js",
+        "line": 6,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-addressed-aliased.js",
+        "line": 8,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-addressed-destructured.js",
+        "line": 8,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-addressed-direct.js",
+        "line": 7,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-fetch-aliased.js",
+        "line": 8,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-fetch-destructured.js",
+        "line": 8,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-fetch-direct.js",
+        "line": 7,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-innerhtml-aliased.js",
+        "line": 8,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-innerhtml-destructured.js",
+        "line": 8,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-innerhtml-direct.js",
+        "line": 7,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-wildcard-aliased.js",
+        "line": 8,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-wildcard-destructured.js",
+        "line": 8,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-aliased-none-reads-origin-wildcard-direct.js",
+        "line": 7,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-addressed-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-addressed-destructured.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-addressed-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-fetch-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-fetch-destructured.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-fetch-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-innerhtml-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-innerhtml-destructured.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-innerhtml-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-wildcard-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-wildcard-destructured.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-no-origin-wildcard-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-addressed-aliased.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-addressed-destructured.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-addressed-direct.js",
+        "line": 10,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-fetch-aliased.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-fetch-destructured.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-fetch-direct.js",
+        "line": 10,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-innerhtml-aliased.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-innerhtml-destructured.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-innerhtml-direct.js",
+        "line": 10,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-wildcard-aliased.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-wildcard-destructured.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-class-method-none-reads-origin-wildcard-direct.js",
+        "line": 10,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-addressed-aliased.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-addressed-destructured.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-addressed-direct.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-fetch-aliased.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-fetch-destructured.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-fetch-direct.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-innerhtml-aliased.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-innerhtml-destructured.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-innerhtml-direct.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-wildcard-aliased.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-wildcard-destructured.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-inline-none-reads-origin-wildcard-direct.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-addressed-aliased.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-addressed-destructured.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-addressed-direct.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-fetch-aliased.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-fetch-destructured.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-fetch-direct.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-innerhtml-aliased.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-innerhtml-destructured.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-innerhtml-direct.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-wildcard-aliased.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-wildcard-destructured.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-no-origin-wildcard-direct.js",
+        "line": 3,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-addressed-aliased.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-addressed-destructured.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-addressed-direct.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-fetch-aliased.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-fetch-destructured.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-fetch-direct.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-innerhtml-aliased.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-innerhtml-destructured.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-innerhtml-direct.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-wildcard-aliased.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-wildcard-destructured.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-onmessage-none-reads-origin-wildcard-direct.js",
+        "line": 3,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-react-useeffect-none-no-origin-fetch-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-react-useeffect-none-no-origin-fetch-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-react-useeffect-none-no-origin-wildcard-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-react-useeffect-none-no-origin-wildcard-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-svelte-onmount-none-no-origin-fetch-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-svelte-onmount-none-no-origin-fetch-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-svelte-onmount-none-no-origin-wildcard-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-svelte-onmount-none-no-origin-wildcard-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-vue-onmounted-none-no-origin-fetch-aliased.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-vue-onmounted-none-no-origin-fetch-direct.js",
+        "line": 8,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-vue-onmounted-none-no-origin-wildcard-aliased.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-vue-onmounted-none-no-origin-wildcard-direct.js",
+        "line": 8,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-addressed-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-addressed-destructured.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-addressed-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-fetch-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-fetch-destructured.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-fetch-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-innerhtml-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-innerhtml-destructured.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-innerhtml-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-wildcard-aliased.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-wildcard-destructured.js",
+        "line": 10,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-no-origin-wildcard-direct.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-addressed-aliased.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-addressed-destructured.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-addressed-direct.js",
+        "line": 10,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-fetch-aliased.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-fetch-destructured.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-fetch-direct.js",
+        "line": 10,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-innerhtml-aliased.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-innerhtml-destructured.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-innerhtml-direct.js",
+        "line": 10,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-wildcard-aliased.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-wildcard-destructured.js",
+        "line": 11,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/generated/gen-wrapper-none-reads-origin-wildcard-direct.js",
+        "line": 10,
+        "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
+      },
+      {
+        "file": "fixtures/proof-run/react-popup-leak/bundle.js",
+        "line": 1,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/proof-run/react-popup-leak/bundle.js",
+        "line": 9,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/proof-run/react-popup-leak/src/main.jsx",
+        "line": 19,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/proof-run/sdk-worker-channel/src/worker.js",
+        "line": 4,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/proof-run/sdk-worker-channel/worker.js",
+        "line": 4,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/proof-run/vue-iframe-storage/bundle.js",
+        "line": 1,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      },
+      {
+        "file": "fixtures/proof-run/vue-iframe-storage/src/main.js",
+        "line": 23,
+        "state": "NO_ORIGIN_ACCESS_OBSERVED"
+      }
+    ]
+  }
+}

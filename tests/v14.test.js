@@ -360,3 +360,72 @@ test('v14 parallel: workers honour a disabled disk cache (content-hash collision
     setDiskCacheEnabled(true);
   }
 });
+
+// v14 semsec integration: the survey's measured-runs top-3 candidate
+// (RobustaStudio/semsec, MIT) is wired into the cross-check flow via
+// semgrep/rules-extra/ + scripts/cross-check-semsec.js. The live smoke
+// test runs the real rules on 3 fixtures and asserts the LOCATOR
+// semantics: the no-origin rule fires on the guarded listener too
+// (01-exact-origin) and on the unguarded one (02-no-origin) — it is a
+// locator, not a verdict — while the wildcard rule fires only on the
+// wildcard sender (17-wildcard-sender.js).
+test('v14 semsec integration: canonical rules run and behave as locators, not verdicts', () => {
+  const { runSemgrep, ruleId } = require('../scripts/cross-check-semsec');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'v14-semsec-'));
+  try {
+    for (const f of ['01-exact-origin.js', '02-no-origin.js', '17-wildcard-sender.js']) {
+      fs.copyFileSync(path.join(ROOT, 'fixtures', f), path.join(dir, f));
+    }
+    const data = runSemgrep(dir);
+    const byRule = {};
+    for (const r of data.results || []) {
+      const id = ruleId(r.check_id);
+      byRule[id] = byRule[id] || [];
+      byRule[id].push(r.path.split('/').pop());
+    }
+    const noOrigin = byRule['robusta-vibe-postmessage-no-origin'] || [];
+    assert.ok(noOrigin.includes('01-exact-origin.js'), 'no-origin locator must fire on the GUARDED listener too (locator, not verdict)');
+    assert.ok(noOrigin.includes('02-no-origin.js'), 'no-origin locator must fire on the unguarded listener');
+    const wild = byRule['robusta-vibe-postmessage-wildcard'] || [];
+    assert.deepEqual(wild, ['17-wildcard-sender.js'], 'wildcard rule must fire only on the wildcard sender');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// v14 semsec integration: committed cross-check record
+// (docs/cross-check-semsec-v14.json, written by
+// node scripts/cross-check-semsec.js over the full corpus). Stable
+// counts are pinned exactly; the rules whose findings inside the
+// minified React bundle vary run to run (see the record's
+// nondeterminismNote — four runs measured 1341/1345/1358/1371) are
+// pinned as the observed ranges, never as a single invented number.
+test('v14 semsec integration: committed record is read and compared, with the accounting closed', () => {
+  const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'cross-check-semsec-v14.json'), 'utf8'));
+  assert.equal(rec.version, '14.0.0');
+  assert.equal(rec.semgrepVersion, '1.188.0');
+  assert.equal(rec.corpus.fixtures, 1489);
+  assert.equal(rec.corpus.filesWalked, 1582);
+  assert.deepEqual(rec.platformTotals, { files: 1582, listeners: 1453, unguardedListeners: 216, wildcardSenders: 339 });
+  const c = rec.comparison;
+  assert.ok(c.note.includes('LOCATORS, not verdicts'));
+  // Stable counts (identical no-origin set in every measured run).
+  assert.equal(rec.totals.byRule['robusta-vibe-postmessage-no-origin'], 569);
+  assert.equal(rec.totals.byRule['robusta-vibe-localstorage-token'], 3);
+  assert.equal(c.noOrigin.locatorHitsUnguarded, 77);
+  assert.equal(c.noOrigin.locatorFalsePositivesGuarded, 492);
+  assert.equal(c.semsecMisses.length, 139);
+  // The accounting closes: every unguarded listener is either hit or missed.
+  assert.equal(c.noOrigin.locatorHitsUnguarded + c.semsecMisses.length, rec.platformTotals.unguardedListeners);
+  // Volatile counts (minified-bundle variation only): observed ranges.
+  assert.ok(rec.totals.byRule['robusta-vibe-postmessage-wildcard'] >= 337 && rec.totals.byRule['robusta-vibe-postmessage-wildcard'] <= 339, `wildcard findings ${rec.totals.byRule['robusta-vibe-postmessage-wildcard']}`);
+  assert.ok(rec.totals.byRule['robusta-vibe-dom-innerhtml'] >= 424 && rec.totals.byRule['robusta-vibe-dom-innerhtml'] <= 429, `innerHTML findings ${rec.totals.byRule['robusta-vibe-dom-innerhtml']}`);
+  assert.ok(rec.totals.byRule['robusta-vibe-eval-usage'] >= 8 && rec.totals.byRule['robusta-vibe-eval-usage'] <= 18, `eval findings ${rec.totals.byRule['robusta-vibe-eval-usage']}`);
+  assert.ok(rec.totals.findings >= 1341 && rec.totals.findings <= 1371, `total findings ${rec.totals.findings}`);
+  // Wildcard agreement holds in every run: every finding agrees, every
+  // platform sender is covered.
+  assert.equal(c.wildcard.agreedWithPlatform, c.wildcard.findings);
+  assert.equal(c.wildcard.platformWildcardSendersCovered, c.wildcard.platformWildcardSenders);
+  assert.deepEqual(c.wildcard.platformWildcardSendersUncovered, []);
+  assert.equal(c.innerHtml.hitsOnUnguardedListeners + c.innerHtml.onGuardedListeners + c.innerHtml.unmatched, c.innerHtml.findings);
+});
