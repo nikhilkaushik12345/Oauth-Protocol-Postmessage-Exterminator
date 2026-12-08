@@ -23,7 +23,7 @@ no real codes/tokens/cookies, no unauthorized live-site testing.
 Secrets are redacted by default (keys / types / hashes only).
 Non-localhost URLs are refused unless explicitly allowlisted.
 
-Verified 2026-12-08: `npm test` 297/297, benchmark 1489/1489 fixtures,
+Verified 2026-12-08: `npm test` 299/299, benchmark 1489/1489 fixtures,
 listener/sender precision/recall 1.000 (tp=1426/757), origin accuracy
 1.000, resolution 0.996, NO_REGRESSION; `npm run rank` held-out 1.000
 (286/286), CV 0.999; `rank:report` main NB seeded 0.999, raw NB 0.954,
