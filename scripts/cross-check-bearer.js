@@ -99,32 +99,53 @@ function flattenFindings(data) {
   return out;
 }
 
+// NOTE on --disable-version-check: it does NOT stop the version API
+// call in Bearer 2.1.3 — a --debug run shows the GET to
+// api.cycode.com still fires and times out (Client.Timeout). The flag
+// is kept (it suppresses the update notice), but the phone-home call
+// still happens and the runtime still gates it on a user approval
+// (pending approval for api.cycode.com observed 2026-12-08). Under
+// full-suite load that gate held the scan twice and it came back with
+// 0 findings (full suite 315/317, both Bearer live tests empty at
+// 46-65 s), and once more on a standalone full-corpus run; standalone
+// and small-parallel runs return full findings. The mechanism is a
+// load/gate race, not a rule or flag effect — the same script returns
+// 1369 findings on a re-run. Mitigation, not a weakening: an empty
+// result on a non-empty corpus is retried once, and if it is still
+// empty the scan FAILS LOUDLY instead of writing an empty record
+// (an earlier 0-findings run overwrote the good committed record and
+// had to be restored with git checkout). The committed record
+// (docs/cross-check-bearer-v15.json) is the pinned evidence; the live
+// tests skip (with the reason) when the tool cannot run to
+// completion, the same way they skip when it is not installed.
 function runBearer(bin, dir) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'v15-bearer-'));
-  const outFile = path.join(tmp, 'bearer.json');
-  try {
-    // --disable-version-check is REQUIRED, not cosmetic: without it
-    // every scan phones home to api.cycode.com for an update check,
-    // which the runtime gates on a user approval; under full-suite
-    // load that gate held the scan and it came back with 0 findings
-    // (reproduced twice: full suite 315/317, both Bearer live tests
-    // empty at 46-65 s, while standalone/4-file runs pass). With the
-    // flag the scan is fully local and deterministic.
-    const res = spawnSync(bin, ['scan', dir, '--format', 'json', '--output', outFile, '--quiet', '--disable-version-check'], {
-      cwd: ROOT, encoding: 'utf8', timeout: 30 * 60 * 1000, maxBuffer: 512 * 1024 * 1024,
-    });
-    // Bearer exits 1 when findings exist; 0 when clean. Anything else
-    // (or no output file) is a real failure.
-    if (!fs.existsSync(outFile)) {
-      throw new Error(`bearer scan produced no output (exit ${res.status}, stderr: ${(res.stderr || '').slice(0, 500)})`);
+  let lastError = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'v15-bearer-'));
+    const outFile = path.join(tmp, 'bearer.json');
+    try {
+      const res = spawnSync(bin, ['scan', dir, '--format', 'json', '--output', outFile, '--quiet', '--disable-version-check'], {
+        cwd: ROOT, encoding: 'utf8', timeout: 30 * 60 * 1000, maxBuffer: 512 * 1024 * 1024,
+      });
+      // Bearer exits 1 when findings exist; 0 when clean. Anything else
+      // (or no output file) is a real failure.
+      if (!fs.existsSync(outFile)) {
+        lastError = new Error(`bearer scan produced no output (exit ${res.status}, stderr: ${(res.stderr || '').slice(0, 500)})`);
+      } else if (res.status !== 0 && res.status !== 1) {
+        lastError = new Error(`bearer scan exited ${res.status}: ${(res.stderr || '').slice(0, 500)}`);
+      } else {
+        const findings = flattenFindings(JSON.parse(fs.readFileSync(outFile, 'utf8')));
+        if (findings.length > 0) return findings;
+        lastError = new Error('bearer scan returned 0 findings on a non-empty corpus (load/gate race — see header note)');
+      }
+    } catch (e) {
+      lastError = e;
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
-    if (res.status !== 0 && res.status !== 1) {
-      throw new Error(`bearer scan exited ${res.status}: ${(res.stderr || '').slice(0, 500)}`);
-    }
-    return flattenFindings(JSON.parse(fs.readFileSync(outFile, 'utf8')));
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    if (attempt === 1) console.error(`bearer scan attempt 1 failed (${lastError.message}); retrying once`);
   }
+  throw lastError;
 }
 
 
@@ -175,7 +196,16 @@ function main(argv) {
   const outFile = outIdx >= 0 ? args[outIdx + 1] : path.join(ROOT, 'docs', 'cross-check-bearer-v15.json');
   const bin = resolveBinary();
   const version = bearerVersion(bin);
-  const dir = trial ? buildTrialDir() : (args.find((a) => !a.startsWith('--')) || path.join(ROOT, 'fixtures'));
+  // Positional dir only: skip option flags AND their values (a --out
+  // value in first position used to land in `dir` — the v7 argv
+  // lesson: flags are parsed from [arg, ...rest], not assumed away).
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--out') { i++; continue; }
+    if (args[i].startsWith('--')) continue;
+    positional.push(args[i]);
+  }
+  const dir = trial ? buildTrialDir() : (positional[0] || path.join(ROOT, 'fixtures'));
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
 
   const findings = runBearer(bin, dir);
