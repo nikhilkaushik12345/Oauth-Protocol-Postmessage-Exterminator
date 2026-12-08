@@ -943,15 +943,27 @@ function collectChannelCtx(ast, filePath, importedChannels) {
   const messagePorts = new Map();
   const channelVars = new Map(); // varName -> channelId for `new MessageChannel()`
   const referrerPolicies = new Map();
+  // v11: dynamic BroadcastChannel names. Channel names from variables
+  // resolve through the const fixpoint (same rule as dynamicImport):
+  // const CH = 'auth'; new BroadcastChannel(CH), a template literal
+  // (`chan-${BASE}`) or a '+' concatenation now resolve to the channel
+  // name instead of UNKNOWN. A name from a function parameter or any
+  // other unresolvable expression still stays UNKNOWN — never guessed.
+  const { resolveString } = require('./dynamicImport');
   const stringConsts = new Map();
-  walk(ast, (n) => {
-    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init && n.init.type === 'StringLiteral') stringConsts.set(n.id.name, n.init.value);
-  });
+  for (let round = 0; round < 5; round++) {
+    let added = false;
+    walk(ast, (n) => {
+      if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init && !stringConsts.has(n.id.name)) {
+        const v = resolveString(n.init, stringConsts);
+        if (typeof v === 'string') { stringConsts.set(n.id.name, v); added = true; }
+      }
+    });
+    if (!added) break;
+  }
   const channelNameOf = (node) => {
     if (!node) return null;
-    if (node.type === 'StringLiteral') return node.value;
-    if (node.type === 'Identifier' && stringConsts.has(node.name)) return stringConsts.get(node.name);
-    return null;
+    return resolveString(node, stringConsts);
   };
   walk(ast, (n) => {
     if (n.type === 'VariableDeclarator' && n.init && n.init.type === 'NewExpression') {

@@ -1,23 +1,23 @@
 {
-  "fixtures": 366,
-  "passed": 366,
+  "fixtures": 374,
+  "passed": 374,
   "failed": [],
   "listener": {
-    "tp": 302,
+    "tp": 309,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "sender": {
-    "tp": 193,
+    "tp": 203,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "originClassificationAccuracy": 1,
-  "originResolutionRate": 0.9834437086092715,
+  "originResolutionRate": 0.9838187702265372,
   "rows": [
     {
       "file": "01-exact-origin.js",
@@ -6960,6 +6960,172 @@
       ],
       "notes": "v10: sourcemap chain ends source-absent",
       "correlations": 1
+    },
+    {
+      "file": "368-crosswindow-dynamic-window-open",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "WILDCARD"
+      ],
+      "notes": "v11: window.open URL built from consts — edge via const fixpoint, cross-window chain leak",
+      "correlations": 0
+    },
+    {
+      "file": "369-crosswindow-dynamic-iframe-src",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "WILDCARD"
+      ],
+      "notes": "v11: iframe src built from consts — edge via const fixpoint, cross-window chain leak",
+      "correlations": 0
+    },
+    {
+      "file": "370-crosswindow-dynamic-window-open-unknown",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "WILDCARD"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "WILDCARD"
+      ],
+      "notes": "v11 PINNED: window.open URL from a function parameter — unresolvable, no edge, no chain (UNKNOWN, never guessed)",
+      "correlations": 0
+    },
+    {
+      "file": "371-crosswindow-broadcastchannel-template-name",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "notes": "v11: BroadcastChannel name is a template literal — resolved by the const fixpoint, channel leak",
+      "correlations": 0
+    },
+    {
+      "file": "372-crosswindow-broadcastchannel-concat-name",
+      "pass": true,
+      "expectedListeners": 2,
+      "gotListeners": 2,
+      "expectedSenders": 2,
+      "gotSenders": 2,
+      "expectedStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "gotStates": [
+        "NO_ORIGIN_ACCESS_OBSERVED",
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "gotSenderOrigins": [
+        "WILDCARD",
+        "UNKNOWN"
+      ],
+      "notes": "v11: BroadcastChannel name built by '+' concatenation — resolved by the const fixpoint, channel leak",
+      "correlations": 0
+    },
+    {
+      "file": "373-exchange-body-shape.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v11: token exchange by body shape (code + grant_type=authorization_code) at a URL with no '/token'",
+      "correlations": 0
+    },
+    {
+      "file": "374-exchange-body-shape-form.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v11: token exchange by body shape, form-encoded body",
+      "correlations": 0
+    },
+    {
+      "file": "375-exchange-body-shape-negative.js",
+      "pass": true,
+      "expectedListeners": 0,
+      "gotListeners": 0,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [],
+      "gotStates": [],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v11 NEGATIVE: grant_type without the code, and code with refresh_token — no exchange recorded",
+      "correlations": 0
     }
   ],
   "baseline": {

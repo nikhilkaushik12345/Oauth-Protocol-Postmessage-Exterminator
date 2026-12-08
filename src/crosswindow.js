@@ -459,12 +459,54 @@ function analyzeCrossWindow({ dir, project = null, taintByFile = null } = {}) {
     for (const f of files) {
       if (!byStem.has(stemOf(f))) byStem.set(stemOf(f), f);
     }
+    // v11: dynamic-URL window edges. A window.open / iframe src from a
+    // VARIABLE resolves through the existing const fixpoint
+    // (dynamicImport.resolveString): const POPUP = '/popup.html';
+    // window.open(POPUP) and const PAGE = '/child.html';
+    // frame.src = PAGE now produce the same edge as a literal. A URL
+    // from a function parameter or any other unresolvable expression
+    // still produces NO edge — the chain stays unstitched (UNKNOWN),
+    // never guessed. Fixtures 368/369 resolve; 370 stays unstitched.
+    const { resolveString } = require('./dynamicImport');
+    const addEdgeFromUrl = (fromFile, urlText) => {
+      if (!urlText || typeof urlText !== 'string') return;
+      const stem = stemOf(urlText.split('?')[0].split('#')[0]);
+      if (stem && byStem.has(stem) && byStem.get(stem) !== fromFile) {
+        windowEdges.add(`${fromFile}->${byStem.get(stem)}`);
+      }
+    };
     for (const [file, fc] of channels.entries()) {
+      // Const fixpoint for this file (same 5-round rule as dynamicImport).
+      const stringConsts = new Map();
+      for (let round = 0; round < 5; round++) {
+        let added = false;
+        walk(fc.ast, (n) => {
+          if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init && !stringConsts.has(n.id.name)) {
+            const v = resolveString(n.init, stringConsts);
+            if (typeof v === 'string') { stringConsts.set(n.id.name, v); added = true; }
+          }
+        });
+        if (!added) break;
+      }
       walk(fc.ast, (n) => {
         if (n.type === 'StringLiteral' && typeof n.value === 'string') {
-          const stem = stemOf(n.value.split('?')[0].split('#')[0]);
-          if (stem && byStem.has(stem) && byStem.get(stem) !== file) {
-            windowEdges.add(`${file}->${byStem.get(stem)}`);
+          addEdgeFromUrl(file, n.value);
+        }
+        // window.open(url, ...) — resolve the URL argument.
+        if (n.type === 'CallExpression' && n.callee && n.callee.type === 'MemberExpression') {
+          const prop = n.callee.property && (n.callee.property.name || n.callee.property.value);
+          const obj = exprStr(n.callee.object);
+          if (prop === 'open' && /window/.test(obj) && n.arguments[0]) {
+            const resolved = resolveString(n.arguments[0], stringConsts);
+            if (resolved) addEdgeFromUrl(file, resolved);
+          }
+        }
+        // <iframe>/<element>.src = url — resolve the assigned URL.
+        if (n.type === 'AssignmentExpression' && n.left && n.left.type === 'MemberExpression') {
+          const prop = n.left.property && (n.left.property.name || n.left.property.value);
+          if (prop === 'src' && n.right) {
+            const resolved = resolveString(n.right, stringConsts);
+            if (resolved) addEdgeFromUrl(file, resolved);
           }
         }
       });

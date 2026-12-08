@@ -179,6 +179,80 @@ function bodyOf(initNode) {
   return null;
 }
 
+// Body-shape token-exchange recognition (v11): a POST whose body
+// carries the code AND a grant_type=authorization_code is a token
+// exchange even when the URL has no '/token' in it — the exchange is
+// recognised by body shape, not just by URL pattern. Evidence is
+// recorded as discovery 'body-shape' (vs 'url-pattern') with
+// resolution PARTIALLY_RESOLVED: the URL alone does not name a token
+// endpoint, so the analyst confirms the endpoint. A body with a
+// grant_type but NO code (e.g. client_credentials) is NOT an exchange
+// of the code, and a body with the code but a different grant_type
+// (e.g. refresh_token) is not an authorization_code exchange either.
+function bodyHasAuthCodeGrant(bodyNode, carriers) {
+  if (!bodyNode) return false;
+  if (!exprCarriesCode(bodyNode, carriers)) return false;
+  const text = exprStr(bodyNode);
+  if (!/grant_type/.test(text)) return false;
+  if (!/authorization_code/.test(text)) return false;
+  return true;
+}
+
+function analyseExchangeBodyShape({ ast, content, filePath = '<inline>', taint = null } = {}) {
+  const carriers = codeCarriers(taint);
+  carriers.vars = codeVarsFromAst(ast, carriers);
+  const found = [];
+  if (!ast) return found;
+  walk(ast, (n) => {
+    if (n.type !== 'CallExpression' || !n.callee) return;
+    const cal = n.callee;
+    const isFetch = (cal.type === 'Identifier' && cal.name === 'fetch') ||
+      (cal.type === 'MemberExpression' && ((cal.property && cal.property.name === 'fetch') || (cal.property && cal.property.value === 'fetch')));
+    if (!isFetch || !n.arguments[0]) return;
+    const consts = collectStringConsts(ast);
+    const urlText = resolveUrlText(n.arguments[0], consts);
+    if (isTokenEndpointUrl(urlText)) return; // already found by URL pattern
+    const init = n.arguments[1];
+    if (methodOf(init) !== 'POST') return;
+    const body = bodyOf(init);
+    if (!bodyHasAuthCodeGrant(body, carriers)) return;
+    found.push({
+      kind: 'token-exchange', transport: 'fetch', file: filePath,
+      location: locOf(n), snippet: snippetOf(content, n, 200),
+      url: urlText, method: 'POST', codeIn: 'body', carriesCode: true,
+      resolution: 'PARTIALLY_RESOLVED', discovery: 'body-shape',
+      evidence: 'body carries the code and grant_type=authorization_code; URL does not name a token endpoint — confirm the endpoint',
+    });
+  });
+  // XHR: xhr.open('POST', url); xhr.send(body) with a grant body.
+  const opens = new Map();
+  walk(ast, (n) => {
+    if (n.type !== 'CallExpression' || !n.callee || n.callee.type !== 'MemberExpression') return;
+    const prop = n.callee.property && (n.callee.property.name || n.callee.property.value);
+    const recv = n.callee.object && n.callee.object.type === 'Identifier' ? n.callee.object.name : null;
+    if (!recv) return;
+    if (prop === 'open' && n.arguments[0] && n.arguments[0].type === 'StringLiteral') {
+      const consts = collectStringConsts(ast);
+      const urlText = n.arguments[1] ? resolveUrlText(n.arguments[1], consts) : '';
+      opens.set(recv, { url: urlText, method: n.arguments[0].value.toUpperCase(), location: locOf(n) });
+    }
+    if (prop === 'send') {
+      const open = opens.get(recv);
+      if (!open || open.method !== 'POST' || isTokenEndpointUrl(open.url)) return;
+      const body = n.arguments[0] || null;
+      if (!bodyHasAuthCodeGrant(body, carriers)) return;
+      found.push({
+        kind: 'token-exchange', transport: 'xhr', file: filePath,
+        location: open.location, snippet: snippetOf(content, n, 200),
+        url: open.url, method: 'POST', codeIn: 'body', carriesCode: true,
+        resolution: 'PARTIALLY_RESOLVED', discovery: 'body-shape',
+        evidence: 'body carries the code and grant_type=authorization_code; URL does not name a token endpoint — confirm the endpoint',
+      });
+    }
+  });
+  return found;
+}
+
 // Find token exchanges in one file: fetch POSTs + XHR POSTs to a token
 // endpoint that carry the code. Returns { exchanges, posts } — posts is
 // every token-endpoint POST (carrying the code or not), exchanges the
@@ -191,6 +265,7 @@ function analyseExchange({ ast, content, filePath = '<inline>', taint = null } =
   const carriers = codeCarriers(taint);
   carriers.vars = codeVarsFromAst(ast, carriers);
   const pushPost = (entry) => {
+    if (!entry.discovery) entry.discovery = 'url-pattern';
     posts.push(entry);
     if (entry.carriesCode) exchanges.push(entry);
   };
@@ -244,12 +319,19 @@ function analyseExchange({ ast, content, filePath = '<inline>', taint = null } =
       });
     }
   });
+  // v11: body-shape discovery — a POST whose body carries the code
+  // and grant_type=authorization_code, at a URL that does not name a
+  // token endpoint. Found separately so it can never double-count a
+  // URL-pattern exchange (analyseExchangeBodyShape skips those URLs).
+  const bodyShape = analyseExchangeBodyShape({ ast, content, filePath, taint });
+  for (const ex of bodyShape) exchanges.push(ex);
+  const allUrlPattern = exchanges.length > 0 && exchanges.every((e) => e.discovery !== 'body-shape');
   return {
     filePath, exchanges, posts,
     exchangeCount: exchanges.length,
-    resolution: exchanges.length ? 'EXACTLY_RESOLVED' : 'NOT_OBSERVED',
+    resolution: exchanges.length ? (allUrlPattern ? 'EXACTLY_RESOLVED' : 'PARTIALLY_RESOLVED') : 'NOT_OBSERVED',
     note: exchanges.length
-      ? `${exchanges.length} code-carrying token exchange(s) in ${filePath}`
+      ? `${exchanges.length} code-carrying token exchange(s) in ${filePath}${bodyShape.length ? ` (${bodyShape.length} by body shape — confirm the endpoint)` : ''}`
       : 'no code-carrying token exchange in this file',
   };
 }
@@ -430,6 +512,6 @@ function correlateExchange({ exchanges = [], leaks = [], sessionCookie = null, c
 }
 
 module.exports = {
-  TOKEN_ENDPOINT_RE, isTokenEndpointUrl, analyseExchange, analyseSessionCookies,
+  TOKEN_ENDPOINT_RE, isTokenEndpointUrl, analyseExchange, analyseExchangeBodyShape, analyseSessionCookies,
   parseSetCookieValue, cookieFlagsComplete, sessionFromRuntime, correlateExchange,
 };

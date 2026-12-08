@@ -23,7 +23,7 @@ function train(entries) {
 
 function predict(model, features) {
   const v = toVector(features);
-  let best = null;
+  const scores = {};
   for (const c of model.classes) {
     const cc = model.counts[c];
     const prior = Math.log((cc.n + 1) / (model.total + model.classes.length));
@@ -32,9 +32,21 @@ function predict(model, features) {
       if (v[i]) score += Math.log((cc.feat[f] + 1) / (cc.n + 2));
       else score += Math.log(1 - (cc.feat[f] + 1) / (cc.n + 2) + 1e-9);
     });
-    if (!best || score > best.score) best = { state: c, score };
+    scores[c] = score;
   }
-  return best;
+  // v11: normalised probabilities (softmax over log-scores) for
+  // calibration — a 0.9 must mean 0.9. Probabilities are a reporting
+  // aid only; the argmax is the same prediction as before.
+  const max = Math.max(...Object.values(scores));
+  let sum = 0;
+  const probs = {};
+  for (const c of Object.keys(scores)) { probs[c] = Math.exp(scores[c] - max); sum += probs[c]; }
+  for (const c of Object.keys(probs)) probs[c] /= sum;
+  let best = null;
+  for (const c of model.classes) {
+    if (!best || scores[c] > best.score) best = { state: c, score: scores[c] };
+  }
+  return { ...best, scores, probs };
 }
 
 function evaluate(model, entries) {
