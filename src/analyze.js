@@ -132,7 +132,14 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null, r
   for (const l of listeners) {
     if (!l._busHop) continue;
     const outer = precomputedOrigins.get(l._busHop.outerListenerId);
-    if (outer) l._busHop.outerState = outer.state;
+    if (outer) {
+      l._busHop.outerState = outer.state;
+      // v12: the emitter's validation records travel with the hop, so
+      // the subscriber's origin analysis can cite the inherited
+      // validation (kind + expression + provenance) instead of only
+      // the inherited STATE — the origin-read fact for bus listeners.
+      l._busHop.outerValidations = [...(outer.validations || []), ...(outer.inheritedValidations || [])];
+    }
   }
   // Strip non-serializable AST refs for output, keep them for analysis above.
   for (const l of listeners) {

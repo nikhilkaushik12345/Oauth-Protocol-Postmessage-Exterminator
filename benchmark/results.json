@@ -1,23 +1,23 @@
 {
-  "fixtures": 374,
-  "passed": 374,
+  "fixtures": 375,
+  "passed": 375,
   "failed": [],
   "listener": {
-    "tp": 309,
+    "tp": 310,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "sender": {
-    "tp": 203,
+    "tp": 204,
     "fp": 0,
     "fn": 0,
     "precision": 1,
     "recall": 1
   },
   "originClassificationAccuracy": 1,
-  "originResolutionRate": 0.9838187702265372,
+  "originResolutionRate": 0.9838709677419355,
   "rows": [
     {
       "file": "01-exact-origin.js",
@@ -6564,11 +6564,11 @@
       "gotSenders": 2,
       "expectedStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "WILDCARD",
@@ -6578,7 +6578,7 @@
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v10: BroadcastChannel leak — guarded sender posts code to channel auth, receiver forwards wildcard",
+      "notes": "v10: BroadcastChannel leak — guarded sender posts code to channel auth, receiver forwards wildcard [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION — a full-origin comparison, not a URL-component check]",
       "correlations": 0
     },
     {
@@ -6590,11 +6590,11 @@
       "gotSenders": 2,
       "expectedStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "WILDCARD",
@@ -6604,7 +6604,7 @@
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v10: BroadcastChannel trap — receiver on other channel, no path",
+      "notes": "v10: BroadcastChannel trap — receiver on other channel, no path [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION — a full-origin comparison, not a URL-component check]",
       "correlations": 0
     },
     {
@@ -6615,12 +6615,12 @@
       "expectedSenders": 2,
       "gotSenders": 2,
       "expectedStates": [
-        "URL_COMPONENT_VALIDATION",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "URL_COMPONENT_VALIDATION",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "DYNAMIC",
@@ -6630,7 +6630,7 @@
         "DYNAMIC",
         "UNKNOWN"
       ],
-      "notes": "v10: BroadcastChannel trap — receiver exact origin check, addressed send, chain blocked",
+      "notes": "v10: BroadcastChannel trap — receiver exact origin check, addressed send, chain blocked [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION — a full-origin comparison, not a URL-component check]",
       "correlations": 0
     },
     {
@@ -6642,11 +6642,11 @@
       "gotSenders": 2,
       "expectedStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "WILDCARD",
@@ -6656,7 +6656,7 @@
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v10: MessageChannel leak — paired ports via shared module, receiver forwards wildcard",
+      "notes": "v10: MessageChannel leak — paired ports via shared module, receiver forwards wildcard [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION — a full-origin comparison, not a URL-component check]",
       "correlations": 0
     },
     {
@@ -6691,10 +6691,10 @@
       "expectedSenders": 2,
       "gotSenders": 2,
       "expectedStates": [
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "WILDCARD",
@@ -6704,7 +6704,7 @@
         "WILDCARD",
         "DYNAMIC"
       ],
-      "notes": "v10: postMessage chain trap — popup guarded, addressed send, chain blocked",
+      "notes": "v10: postMessage chain trap — popup guarded, addressed send, chain blocked [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION — a full-origin comparison, not a URL-component check]",
       "correlations": 0
     },
     {
@@ -7042,11 +7042,11 @@
       "gotSenders": 2,
       "expectedStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "WILDCARD",
@@ -7056,7 +7056,7 @@
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v11: BroadcastChannel name is a template literal — resolved by the const fixpoint, channel leak",
+      "notes": "v11: BroadcastChannel name is a template literal — resolved by the const fixpoint, channel leak [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION — a full-origin comparison, not a URL-component check]",
       "correlations": 0
     },
     {
@@ -7068,11 +7068,11 @@
       "gotSenders": 2,
       "expectedStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [
         "WILDCARD",
@@ -7082,7 +7082,7 @@
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v11: BroadcastChannel name built by '+' concatenation — resolved by the const fixpoint, channel leak",
+      "notes": "v11: BroadcastChannel name built by '+' concatenation — resolved by the const fixpoint, channel leak [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION — a full-origin comparison, not a URL-component check]",
       "correlations": 0
     },
     {
@@ -7125,6 +7125,28 @@
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
       "notes": "v11 NEGATIVE: grant_type without the code, and code with refresh_token — no exchange recorded",
+      "correlations": 0
+    },
+    {
+      "file": "376-url-component-protocol.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 1,
+      "gotSenders": 1,
+      "expectedStates": [
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "gotStates": [
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "expectedSenderOrigins": [
+        "STATIC"
+      ],
+      "gotSenderOrigins": [
+        "STATIC"
+      ],
+      "notes": "v12: protocol-only check on new URL(event.origin) — genuine URL-component validation",
       "correlations": 0
     }
   ],

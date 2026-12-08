@@ -13,11 +13,22 @@ const FEATURE_NAMES = [
   // v4 features: Set/Map allowlist, switch-case validation, framework
   // wrappers, dynamic imports, deep (5-hop) dataflow, object/destructuring flow.
   'hasSetHas', 'hasSwitch', 'frameworkWrapper', 'dynamicImport', 'deepDataflow', 'objectFlow',
+  // v12 features: bus-inherited validation (a subscriber whose gate is
+  // the emitter's validation — see origin.js inheritedValidations) and
+  // callback resolution (whether the callback identity was found at all:
+  // an UNKNOWN-state listener has no callback node, a
+  // NO_ORIGIN_ACCESS_OBSERVED listener has a resolved callback that
+  // simply never reads origin — the two are different AST facts).
+  'busInheritedValidation', 'callbackResolved',
 ];
 
 function featuresForListener({ listener, originAnalysis, dataflow, isMinified = false, callbackPage = null, dynamicImports = [] }) {
   const reads = new Set((listener.reads || []).map((r) => r.prop));
-  const vals = new Set((originAnalysis.validations || []).map((v) => v.kind));
+  // v12: inherited validations count as validation facts for the
+  // subscriber (the emitter's gate is its gate), but they live in
+  // `inheritedValidations`, never in `validations` — correlation reads
+  // `validations` only and is unchanged by this.
+  const vals = new Set([...(originAnalysis.validations || []), ...(originAnalysis.inheritedValidations || [])].map((v) => v.kind));
   const ops = originAnalysis.operations || [];
   const f = {};
   f.originRead = reads.has('origin') ? 1 : 0;
@@ -50,6 +61,9 @@ function featuresForListener({ listener, originAnalysis, dataflow, isMinified = 
   const mh = (dataflow && dataflow.multiHop) || null;
   f.deepDataflow = mh && mh.maxDepth >= 4 ? 1 : 0;
   f.objectFlow = mh && (mh.hops || []).some((h) => h.kind === 'object-property' || h.kind === 'destructuring') ? 1 : 0;
+  // v12 features.
+  f.busInheritedValidation = (originAnalysis.inheritedValidations || []).length > 0 ? 1 : 0;
+  f.callbackResolved = listener.callback && listener.callback.resolution && listener.callback.resolution !== 'UNKNOWN' ? 1 : 0;
   return f;
 }
 

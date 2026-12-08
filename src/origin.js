@@ -51,6 +51,17 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
   }
   const reads = listener.reads || [];
   const hasOriginRead = reads.some((r) => r.prop === 'origin');
+  // v12: the origin-read fact for a bus subscriber. The subscriber reads
+  // no origin itself, but the emitter's validation IS the gate — the
+  // analysis cites the inherited validation records (kind, expression,
+  // bus:channel provenance) so the fact is inspectable, not just a
+  // state string. `inheritedValidations` never feeds correlation
+  // (correlateProject reads `validations` only); it feeds the ranker
+  // features (hasExact etc.) so a bus subscriber is not featureless.
+  const inheritedValidationsOf = (l) => {
+    const outer = (l._busHop && l._busHop.outerValidations) || [];
+    return outer.map((v) => ({ ...v, inherited: true, inheritedFrom: `${l._busHop.bus}:${l._busHop.channel}` }));
+  };
   if (!hasOriginRead) {
     // v9: a bus-forward subscriber reads no origin itself — it inherits
     // the emitter's validation (see the same rule at the end of this
@@ -60,6 +71,7 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
         listener._busHop.outerState !== 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED') {
       return {
         state: listener._busHop.outerState, validations: [], regexes: [],
+        inheritedValidations: inheritedValidationsOf(listener),
         operations: (listener.sinks || []).map((s) => ({ ...s, guardedBy: listener._busHop.outerState, guardKind: 'bus-emitter-validation', validationLinked: true })),
         reason: `origin validated by bus emitter (${listener._busHop.bus}:${listener._busHop.channel}) before the forward; subscriber reads no origin itself`,
         resolution: 'EXACTLY_RESOLVED',
@@ -77,6 +89,11 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
   // aliases: const o = e.origin / const origin = event.origin
   // plus hostname-derived vars: const host = new URL(e.origin).hostname
   const hostnameVars = new Set();
+  // v12: URL vars built from the origin: const u = new URL(e.origin).
+  // A component read off one (u.hostname / u.protocol / u.origin) is a
+  // component check, not a bare-origin comparison — the kind depends on
+  // WHICH component is compared, not on the literal on the other side.
+  const urlVars = new Set();
   walk(fnNode, (n) => {
     if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init &&
         n.init.type === 'MemberExpression' && (n.init.property.name === 'origin' || n.init.property.value === 'origin')) {
@@ -90,6 +107,8 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
       const initStr = exprStr(n.init);
       if (/\.hostname$/.test(initStr) && /origin/.test(initStr)) hostnameVars.add(n.id.name);
       if (/new URL\(/.test(initStr) && /origin/.test(initStr)) originVars.add(n.id.name);
+      if (n.init.type === 'NewExpression' && n.init.callee && n.init.callee.name === 'URL' &&
+          (n.init.arguments || []).some((a) => isOriginExpr(a, originVars))) urlVars.add(n.id.name);
     }
   });
   // A bare identifier that IS the origin value (destructured / aliased) counts;
@@ -166,8 +185,41 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
         const isHostnameOnly = /hostname/.test(otherStr) || (other.type === 'MemberExpression' && /hostname/.test(exprStr(other))) ||
           (originSide && originSide.type === 'Identifier' && hostnameVars.has(originSide.name)) ||
           (originSide && /hostname/.test(exprStr(originSide)));
+        // v12 — finer validation-kind distinction (was: any `.origin`
+        // suffix on the other side meant URL_COMPONENT, so comparing the
+        // event origin against the page's own origin was mislabelled).
+        // Which component of a URL built from the origin is compared
+        // decides the kind: `new URL(e.origin).hostname` is hostname-only,
+        // `.protocol`/`.port`/`.pathname` is a URL-component check,
+        // `.origin` is the full origin (exact). A bare origin compared
+        // against `window.location.origin` / `location.origin` is an
+        // exact comparison against the page's own full origin, not a
+        // component check — the value on the other side IS a complete
+        // origin, not a piece of one.
+        const urlComponentOf = (node) => {
+          if (!node || node.type !== 'MemberExpression') return null;
+          const prop = node.property && (node.property.name || node.property.value);
+          if (!prop || typeof prop !== 'string') return null;
+          const obj = node.object;
+          if (obj && obj.type === 'NewExpression' && obj.callee && obj.callee.name === 'URL' &&
+              (obj.arguments || []).some((a) => isOrigin(a))) return { component: prop };
+          if (obj && obj.type === 'Identifier' && urlVars.has(obj.name)) return { component: prop };
+          return null;
+        };
+        const componentKind = (comp) => {
+          if (!comp) return null;
+          if (comp.component === 'hostname') return 'HOSTNAME_ONLY_VALIDATION';
+          if (comp.component === 'origin') return 'EXACT_ORIGIN_VALIDATION';
+          return 'URL_COMPONENT_VALIDATION';
+        };
+        const originComp = urlComponentOf(originSide);
+        const otherComp = urlComponentOf(other);
+        const otherIsLocationOrigin = /^(window\.|self\.|globalThis\.)?location\.origin$/.test(otherStr);
         let kind = 'PARTIAL_VALIDATION';
-        if (isFullUrl && n.operator === '===' ) kind = 'EXACT_ORIGIN_VALIDATION';
+        if (originComp) kind = componentKind(originComp);
+        else if (otherComp) kind = componentKind(otherComp);
+        else if (otherIsLocationOrigin) kind = 'EXACT_ORIGIN_VALIDATION';
+        else if (isFullUrl && n.operator === '===') kind = 'EXACT_ORIGIN_VALIDATION';
         else if (isHostnameOnly) kind = 'HOSTNAME_ONLY_VALIDATION';
         else if (/new URL/.test(otherStr) || /\.origin$/.test(otherStr)) kind = 'URL_COMPONENT_VALIDATION';
         else if (other.type === 'StringLiteral') kind = 'EXACT_ORIGIN_VALIDATION';
@@ -330,6 +382,7 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
       listener._busHop.outerState !== 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED') {
     return {
       state: listener._busHop.outerState, validations, regexes, operations,
+      inheritedValidations: inheritedValidationsOf(listener),
       reason: `origin validated by bus emitter (${listener._busHop.bus}:${listener._busHop.channel}) before the forward; subscriber reads no origin itself`,
       resolution: 'EXACTLY_RESOLVED',
       unguardedOperationCount: unguardedOps.length,

@@ -48,5 +48,8 @@ test('v4 features: Set.has, switch-case, framework and dynamic-import features e
   for (const f of ['hasSetHas', 'hasSwitch', 'frameworkWrapper', 'dynamicImport', 'deepDataflow', 'objectFlow']) {
     assert.ok(FEATURE_NAMES.includes(f), `feature ${f} present`);
   }
-  assert.equal(FEATURE_NAMES.length, 28, `feature count is 28, got ${FEATURE_NAMES.length}`);
+  // v12: expectation updated because the feature set grew (same
+  // disclosed pattern as v8–v11): +2 v12 features
+  // (busInheritedValidation, callbackResolved) — no behaviour weakened.
+  assert.equal(FEATURE_NAMES.length, 30, `feature count is 30, got ${FEATURE_NAMES.length}`);
 });

@@ -319,6 +319,10 @@ function analyzeProject(dir) {
         subOrigin.state = outerOrigin.state;
         subOrigin.reason = `origin validated by bus emitter (${verified.bus}:${verified.channel}) in ${verified.file} before the forward; subscriber reads no origin itself`;
         subOrigin.busHop = { bus: verified.bus, channel: verified.channel, forwarded: verified.forwarded, outerState: outerOrigin.state };
+        // v12: the cross-file subscriber cites the emitter's validation
+        // records, same as the same-file hop (see origin.js).
+        subOrigin.inheritedValidations = [...(outerOrigin.validations || []), ...(outerOrigin.inheritedValidations || [])]
+          .map((v) => ({ ...v, inherited: true, inheritedFrom: `${verified.bus}:${verified.channel}`, inheritedFile: verified.file }));
       }
     }
     if (droppedIds.size) {

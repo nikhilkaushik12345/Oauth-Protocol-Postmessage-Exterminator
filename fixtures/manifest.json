@@ -3863,13 +3863,13 @@
       "senders": 2,
       "originStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v10: BroadcastChannel leak \u2014 guarded sender posts code to channel auth, receiver forwards wildcard"
+      "notes": "v10: BroadcastChannel leak \u2014 guarded sender posts code to channel auth, receiver forwards wildcard [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION \u2014 a full-origin comparison, not a URL-component check]"
     },
     {
       "project": "346-crosswindow-broadcastchannel-mismatch",
@@ -3877,27 +3877,27 @@
       "senders": 2,
       "originStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v10: BroadcastChannel trap \u2014 receiver on other channel, no path"
+      "notes": "v10: BroadcastChannel trap \u2014 receiver on other channel, no path [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION \u2014 a full-origin comparison, not a URL-component check]"
     },
     {
       "project": "347-crosswindow-broadcastchannel-guarded",
       "listeners": 2,
       "senders": 2,
       "originStates": [
-        "URL_COMPONENT_VALIDATION",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION",
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [
         "DYNAMIC",
         "UNKNOWN"
       ],
-      "notes": "v10: BroadcastChannel trap \u2014 receiver exact origin check, addressed send, chain blocked"
+      "notes": "v10: BroadcastChannel trap \u2014 receiver exact origin check, addressed send, chain blocked [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION \u2014 a full-origin comparison, not a URL-component check]"
     },
     {
       "project": "348-crosswindow-messagechannel",
@@ -3905,13 +3905,13 @@
       "senders": 2,
       "originStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v10: MessageChannel leak \u2014 paired ports via shared module, receiver forwards wildcard"
+      "notes": "v10: MessageChannel leak \u2014 paired ports via shared module, receiver forwards wildcard [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION \u2014 a full-origin comparison, not a URL-component check]"
     },
     {
       "project": "349-crosswindow-postmessage-chain",
@@ -3931,13 +3931,13 @@
       "listeners": 1,
       "senders": 2,
       "originStates": [
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [
         "WILDCARD",
         "DYNAMIC"
       ],
-      "notes": "v10: postMessage chain trap \u2014 popup guarded, addressed send, chain blocked"
+      "notes": "v10: postMessage chain trap \u2014 popup guarded, addressed send, chain blocked [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION \u2014 a full-origin comparison, not a URL-component check]"
     },
     {
       "file": "351-referer-leak.js",
@@ -4127,13 +4127,13 @@
       "senders": 2,
       "originStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v11: BroadcastChannel name is a template literal \u2014 resolved by the const fixpoint, channel leak"
+      "notes": "v11: BroadcastChannel name is a template literal \u2014 resolved by the const fixpoint, channel leak [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION \u2014 a full-origin comparison, not a URL-component check]"
     },
     {
       "project": "372-crosswindow-broadcastchannel-concat-name",
@@ -4141,13 +4141,13 @@
       "senders": 2,
       "originStates": [
         "NO_ORIGIN_ACCESS_OBSERVED",
-        "URL_COMPONENT_VALIDATION"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [
         "WILDCARD",
         "UNKNOWN"
       ],
-      "notes": "v11: BroadcastChannel name built by '+' concatenation \u2014 resolved by the const fixpoint, channel leak"
+      "notes": "v11: BroadcastChannel name built by '+' concatenation \u2014 resolved by the const fixpoint, channel leak [v12: event.origin vs window.location.origin is now EXACT_ORIGIN_VALIDATION \u2014 a full-origin comparison, not a URL-component check]"
     },
     {
       "file": "373-exchange-body-shape.js",
@@ -4172,6 +4172,18 @@
       "originStates": [],
       "senderTargetOrigins": [],
       "notes": "v11 NEGATIVE: grant_type without the code, and code with refresh_token \u2014 no exchange recorded"
+    },
+    {
+      "file": "376-url-component-protocol.js",
+      "listeners": 1,
+      "senders": 1,
+      "originStates": [
+        "URL_COMPONENT_VALIDATION"
+      ],
+      "senderTargetOrigins": [
+        "STATIC"
+      ],
+      "notes": "v12: protocol-only check on new URL(event.origin) \u2014 genuine URL-component validation"
     }
   ],
   "notes": "All fixtures are synthetic. No real tokens, codes, or credentials. Expected values are ground truth for the benchmark runner.",
