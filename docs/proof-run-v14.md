@@ -119,8 +119,40 @@ obfuscated target in v15 if one is available.
 
 Other survey candidates: FrogPost is extension-bound with no CLI
 (oracle only, not runnable headless here); fransr/postMessage-tracker is
-a design reference (licence unverified); PMHook has no repo. None
-qualified for integration; see `docs/research/tool-survey.md`.
+a design reference (licence unverified); PMHook has no repo. The survey
+agent also landed real trial runs (`docs/research/tool-survey/`,
+12-fixture trial subset with the platform baseline in
+`platform-baseline-summary.txt`); the two best candidates were
+**re-run and verified by hand in v14** (identical output to the survey's
+trial files):
+
+- **eslint-plugin-browser-security 3.1.9** (Interlace, 3 rules):
+  re-run reproduces the survey's 9 messages exactly. Scored against the
+  trial baseline (5 unguarded listeners, 2 wildcard sends): origin-check
+  rule 3 TP (02, 42, 68) + 2 FP (07 indirect-helper, 08 partial —
+  both guarded) + 2 FN (16 flagged only via innerHTML; 160's
+  re-registered unguarded listener missed entirely); wildcard rule 2/2.
+  The platform scores 5/5 listeners, 0 FP, 2/2 wildcards.
+- **SemSec robusta-vibe Semgrep rules** (semsec-js-taint.yaml +
+  semsec-react-vue.yaml, MIT): re-run with Semgrep 1.188.0 reproduces
+  the survey's 18 results exactly. no-origin rule: 4 TP + **7 FP**
+  (01 exact, 04 regex, 07 indirect, 08 partial, 42's guarded listener,
+  57 allowlist, 74 URL-wrapped exact — every indirect validation shape
+  the platform resolves) + 1 FN (160); wildcard rule 2/2; innerHTML
+  rule 5 hits with no validation linking.
+- ast-grep (pattern only), Bearer (generic innerHTML XSS), nodejsscan
+  (no postMessage findings), XSSMap (0 flows; needs a live server and a
+  browser — verification disabled here), JSXRay (0 warnings on all 12
+  fixtures): no postMessage detection gain.
+
+Verdict: **none qualified for integration** — on the measured trial set
+both best candidates are strictly worse than the platform on listener
+validation (more false positives, plus a missed re-registered listener
+each), and their wildcard findings duplicate the platform's own shipped
+Semgrep rules. No tool was integrated as a cross-check in v14; the
+survey files and the two verification runs above are the record. The
+rules remain useful as pattern references (notably SemSec's
+no-origin pattern as a negative example of literal-check matching).
 
 ## Bottom line
 

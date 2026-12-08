@@ -1,0 +1,12 @@
+01-exact-origin.js | listeners: 1 ["EXACT_ORIGIN_VALIDATION"] | senders: ["STATIC"] | dataflows: 1
+02-no-origin.js | listeners: 1 ["NO_ORIGIN_ACCESS_OBSERVED"] | senders: [] | dataflows: 1
+04-regex-anchored.js | listeners: 1 ["REGEX_VALIDATION"] | senders: ["STATIC"] | dataflows: 1
+07-indirect-helper.js | listeners: 1 ["INDIRECT_VALIDATION"] | senders: ["STATIC"] | dataflows: 1
+08-partial-startswith.js | listeners: 1 ["PARTIAL_VALIDATION"] | senders: ["STATIC"] | dataflows: 1
+16-false-positive-wrong-value.js | listeners: 1 ["NO_ORIGIN_ACCESS_OBSERVED"] | senders: [] | dataflows: 1
+160-listener-remove-reregister.js | listeners: 2 ["EXACT_ORIGIN_VALIDATION","NO_ORIGIN_ACCESS_OBSERVED"] | senders: [] | dataflows: 2
+17-wildcard-sender.js | listeners: 0 [] | senders: ["WILDCARD"] | dataflows: 0
+42-two-listeners.js | listeners: 2 ["EXACT_ORIGIN_VALIDATION","NO_ORIGIN_ACCESS_OBSERVED"] | senders: ["STATIC"] | dataflows: 2
+57-set-has-gap.js | listeners: 1 ["ALLOWLIST_VALIDATION"] | senders: ["STATIC"] | dataflows: 1
+68-wildcard-no-check.js | listeners: 1 ["NO_ORIGIN_ACCESS_OBSERVED"] | senders: ["WILDCARD"] | dataflows: 1
+74-url-object-origin.js | listeners: 1 ["EXACT_ORIGIN_VALIDATION"] | senders: ["STATIC"] | dataflows: 1

@@ -1,0 +1,522 @@
+[
+{
+  "text": "document.getElementById('out').innerHTML = html",
+  "range": {
+    "byteOffset": {
+      "start": 151,
+      "end": 198
+    },
+    "start": {
+      "line": 3,
+      "column": 2
+    },
+    "end": {
+      "line": 3,
+      "column": 49
+    }
+  },
+  "file": "/tmp/tool-survey/trial/02-no-origin.js",
+  "lines": "  document.getElementById('out').innerHTML = html;",
+  "charCount": {
+    "leading": 2,
+    "trailing": 1
+  },
+  "language": "JavaScript",
+  "metaVariables": {
+    "single": {
+      "DATA": {
+        "text": "html",
+        "range": {
+          "byteOffset": {
+            "start": 194,
+            "end": 198
+          },
+          "start": {
+            "line": 3,
+            "column": 45
+          },
+          "end": {
+            "line": 3,
+            "column": 49
+          }
+        }
+      },
+      "FUNC": {
+        "text": "function (e) {\n  const html = e.data.html;\n  document.getElementById('out').innerHTML = html;\n}",
+        "range": {
+          "byteOffset": {
+            "start": 106,
+            "end": 201
+          },
+          "start": {
+            "line": 1,
+            "column": 35
+          },
+          "end": {
+            "line": 4,
+            "column": 1
+          }
+        }
+      }
+    },
+    "multi": {
+      "secondary": [
+        {
+          "text": "window.addEventListener('message', function (e) {\n  const html = e.data.html;\n  document.getElementById('out').innerHTML = html;\n})",
+          "range": {
+            "byteOffset": {
+              "start": 71,
+              "end": 202
+            },
+            "start": {
+              "line": 1,
+              "column": 0
+            },
+            "end": {
+              "line": 4,
+              "column": 2
+            }
+          }
+        }
+      ]
+    },
+    "transformed": {}
+  },
+  "ruleId": "postmessage-listener-innerhtml",
+  "severity": "warning",
+  "note": null,
+  "message": "innerHTML sink inside a message listener",
+  "labels": [
+    {
+      "text": "document.getElementById('out').innerHTML = html",
+      "range": {
+        "byteOffset": {
+          "start": 151,
+          "end": 198
+        },
+        "start": {
+          "line": 3,
+          "column": 2
+        },
+        "end": {
+          "line": 3,
+          "column": 49
+        }
+      },
+      "style": "primary"
+    },
+    {
+      "text": "window.addEventListener('message', function (e) {\n  const html = e.data.html;\n  document.getElementById('out').innerHTML = html;\n})",
+      "range": {
+        "byteOffset": {
+          "start": 71,
+          "end": 202
+        },
+        "start": {
+          "line": 1,
+          "column": 0
+        },
+        "end": {
+          "line": 4,
+          "column": 2
+        }
+      },
+      "style": "secondary"
+    }
+  ]
+},
+{
+  "text": "document.getElementById('out').innerHTML = event.data.html",
+  "range": {
+    "byteOffset": {
+      "start": 197,
+      "end": 255
+    },
+    "start": {
+      "line": 3,
+      "column": 2
+    },
+    "end": {
+      "line": 3,
+      "column": 60
+    }
+  },
+  "file": "/tmp/tool-survey/trial/16-false-positive-wrong-value.js",
+  "lines": "  document.getElementById('out').innerHTML = event.data.html;",
+  "charCount": {
+    "leading": 2,
+    "trailing": 1
+  },
+  "language": "JavaScript",
+  "metaVariables": {
+    "single": {
+      "FUNC": {
+        "text": "(event) => {\n  if (event.data.origin !== 'https://app.example.com') return;\n  document.getElementById('out').innerHTML = event.data.html;\n}",
+        "range": {
+          "byteOffset": {
+            "start": 119,
+            "end": 258
+          },
+          "start": {
+            "line": 1,
+            "column": 35
+          },
+          "end": {
+            "line": 4,
+            "column": 1
+          }
+        }
+      },
+      "DATA": {
+        "text": "event.data.html",
+        "range": {
+          "byteOffset": {
+            "start": 240,
+            "end": 255
+          },
+          "start": {
+            "line": 3,
+            "column": 45
+          },
+          "end": {
+            "line": 3,
+            "column": 60
+          }
+        }
+      }
+    },
+    "multi": {
+      "secondary": [
+        {
+          "text": "window.addEventListener('message', (event) => {\n  if (event.data.origin !== 'https://app.example.com') return;\n  document.getElementById('out').innerHTML = event.data.html;\n})",
+          "range": {
+            "byteOffset": {
+              "start": 84,
+              "end": 259
+            },
+            "start": {
+              "line": 1,
+              "column": 0
+            },
+            "end": {
+              "line": 4,
+              "column": 2
+            }
+          }
+        }
+      ]
+    },
+    "transformed": {}
+  },
+  "ruleId": "postmessage-listener-innerhtml",
+  "severity": "warning",
+  "note": null,
+  "message": "innerHTML sink inside a message listener",
+  "labels": [
+    {
+      "text": "document.getElementById('out').innerHTML = event.data.html",
+      "range": {
+        "byteOffset": {
+          "start": 197,
+          "end": 255
+        },
+        "start": {
+          "line": 3,
+          "column": 2
+        },
+        "end": {
+          "line": 3,
+          "column": 60
+        }
+      },
+      "style": "primary"
+    },
+    {
+      "text": "window.addEventListener('message', (event) => {\n  if (event.data.origin !== 'https://app.example.com') return;\n  document.getElementById('out').innerHTML = event.data.html;\n})",
+      "range": {
+        "byteOffset": {
+          "start": 84,
+          "end": 259
+        },
+        "start": {
+          "line": 1,
+          "column": 0
+        },
+        "end": {
+          "line": 4,
+          "column": 2
+        }
+      },
+      "style": "secondary"
+    }
+  ]
+},
+{
+  "text": "window.opener.postMessage(payload, '*')",
+  "range": {
+    "byteOffset": {
+      "start": 98,
+      "end": 137
+    },
+    "start": {
+      "line": 2,
+      "column": 0
+    },
+    "end": {
+      "line": 2,
+      "column": 39
+    }
+  },
+  "file": "/tmp/tool-survey/trial/17-wildcard-sender.js",
+  "lines": "window.opener.postMessage(payload, '*');",
+  "charCount": {
+    "leading": 0,
+    "trailing": 1
+  },
+  "language": "JavaScript",
+  "metaVariables": {
+    "single": {
+      "OBJ": {
+        "text": "window.opener",
+        "range": {
+          "byteOffset": {
+            "start": 98,
+            "end": 111
+          },
+          "start": {
+            "line": 2,
+            "column": 0
+          },
+          "end": {
+            "line": 2,
+            "column": 13
+          }
+        }
+      }
+    },
+    "multi": {},
+    "transformed": {}
+  },
+  "ruleId": "postmessage-wildcard",
+  "severity": "warning",
+  "note": null,
+  "message": "postMessage with wildcard target origin",
+  "labels": [
+    {
+      "text": "window.opener.postMessage(payload, '*')",
+      "range": {
+        "byteOffset": {
+          "start": 98,
+          "end": 137
+        },
+        "start": {
+          "line": 2,
+          "column": 0
+        },
+        "end": {
+          "line": 2,
+          "column": 39
+        }
+      },
+      "style": "primary"
+    }
+  ]
+},
+{
+  "text": "window.parent.postMessage(event.data, '*')",
+  "range": {
+    "byteOffset": {
+      "start": 108,
+      "end": 150
+    },
+    "start": {
+      "line": 2,
+      "column": 2
+    },
+    "end": {
+      "line": 2,
+      "column": 44
+    }
+  },
+  "file": "/tmp/tool-survey/trial/68-wildcard-no-check.js",
+  "lines": "  window.parent.postMessage(event.data, '*');",
+  "charCount": {
+    "leading": 2,
+    "trailing": 1
+  },
+  "language": "JavaScript",
+  "metaVariables": {
+    "single": {
+      "OBJ": {
+        "text": "window.parent",
+        "range": {
+          "byteOffset": {
+            "start": 108,
+            "end": 121
+          },
+          "start": {
+            "line": 2,
+            "column": 2
+          },
+          "end": {
+            "line": 2,
+            "column": 15
+          }
+        }
+      }
+    },
+    "multi": {},
+    "transformed": {}
+  },
+  "ruleId": "postmessage-wildcard",
+  "severity": "warning",
+  "note": null,
+  "message": "postMessage with wildcard target origin",
+  "labels": [
+    {
+      "text": "window.parent.postMessage(event.data, '*')",
+      "range": {
+        "byteOffset": {
+          "start": 108,
+          "end": 150
+        },
+        "start": {
+          "line": 2,
+          "column": 2
+        },
+        "end": {
+          "line": 2,
+          "column": 44
+        }
+      },
+      "style": "primary"
+    }
+  ]
+},
+{
+  "text": "document.body.innerHTML = event.data.html",
+  "range": {
+    "byteOffset": {
+      "start": 228,
+      "end": 269
+    },
+    "start": {
+      "line": 5,
+      "column": 2
+    },
+    "end": {
+      "line": 5,
+      "column": 43
+    }
+  },
+  "file": "/tmp/tool-survey/trial/42-two-listeners.js",
+  "lines": "  document.body.innerHTML = event.data.html;",
+  "charCount": {
+    "leading": 2,
+    "trailing": 1
+  },
+  "language": "JavaScript",
+  "metaVariables": {
+    "single": {
+      "DATA": {
+        "text": "event.data.html",
+        "range": {
+          "byteOffset": {
+            "start": 254,
+            "end": 269
+          },
+          "start": {
+            "line": 5,
+            "column": 28
+          },
+          "end": {
+            "line": 5,
+            "column": 43
+          }
+        }
+      },
+      "FUNC": {
+        "text": "(event) => {\n  document.body.innerHTML = event.data.html;\n}",
+        "range": {
+          "byteOffset": {
+            "start": 213,
+            "end": 272
+          },
+          "start": {
+            "line": 4,
+            "column": 35
+          },
+          "end": {
+            "line": 6,
+            "column": 1
+          }
+        }
+      }
+    },
+    "multi": {
+      "secondary": [
+        {
+          "text": "window.addEventListener('message', (event) => {\n  document.body.innerHTML = event.data.html;\n})",
+          "range": {
+            "byteOffset": {
+              "start": 178,
+              "end": 273
+            },
+            "start": {
+              "line": 4,
+              "column": 0
+            },
+            "end": {
+              "line": 6,
+              "column": 2
+            }
+          }
+        }
+      ]
+    },
+    "transformed": {}
+  },
+  "ruleId": "postmessage-listener-innerhtml",
+  "severity": "warning",
+  "note": null,
+  "message": "innerHTML sink inside a message listener",
+  "labels": [
+    {
+      "text": "document.body.innerHTML = event.data.html",
+      "range": {
+        "byteOffset": {
+          "start": 228,
+          "end": 269
+        },
+        "start": {
+          "line": 5,
+          "column": 2
+        },
+        "end": {
+          "line": 5,
+          "column": 43
+        }
+      },
+      "style": "primary"
+    },
+    {
+      "text": "window.addEventListener('message', (event) => {\n  document.body.innerHTML = event.data.html;\n})",
+      "range": {
+        "byteOffset": {
+          "start": 178,
+          "end": 273
+        },
+        "start": {
+          "line": 4,
+          "column": 0
+        },
+        "end": {
+          "line": 6,
+          "column": 2
+        }
+      },
+      "style": "secondary"
+    }
+  ]
+}
+]

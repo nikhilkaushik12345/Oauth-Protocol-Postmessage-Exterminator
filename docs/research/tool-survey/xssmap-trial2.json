@@ -1,0 +1,42 @@
+{
+  "tool": "xssmap 2.10.0",
+  "targets": [
+    "http://127.0.0.1:8000"
+  ],
+  "started": "2026-12-08T06:29:07",
+  "finished": "2026-12-08T06:29:09",
+  "duration_s": 1.2,
+  "statistics": {
+    "points": 0,
+    "requests": 27,
+    "reflected_points": 0,
+    "mxss_probes": 0,
+    "charset_probes": 0,
+    "waf_variants": 0,
+    "brute_probes": 0,
+    "verified": 0,
+    "dom_flows": 0,
+    "stored_flows": 0,
+    "resumed_points": 0,
+    "rate_limits": 0,
+    "tokens_refreshed": 0,
+    "json_submitted": 0,
+    "callback_hits": 0,
+    "errors": 0,
+    "bytes": 6716
+  },
+  "crawl": {
+    "pages": 25,
+    "seeds": 1,
+    "hosts_crawled": 1,
+    "subdomains_discovered": 0,
+    "parameterised_urls": 0,
+    "forms": 0,
+    "js_files": 12,
+    "external_hosts": 0,
+    "errors": 0
+  },
+  "browser_verification": "browser verification: chromium",
+  "command": "/home/hatch/.local/bin/xssmap -u http://127.0.0.1:8000/ --crawl --crawl-depth 2 --max-pages 30 --dom --browser --no-forms --no-stored --no-waf --no-verify -o evidence/xssmap-trial2.json --markdown evidence/xssmap-trial2.md",
+  "findings": []
+}

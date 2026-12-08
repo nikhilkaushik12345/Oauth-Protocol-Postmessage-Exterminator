@@ -1,0 +1,38 @@
+{
+ "01-exact-origin.js": {
+  "warnings": []
+ },
+ "02-no-origin.js": {
+  "warnings": []
+ },
+ "04-regex-anchored.js": {
+  "warnings": []
+ },
+ "07-indirect-helper.js": {
+  "warnings": []
+ },
+ "08-partial-startswith.js": {
+  "warnings": []
+ },
+ "16-false-positive-wrong-value.js": {
+  "warnings": []
+ },
+ "160-listener-remove-reregister.js": {
+  "warnings": []
+ },
+ "17-wildcard-sender.js": {
+  "warnings": []
+ },
+ "42-two-listeners.js": {
+  "warnings": []
+ },
+ "57-set-has-gap.js": {
+  "warnings": []
+ },
+ "68-wildcard-no-check.js": {
+  "warnings": []
+ },
+ "74-url-object-origin.js": {
+  "warnings": []
+ }
+}
