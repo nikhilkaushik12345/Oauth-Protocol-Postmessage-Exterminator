@@ -1,0 +1,404 @@
+'use strict';
+// v12 tests: parameterised fixture generator, finer validation kinds +
+// origin-read fact for bus listeners, cross-run disk cache, parallel
+// workers (identity, not speed), scale + perf budgets, embedding
+// opt-in path, feedback bulk loader, and the pinned v11 gaps.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { analyzeFile, analyzeSource, clearCache, setDiskCacheEnabled } = require('../src/analyze');
+const { analyzeProject, correlateProject } = require('../src/project');
+const { scanDirectory, scanDirectoryParallel } = require('../src/scan');
+const { runBenchmark, runBenchmarkParallel } = require('../benchmark/run');
+const { generateAll, writeGenerated } = require('../src/harness/generate-fixtures');
+const { generateScaleApp } = require('../scripts/generate-scale-app');
+const { analyzeFilesParallel } = require('../src/parallel');
+const { diskGet, diskPut, analyzerFingerprint, entryPath } = require('../src/cache');
+const { featuresForListener } = require('../src/rank/features');
+const { loadFeedbackBulk, validateFeedbackEntry, learnFromFeedback } = require('../src/rank/feedback');
+const { buildFixtureIndex } = require('../src/rank/rank');
+const { train, evaluate } = require('../src/rank/classifier');
+const embRank = require('../src/rank/embedding-rank');
+
+const ROOT = path.resolve(__dirname, '..');
+const FX = (p) => path.join(ROOT, 'fixtures', p);
+const V11_BASELINE_COLD_MEAN_MS = 3.37; // v11 benchmark/perf.json, hand-written corpus
+const PERF_BUDGET_FACTOR = 1.5; // fail if cold mean regresses beyond 1.5x the v11 baseline
+
+function tmpdir(prefix) { return fs.mkdtempSync(path.join(os.tmpdir(), prefix)); }
+
+// ---- 1. Generator ----
+test('v12 generator: 1088 fixtures, deterministic, labels match construction', () => {
+  const a = generateAll();
+  const b = generateAll();
+  assert.equal(a.length, 1088, `generator must produce 1088 fixtures, got ${a.length}`);
+  assert.deepEqual(a.map((g) => g.file), b.map((g) => g.file), 'generation order is deterministic');
+  assert.deepEqual(a.map((g) => g.source), b.map((g) => g.source), 'generated sources are deterministic');
+  // Stratified sample: every shape x every validation (inline sink/data
+  // fixed) + every framework combo + a spread of the full cross.
+  const sample = [];
+  const byKey = new Map(a.map((g) => [`${g.params.shape}|${g.params.validation}|${g.params.sink}|${g.params.data}`, g]));
+  for (const g of a) {
+    if (g.params.sink === 'wildcard' && g.params.data === 'direct') sample.push(g);
+    if (g.params.shape.startsWith('react') || g.params.shape.startsWith('vue') || g.params.shape.startsWith('angular') || g.params.shape.startsWith('svelte')) sample.push(g);
+  }
+  const seen = new Set();
+  const uniq = sample.filter((g) => { const k = g.file; if (seen.has(k)) return false; seen.add(k); return true; });
+  assert.ok(uniq.length >= 100, `sample must cover the matrix, got ${uniq.length}`);
+  for (const g of uniq) {
+    const r = analyzeSource({ content: g.source, filePath: g.file });
+    assert.equal(r.parseOk, true, `${g.file} must parse`);
+    assert.equal(r.listeners.length, g.expected.listeners, `${g.file} listeners`);
+    assert.equal(r.senders.length, g.expected.senders, `${g.file} senders`);
+    assert.deepEqual(r.originAnalyses.map((o) => o.state), g.expected.originStates, `${g.file} states`);
+    assert.deepEqual(r.senders.map((s) => s.targetOrigin.classification), g.expected.senderTargetOrigins, `${g.file} sender origins`);
+  }
+  assert.ok(byKey.size === a.length, 'every generated file name is unique');
+});
+
+test('v12 generator: committed generated/ matches a fresh generation exactly', () => {
+  const fresh = generateAll();
+  const dir = path.join(ROOT, 'fixtures', 'generated');
+  const committed = fs.readdirSync(dir).filter((n) => n.endsWith('.js')).sort();
+  assert.deepEqual(committed, fresh.map((g) => g.file).sort(), 'committed generated file list matches the generator');
+  for (const g of fresh) {
+    const onDisk = fs.readFileSync(path.join(dir, g.file), 'utf8');
+    assert.equal(onDisk, g.source, `${g.file} on disk matches the generator (regenerate, do not hand-edit)`);
+  }
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
+  const genEntries = manifest.fixtures.filter((fx) => (fx.file || '').startsWith('generated/'));
+  assert.equal(genEntries.length, 1088, `manifest must hold 1088 generated entries, got ${genEntries.length}`);
+  assert.equal(manifest.fixtures.length, 1463, `manifest total must be 1463, got ${manifest.fixtures.length}`);
+  for (const fx of genEntries) assert.ok(fs.existsSync(FX(fx.file)), `${fx.file} exists`);
+});
+
+test('v12 generator: writeGenerated is idempotent (dry-run changes nothing)', () => {
+  const before = fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8');
+  const r = writeGenerated({ dryRun: true });
+  assert.equal(r.generated.length, 1088);
+  assert.equal(r.wrote, 0);
+  assert.equal(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'), before, 'dry run must not touch the manifest');
+});
+
+// ---- 2. Analyser: finer kinds + origin-read fact ----
+test('v12 analyser: event.origin vs window.location.origin is EXACT, protocol is URL_COMPONENT', () => {
+  const r347 = analyzeProject(FX('347-crosswindow-broadcastchannel-guarded'));
+  assert.deepEqual(r347.originAnalyses.map((o) => o.state), ['EXACT_ORIGIN_VALIDATION', 'EXACT_ORIGIN_VALIDATION']);
+  const r345 = analyzeProject(FX('345-crosswindow-broadcastchannel'));
+  assert.deepEqual(r345.originAnalyses.map((o) => o.state), ['NO_ORIGIN_ACCESS_OBSERVED', 'EXACT_ORIGIN_VALIDATION']);
+  const r376 = analyzeFile(FX('376-url-component-protocol.js'));
+  assert.deepEqual(r376.originAnalyses.map((o) => o.state), ['URL_COMPONENT_VALIDATION']);
+  // Hostname/component cases are unchanged by the refinement.
+  assert.deepEqual(analyzeFile(FX('06-hostname-only.js')).originAnalyses.map((o) => o.state), ['HOSTNAME_ONLY_VALIDATION']);
+  assert.deepEqual(analyzeFile(FX('144-url-parse-hostname.js')).originAnalyses.map((o) => o.state), ['HOSTNAME_ONLY_VALIDATION']);
+  assert.deepEqual(analyzeFile(FX('54-hostname-plus-exact.js')).originAnalyses.map((o) => o.state), ['EXACT_ORIGIN_VALIDATION']);
+});
+
+test('v12 analyser: bus subscribers cite the inherited validation (origin-read fact)', () => {
+  const r317 = analyzeFile(FX('317-sdk-bus-two-channels.js'));
+  const subs = r317.originAnalyses.filter((o) => (o.inheritedValidations || []).length > 0);
+  assert.equal(subs.length, 2, 'both bus subscribers carry inheritedValidations');
+  for (const o of subs) {
+    assert.equal(o.inheritedValidations[0].kind, 'EXACT_ORIGIN_VALIDATION');
+    assert.equal(o.inheritedValidations[0].inherited, true);
+    assert.ok(o.inheritedValidations[0].inheritedFrom.startsWith('bus:'), 'inheritedFrom names bus:channel');
+  }
+  r317.listeners.forEach((l, i) => {
+    const f = featuresForListener({ listener: l, originAnalysis: r317.originAnalyses[i], dataflow: r317.dataflows[i] });
+    if (i > 0) { assert.equal(f.hasExact, 1, 'subscriber hasExact reflects the emitter gate'); assert.equal(f.busInheritedValidation, 1); }
+    assert.equal(f.callbackResolved, 1);
+  });
+  // Cross-file: 364 subscriber on busA inherits EXACT, busB stays NO_ORIGIN.
+  const r364 = analyzeProject(FX('364-bus-module-collision'));
+  assert.deepEqual(r364.originAnalyses.map((o) => o.state),
+    ['EXACT_ORIGIN_VALIDATION', 'NO_ORIGIN_ACCESS_OBSERVED', 'EXACT_ORIGIN_VALIDATION', 'NO_ORIGIN_ACCESS_OBSERVED']);
+  assert.equal((r364.originAnalyses[2].inheritedValidations || []).length, 1, 'cross-file subscriber cites the emitter validation');
+  assert.equal((r364.originAnalyses[3].inheritedValidations || []).length, 0, 'unvalidated emitter leaves no inherited validation');
+});
+
+test('v12 analyser: callbackResolved separates NO_ORIGIN (resolved) from UNKNOWN (unresolved)', () => {
+  const r337 = analyzeProject(FX('337-real-bundle-react'));
+  const f0 = featuresForListener({ listener: r337.listeners[0], originAnalysis: r337.originAnalyses[0], dataflow: r337.dataflows[0] });
+  assert.equal(r337.originAnalyses[0].state, 'NO_ORIGIN_ACCESS_OBSERVED');
+  assert.equal(f0.callbackResolved, 1, 'scheduler listener has a resolved callback that reads no origin');
+  for (const file of ['120-function-constructor.js', '336-map-get-unknown-key.js']) {
+    const r = analyzeFile(FX(file));
+    assert.equal(r.originAnalyses[0].state, 'UNKNOWN');
+    const f = featuresForListener({ listener: r.listeners[0], originAnalysis: r.originAnalyses[0], dataflow: r.dataflows[0] });
+    assert.equal(f.callbackResolved, 0, `${file}: unresolved callback`);
+  }
+});
+
+test('v12 analyser: pinned gaps stay UNKNOWN (never forced)', () => {
+  for (const file of ['14-unresolved-callback.js', '120-function-constructor.js', '195-function-constructor-unknown.js', '331-factory-call-unknown.js', '336-map-get-unknown-key.js']) {
+    const r = analyzeFile(FX(file));
+    assert.ok(r.originAnalyses.some((o) => o.state === 'UNKNOWN'), `${file} stays UNKNOWN`);
+  }
+});
+
+// ---- 3. Disk cache ----
+const PROBE = `const { analyzeFile } = require('./src/analyze'); const r = analyzeFile(process.argv[1]); console.log(JSON.stringify({ disk: r.diskCacheHit === true, cache: r.cacheHit === true, listeners: r.listeners.length, states: r.originAnalyses.map((o) => o.state) }));`;
+function probe(file, cacheDir) {
+  const out = spawnSync(process.execPath, ['-e', PROBE, file], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, OAUTH_DISK_CACHE_DIR: cacheDir } });
+  assert.equal(out.status, 0, `probe failed: ${out.stderr}`);
+  return JSON.parse(out.stdout.trim());
+}
+
+test('v12 disk cache: second run on unchanged files hits the cache; a changed file re-analyses', () => {
+  const dir = tmpdir('v12-disk-');
+  const first = probe(FX('01-exact-origin.js'), dir);
+  assert.equal(first.disk, false, 'first run is a miss');
+  assert.equal(first.listeners, 1);
+  const second = probe(FX('01-exact-origin.js'), dir);
+  assert.equal(second.disk, true, 'second run in a fresh process hits the disk cache');
+  assert.deepEqual(second.states, first.states, 'cached verdict is identical');
+  // Changed content: same path shape, different origin — must miss and reflect the new code.
+  const changed = path.join(dir, 'changed.js');
+  const src = fs.readFileSync(FX('01-exact-origin.js'), 'utf8').replace('https://app.example.com', 'https://other.example.com');
+  fs.writeFileSync(changed, src);
+  const third = probe(changed, dir);
+  assert.equal(third.disk, false, 'changed content must not hit the old entry');
+  assert.deepEqual(third.states, ['EXACT_ORIGIN_VALIDATION']);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('v12 disk cache: fingerprint and key mismatches are rejected, never served', () => {
+  const dir = tmpdir('v12-disk2-');
+  process.env.OAUTH_DISK_CACHE_DIR = dir;
+  try {
+    assert.equal(diskPut('k1', { marker: 1 }), true);
+    assert.deepEqual(diskGet('k1'), { marker: 1 });
+    // Forged entry with a wrong fingerprint: never served.
+    fs.writeFileSync(entryPath('k2'), JSON.stringify({ key: 'k2', fingerprint: '0'.repeat(64), result: { marker: 2 } }));
+    assert.equal(diskGet('k2'), null, 'wrong-fingerprint entry must be rejected');
+    // Forged entry whose key field does not match the requested key.
+    fs.writeFileSync(entryPath('k3'), JSON.stringify({ key: 'someone-else', fingerprint: analyzerFingerprint(), result: { marker: 3 } }));
+    assert.equal(diskGet('k3'), null, 'key-mismatched entry must be rejected');
+    assert.equal(typeof analyzerFingerprint(), 'string');
+    assert.equal(analyzerFingerprint().length, 64);
+    assert.equal(analyzerFingerprint(), analyzerFingerprint(), 'fingerprint is stable within a process');
+  } finally {
+    delete process.env.OAUTH_DISK_CACHE_DIR;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- 4. Parallel identity ----
+function stripCacheFlags(r) {
+  const { cacheHit, diskCacheHit, ...rest } = r;
+  return rest;
+}
+
+// Evidence ids embed a process-global counter + timestamps, so they
+// are never identical between two analyses of the same file — even
+// serially. The deterministic verdict is everything else: normalize
+// them away before comparing. The JSON round-trip also drops
+// `undefined`-valued keys, which is exactly what the worker
+// structured clone (and the disk cache's JSON storage) does —
+// `location: undefined` carries no information, so the comparison is
+// over the JSON-serializable verdict.
+function normalizeResult(r) {
+  const rest = stripCacheFlags(r);
+  const evidence = (rest.evidence || []).map(({ id, collectedAt, ...e }) => e);
+  const edges = (rest.edges || []).map(({ id, createdAt, evidenceIds, ...e }) => e);
+  return JSON.parse(JSON.stringify({ ...rest, evidence, edges }));
+}
+
+test('v12 parallel: single- vs multi-worker results are identical', async () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
+  const files = manifest.fixtures.filter((f) => !f.project).slice(0, 60).map((f) => path.join(ROOT, 'fixtures', f.file));
+  setDiskCacheEnabled(false);
+  clearCache();
+  const serial = files.map((f) => normalizeResult(analyzeFile(f)));
+  clearCache();
+  const jobs = files.map((f) => ({ absPath: f, filePath: path.basename(f) }));
+  const parallel = await analyzeFilesParallel(jobs, { workers: 4 });
+  setDiskCacheEnabled(true);
+  assert.equal(parallel.filter((o) => o.error).length, 0, 'no worker errors');
+  assert.deepEqual(parallel.map((o) => normalizeResult(o.result)), serial, 'parallel results must equal serial results');
+});
+
+test('v12 parallel: benchmark summary is identical serial vs multi-worker', async () => {
+  const serial = runBenchmark({ writeResults: false });
+  const parallel = await runBenchmarkParallel({ writeResults: false, workers: 4 });
+  const { workers, parallelWallMs, ...parallelRest } = parallel;
+  assert.deepEqual(parallelRest, serial, 'parallel benchmark summary must equal the serial summary');
+  assert.equal(parallel.promotion, 'NO_REGRESSION');
+});
+
+test('v12 parallel: scan report is identical serial vs multi-worker', async () => {
+  const dir = tmpdir('v12-scale-small-');
+  try {
+    generateScaleApp({ outDir: dir, files: 30, seed: 'v12-test' });
+    setDiskCacheEnabled(false);
+    clearCache();
+    const serial = scanDirectory(dir);
+    clearCache();
+    const parallel = await scanDirectoryParallel(dir, { workers: 4 });
+    setDiskCacheEnabled(true);
+    const { parallel: _p, ...parallelRest } = parallel;
+    assert.deepEqual(parallelRest.totals, serial.totals, 'scan totals identical');
+    assert.deepEqual(parallelRest.perFile, serial.perFile, 'per-file counts identical');
+    assert.deepEqual(parallelRest.originStateDistribution, serial.originStateDistribution, 'origin states identical');
+    assert.deepEqual(parallelRest.listeners.map((l) => l.id).sort(), serial.listeners.map((l) => l.id).sort(), 'listener ids identical');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- 5. Scale + perf budgets ----
+test('v12 perf budget: cold mean stays below 1.5x the v11 baseline (5.06 ms/file)', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
+  const singles = manifest.fixtures.filter((f) => !f.project);
+  setDiskCacheEnabled(false);
+  clearCache();
+  const times = [];
+  let handwrittenTotal = 0; let handwrittenCount = 0;
+  for (const fx of singles) {
+    const t0 = process.hrtime.bigint();
+    analyzeFile(path.join(ROOT, 'fixtures', fx.file));
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    times.push(ms);
+    if (!fx.file.startsWith('generated/')) { handwrittenTotal += ms; handwrittenCount++; }
+  }
+  const mean = times.reduce((a, b) => a + b, 0) / times.length;
+  const sorted = [...times].sort((a, b) => a - b);
+  const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+  const hwMean = handwrittenTotal / handwrittenCount;
+  // Warm pass: the in-memory cache must hit on every file.
+  let hits = 0;
+  for (const fx of singles) if (analyzeFile(path.join(ROOT, 'fixtures', fx.file)).cacheHit === true) hits++;
+  setDiskCacheEnabled(true);
+  const budget = V11_BASELINE_COLD_MEAN_MS * PERF_BUDGET_FACTOR;
+  assert.ok(mean <= budget, `cold mean ${mean.toFixed(2)} ms/file must stay below ${budget} ms/file (1.5x v11 baseline ${V11_BASELINE_COLD_MEAN_MS})`);
+  assert.ok(hwMean <= budget, `hand-written cold mean ${hwMean.toFixed(2)} ms/file must stay below ${budget} ms/file`);
+  assert.ok(p95 <= 100, `cold p95 ${p95.toFixed(2)} ms must stay below 100 ms`);
+  assert.equal(hits, singles.length, `warm pass must hit the cache on every file (${hits}/${singles.length})`);
+});
+
+test('v12 scale: whole-app analysis scales linearly (300 vs 150 files)', () => {
+  const d150 = tmpdir('v12-app150-');
+  const d300 = tmpdir('v12-app300-');
+  try {
+    generateScaleApp({ outDir: d150, files: 150, seed: 'v12-scale' });
+    generateScaleApp({ outDir: d300, files: 300, seed: 'v12-scale' });
+    setDiskCacheEnabled(false);
+    clearCache();
+    // Best-of-two per size: this VM has 1.5 shared CPUs and a single
+    // throttled run can spike ~2x, so a one-shot ratio is flaky. The
+    // ratio bound still fails on a genuine super-linear blowup (a
+    // quadratic cost is ~4x at double size on every run).
+    const time = (dir) => {
+      let best = Infinity;
+      let files = 0;
+      for (let i = 0; i < 2; i++) {
+        clearCache();
+        const t0 = process.hrtime.bigint();
+        const r = analyzeProject(dir);
+        best = Math.min(best, Number(process.hrtime.bigint() - t0) / 1e6);
+        files = r.files.length;
+      }
+      return { ms: best, files };
+    };
+    const r150 = time(d150);
+    const r300 = time(d300);
+    setDiskCacheEnabled(true);
+    assert.ok(r150.files >= 150 && r300.files >= 300, 'scale apps have the expected file counts');
+    assert.ok(r300.ms / r150.ms < 2.5, `300-file run (${r300.ms.toFixed(0)}ms, best of 2) must stay below 2.5x the 150-file run (${r150.ms.toFixed(0)}ms, best of 2); ratio ${(r300.ms / r150.ms).toFixed(2)}`);
+    assert.ok(r300.ms / r300.files < 20, `per-file mean ${(r300.ms / r300.files).toFixed(2)}ms must stay below 20ms`);
+  } finally {
+    fs.rmSync(d150, { recursive: true, force: true });
+    fs.rmSync(d300, { recursive: true, force: true });
+  }
+});
+
+test('v12 scale: indexed correlateProject matches the naive O(senders x listeners) reference', () => {
+  const dir = tmpdir('v12-corr-');
+  try {
+    generateScaleApp({ outDir: dir, files: 120, seed: 'v12-corr' });
+    const { buildModuleGraph } = require('../src/modules');
+    const graph = buildModuleGraph(dir);
+    const r = analyzeProject(dir);
+    const { correlations: indexed } = correlateProject({ senders: r.senders, listeners: r.listeners, originAnalyses: r.originAnalyses, configValues: graph.configValues, store: null });
+    // Independent brute-force reference (same rule, no index).
+    const naive = [];
+    for (const s of r.senders) {
+      if (s.targetOrigin.classification !== 'STATIC' || !s.targetOrigin.value) continue;
+      for (const oa of r.originAnalyses) {
+        const vals = oa.validations || [];
+        const matches = vals.some((v) => (v.checkedValue || '').includes(s.targetOrigin.value));
+        const allowMatch = [...graph.configValues.values()].some((cv) => Array.isArray(cv.value) && cv.value.includes(s.targetOrigin.value));
+        if (matches || (allowMatch && vals.some((v) => v.kind === 'ALLOWLIST_VALIDATION'))) {
+          naive.push({ senderId: s.id, listenerId: oa.listenerId, sharedOrigin: s.targetOrigin.value });
+        }
+      }
+    }
+    const key = (c) => `${c.senderId}|${c.listenerId}|${c.sharedOrigin}`;
+    assert.deepEqual(indexed.map(key).sort(), naive.map(key).sort(), 'indexed correlation must match the naive reference exactly');
+    assert.ok(indexed.length > 0, 'scale app must produce correlations to compare');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- 6. Embedding opt-in ----
+test('v12 embedding: default path is unchanged without weights; no transformers dependency', () => {
+  const empty = tmpdir('v12-emb-empty-');
+  try {
+    const st = embRank.status({ modelDir: empty, runtimeDir: empty });
+    assert.equal(st.available, false, 'no weights means not available');
+    assert.ok(st.reason.includes('provision-embedding.sh'), 'unavailable reason names the provisioning step');
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.ok(!((pkg.dependencies || {})['@xenova/transformers']), '@xenova/transformers must NOT be a repo dependency');
+    assert.ok(!((pkg.dependencies || {})['onnxruntime-node']), 'onnxruntime-node must NOT be a repo dependency');
+  } finally {
+    fs.rmSync(empty, { recursive: true, force: true });
+  }
+});
+
+const provisioned = embRank.weightsPresent(embRank.defaultModelDir()) &&
+  fs.existsSync(embRank.runtimeEntry(embRank.defaultRuntimeDir()));
+
+test('v12 embedding opt-in: reproduces the v11 numbers when provisioned', { skip: !provisioned }, async () => {
+  const r = await embRank.evaluateEmbeddingRanker({ generated: false });
+  assert.equal(r.available, true, 'provisioned weights must load');
+  assert.equal(r.entries, 233, 'hand-written entry set is 233 (232 in v11 + fixture 376)');
+  assert.equal(r.looCorrect, '199/233', 'LOO correct count reproduces v11 (199)');
+  assert.equal(r.heldOutCorrect, '42/47', 'held-out correct count reproduces v11 (42/47)');
+  assert.ok(Math.abs(r.cvMean - 0.863) < 0.005, `CV mean ${r.cvMean} must match the v12 hand-written run 0.863 (v11: 0.867, delta is fixture 376)`);
+});
+
+// ---- 7. Feedback bulk loader ----
+test('v12 feedback bulk: ships the 6 real decisions only, with provenance; bad entries rejected', () => {
+  const { entries, rejected, total } = loadFeedbackBulk(path.join(ROOT, 'src', 'rank', 'feedback-bulk.json'));
+  assert.equal(total, 6, 'bulk file ships exactly 6 decisions — none fabricated');
+  assert.equal(entries.length, 6);
+  assert.equal(rejected.length, 0);
+  for (const e of entries) assert.deepEqual(validateFeedbackEntry(e), { ok: true, reasons: [] });
+  assert.deepEqual(validateFeedbackEntry({ id: 'X', fixture: '06-hostname-only.js' }).ok, false);
+  assert.deepEqual(validateFeedbackEntry({ id: 'X', reviewer: 'r', date: 'not-a-date', fixture: 'f', correctState: 'S', source: 'K' }).reasons,
+    [`date 'not-a-date' is not a parseable date`]);
+  const bad = path.join(os.tmpdir(), 'v12-feedback-bad.json');
+  fs.writeFileSync(bad, '{not json');
+  assert.throws(() => loadFeedbackBulk(bad), /JSON|Unexpected token/, 'malformed bulk file throws');
+  fs.writeFileSync(bad, JSON.stringify({ version: 1 }));
+  assert.throws(() => loadFeedbackBulk(bad), /no entries array/, 'bulk file without entries throws');
+  fs.rmSync(bad, { force: true });
+});
+
+test('v12 feedback bulk: learning report applies the 6 decisions with provenance', () => {
+  const index = buildFixtureIndex();
+  const { entries } = loadFeedbackBulk(path.join(ROOT, 'src', 'rank', 'feedback-bulk.json'));
+  const report = learnFromFeedback({
+    index, feedback: entries,
+    trainFn: (es) => train(es),
+    evaluateFn: (m, es) => evaluate(m, es),
+  });
+  assert.equal(report.applied, 6, 'all 6 bulk decisions apply');
+  assert.equal(report.rejected, 0);
+  assert.ok(report.evalSetSize > 0, 'evaluation set excludes feedback fixtures');
+  assert.ok(typeof report.delta === 'number', 'delta is measured, not claimed');
+});

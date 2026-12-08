@@ -286,8 +286,10 @@ test('v11 embedding trial: measured numbers recorded; model NOT adopted as a dep
 });
 
 // ---- Manifest ----
-test('v11 manifest: 374 fixtures at version 11.0.0', () => {
+test('v11 manifest: 374 fixtures at version 11.0.0 — updated by v12 to 1463 at 12.0.0', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
-  assert.equal(man.version, '11.0.0');
-  assert.equal(man.fixtures.length, 374);
+  // v12: expectation updated because the fixture set grew (same disclosed
+  // pattern as v8–v11): 374 hand-written + 1088 generated = 1463.
+  assert.equal(man.version, '12.0.0');
+  assert.equal(man.fixtures.length, 1463);
 });
