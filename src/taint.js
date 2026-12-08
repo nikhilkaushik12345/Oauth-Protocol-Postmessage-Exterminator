@@ -26,6 +26,27 @@
 //     all intermediate listeners/pages, the exact validation that failed
 //     or was absent. Unobserved links are UNKNOWN / gap, never invented.
 //
+// v10 — cross-window / storage / window.name / Referer taint.
+//   * Sanitiser propagation: a call to a redaction/hash/mask function
+//     (hash, sha256, redact, mask, scrub, sanitize, ...) returns a value
+//     that no longer carries the credential — taint stops there. Name-
+//     based, so a fixture must define the function as a real scrub;
+//     a `.replace()` on the code is NOT a sanitiser (chars survive).
+//   * BroadcastChannel / MessageChannel sinks: a credential posted into
+//     a BroadcastChannel is readable by any same-origin context (leak);
+//     a MessageChannel port postMessage is an addressed send to the
+//     paired port (a transfer hop, not a leak by itself).
+//   * Referer-Policy: a credential-bearing page (callback param in the
+//     URL, or the whole URL read) that loads a third-party subresource
+//     leaks the credential in the Referer header even when the
+//     subresource URL itself is clean — recorded as a referer-leak with
+//     via 'referer-header'. A suppressing Referrer-Policy (no-referrer,
+//     same-origin, strict-origin[-when-cross-origin], origin[-when-
+//     cross-origin]) on the request, the element, or the page (meta)
+//     turns it into a non-leak 'referer-suppressed'.
+//   * Storage sinks now carry their key, so cross-file round-trips can
+//     be correlated by key (src/crosswindow.js).
+//
 // Runtime engine (src/runtime/recorder.js + tracer.js): the browser is
 // instrumented so a tainted value is tracked live — hash-based registry
 // in page memory (raw values never leave the page), key-based labels on
@@ -134,9 +155,41 @@ function classifyTargetOriginNode(node) {
   return { classification: 'DYNAMIC', value: s };
 }
 
+// ---- v10: sanitiser functions, channel tracking, Referer-Policy ----
+// A call to one of these returns a value that no longer carries the
+// credential (one-way hash, redaction, mask, scrub). Name-based: the
+// fixture must define the function as a real scrub — `.replace()` on
+// the code is NOT in this list (credential characters survive it).
+const SANITISER_FN = /^(hash|sha\d*|hmac|md5|digest|redact\w*|mask\w*|scrub\w*|sanitize\w*|sanitise\w*|stripCredentials|removeCode|obfuscate\w*)$/i;
+function isSanitiserCall(node) {
+  if (!node || node.type !== 'CallExpression' || !node.callee) return false;
+  const cal = node.callee;
+  if (cal.type === 'Identifier') return SANITISER_FN.test(cal.name);
+  if (cal.type === 'MemberExpression') {
+    const prop = memberProp(cal);
+    return prop ? SANITISER_FN.test(prop) : false;
+  }
+  return false;
+}
+// Referrer-Policy values that suppress the full credential-bearing URL
+// in the Referer header to a cross-site target (the origin alone, or
+// nothing, is sent — the code in the path/query is not disclosed).
+const REFERRER_SUPPRESSING = new Set([
+  'no-referrer', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin',
+  'origin', 'origin-when-cross-origin',
+]);
+// Values that do NOT suppress it (full URL to an https target).
+const REFERRER_LEAKING = new Set(['unsafe-url', 'no-referrer-when-downgrade', '']);
+function referrerPolicySuppresses(policy) {
+  if (policy == null) return false;
+  return REFERRER_SUPPRESSING.has(String(policy).trim().toLowerCase());
+}
+
 // ---- sink patterns (static) ----
 // Returns { sink, detail } or null for a node that is a sink call/assignment.
-function sinkOfNode(node, content) {
+// ctx (v10, optional): { broadcastChannels: Map<var, channel>, messagePorts:
+// Map<var, {channelId, port}>, referrerPolicies: Map<var, policy> }.
+function sinkOfNode(node, content, ctx = null) {
   if (!node) return null;
   if (node.type === 'NewExpression') {
     // new WebSocket(url) — the credential leaves in the handshake URL.
@@ -151,7 +204,28 @@ function sinkOfNode(node, content) {
     if (cal && cal.type === 'MemberExpression') {
       const obj = exprStr(cal.object);
       const prop = memberProp(node.callee) || (cal.property && cal.property.name);
-      if (prop === 'postMessage') return { sink: 'postMessage', detail: s.slice(0, 160) };
+      if (prop === 'postMessage') {
+        // v10: channel sends. A BroadcastChannel post is readable by any
+        // same-origin context (a leak); a MessageChannel port post is an
+        // addressed send to the paired port (a transfer hop).
+        if (ctx && ctx.broadcastChannels && cal.object.type === 'Identifier' && ctx.broadcastChannels.has(cal.object.name)) {
+          const channel = ctx.broadcastChannels.get(cal.object.name);
+          return { sink: 'broadcast-channel', channel, detail: `BroadcastChannel('${channel}').postMessage(${s.slice(0, 120)})` };
+        }
+        if (ctx && ctx.messagePorts && cal.object.type === 'Identifier' && ctx.messagePorts.has(cal.object.name)) {
+          const port = ctx.messagePorts.get(cal.object.name);
+          return { sink: 'messagechannel', channel: port.channelId, port: port.port, detail: `MessageChannel port ${port.port} (${port.channelId}).postMessage(${s.slice(0, 120)})` };
+        }
+        if (ctx && cal.object.type === 'MemberExpression') {
+          const inner = cal.object.object;
+          const innerProp = memberProp(cal.object);
+          if (inner && inner.type === 'Identifier' && ctx.messagePorts && ctx.messagePorts.has(`${inner.name}.${innerProp}`)) {
+            const port = ctx.messagePorts.get(`${inner.name}.${innerProp}`);
+            return { sink: 'messagechannel', channel: port.channelId, port: port.port, detail: `MessageChannel port ${port.port} (${port.channelId}).postMessage(${s.slice(0, 120)})` };
+          }
+        }
+        return { sink: 'postMessage', detail: s.slice(0, 160) };
+      }
       if (prop === 'fetch' || obj === 'fetch') return { sink: 'fetch', detail: s.slice(0, 160) };
       if (prop === 'write' || prop === 'writeln') return { sink: 'document.write', detail: s.slice(0, 160) };
       if (prop === 'setItem' && /localStorage|sessionStorage/.test(obj)) return { sink: obj.includes('localStorage') ? 'localStorage' : 'sessionStorage', detail: s.slice(0, 160) };
@@ -262,6 +336,11 @@ function exprLabels(node, vars, seedExprs) {
       const calleeText = exprStr(node.callee);
       if (/JSON\.parse/.test(calleeText)) { add(exprLabels(node.arguments[0], vars, seedExprs)); return out; }
       if (/JSON\.stringify/.test(calleeText)) { add(exprLabels(node.arguments[0], vars, seedExprs)); return out; }
+      // v10: a sanitiser call (hash / redact / mask / scrub / sanitize)
+      // returns a value that no longer carries the credential — taint
+      // stops at the call boundary. The callee name is the evidence;
+      // a `.replace()` on the code is not a sanitiser (chars survive).
+      if (isSanitiserCall(node)) return out;
       // Method call on a tainted receiver: x.match/split/slice/replace/…
       // returns a value derived from x — propagate the receiver's labels.
       // Key-based accessors (.get, .getItem, .getAttribute) are excluded:
@@ -579,7 +658,7 @@ function findSources({ ast, content, analysis }) {
 }
 
 // ---- taint tracer: follow one seed through a scope, with call following ----
-function traceTaintFromSeed({ seedNode, seedVars, seedExprs, fnMap, content, filePath, maxDepth = 5, guardLookup }) {
+function traceTaintFromSeed({ seedNode, seedVars, seedExprs, fnMap, content, filePath, maxDepth = 5, guardLookup, channelCtx = null, pageReferrerPolicy = null } = {}) {
   const hops = [];
   const sinks = [];
   const queue = [{ node: seedNode, vars: new Map(seedVars), depth: 0, via: 'source' }];
@@ -725,15 +804,38 @@ function traceTaintFromSeed({ seedNode, seedVars, seedExprs, fnMap, content, fil
       return url;
     };
     walk(node, (n) => {
-      const sk = sinkOfNode(n, content);
+      const sk = sinkOfNode(n, content, channelCtx);
       if (!sk) return;
       let taintedLabels = new Set();
       let sinkDetail = sk.detail;
       let targetOrigin = null;
+      // v10: Referrer-Policy for this request. fetch init wins, then an
+      // element-level `x.referrerPolicy = '...'` assignment, then the
+      // page-level policy (HTML meta) passed in by the caller.
+      let referrerPolicy = pageReferrerPolicy || null;
+      let referrerPolicySource = pageReferrerPolicy ? 'meta' : null;
+      if (sk.sink === 'fetch' && n.arguments[1] && n.arguments[1].type === 'ObjectExpression') {
+        for (const p of n.arguments[1].properties || []) {
+          if (propName(p.key) === 'referrerPolicy' && p.value && p.value.type === 'StringLiteral') {
+            referrerPolicy = p.value.value; referrerPolicySource = 'fetch-init';
+          }
+        }
+      }
+      if (sk.sink === 'subresource-url' && channelCtx && channelCtx.referrerPolicies) {
+        const elObj = n.type === 'AssignmentExpression'
+          ? (n.left && n.left.object ? exprStr(n.left.object) : null)
+          : (n.callee && n.callee.object ? exprStr(n.callee.object) : null);
+        const elVar = elObj ? elObj.split('.')[0] : null;
+        if (elVar && channelCtx.referrerPolicies.has(elVar)) {
+          referrerPolicy = channelCtx.referrerPolicies.get(elVar); referrerPolicySource = 'element-policy';
+        }
+      }
       if (sk.sink === 'postMessage') {
         taintedLabels = labelsOf(n.arguments[0], vars);
         targetOrigin = classifyTargetOriginNode(n.arguments[1]);
         sinkDetail = `postMessage(data, ${targetOrigin.classification}${targetOrigin.value ? ` ${targetOrigin.value}` : ''})`;
+      } else if (sk.sink === 'broadcast-channel' || sk.sink === 'messagechannel') {
+        taintedLabels = labelsOf(n.arguments[0], vars);
       } else if (sk.sink === 'fetch') {
         taintedLabels = labelsOf(n.arguments[0], vars);
         // body inside the init object: fetch(url, {body: <tainted>})
@@ -783,16 +885,25 @@ function traceTaintFromSeed({ seedNode, seedVars, seedExprs, fnMap, content, fil
       if (!taintedLabels.size) return;
       const line = locOf(n) ? locOf(n).start.line : null;
       const guard = line != null && guardLookup ? guardLookup(line) : null;
+      const storageKey = (sk.sink === 'localStorage' || sk.sink === 'sessionStorage') && n.arguments[0] && n.arguments[0].type === 'StringLiteral' ? n.arguments[0].value : null;
       sinks.push({
         depth, kind: 'sink', sink: sk.sink, labels: [...taintedLabels],
         snippet: sinkDetail.slice(0, 160), via, location: locOf(n),
         targetOrigin, resolution: 'CONFIRMED',
         guardKind: guard ? guard.guardKind : null,
         validationLinked: guard ? guard.validationLinked : false,
+        ...(sk.channel ? { channel: sk.channel } : {}),
+        ...(sk.port ? { port: sk.port } : {}),
+        ...(storageKey ? { storageKey } : {}),
+        ...(referrerPolicy ? { referrerPolicy, referrerPolicySource } : {}),
       });
       hops.push({
         depth, kind: 'sink', sink: sk.sink, labels: [...taintedLabels],
         snippet: sinkDetail.slice(0, 160), via, location: locOf(n), resolution: 'CONFIRMED',
+        ...(sk.channel ? { channel: sk.channel } : {}),
+        ...(sk.port ? { port: sk.port } : {}),
+        ...(storageKey ? { storageKey } : {}),
+        ...(referrerPolicy ? { referrerPolicy, referrerPolicySource } : {}),
       });
     });
   }
@@ -801,6 +912,74 @@ function traceTaintFromSeed({ seedNode, seedVars, seedExprs, fnMap, content, fil
   // (Recorded as hops above; the receiving var is handled by the
   // assignment walk on the next queue pass when the callee was followed.)
   return { hops, sinks, taintedReturnOf };
+}
+
+function absoluteHostOf(node) {
+  if (!node) return null;
+  if (node.type === 'StringLiteral') {
+    const m = node.value.match(/^https?:\/\/([^/'"?#]+)/);
+    return m ? m[1] : null;
+  }
+  if (node.type === 'TemplateLiteral' && node.quasis.length) {
+    const m = (node.quasis[0].value.cooked || '').match(/^https?:\/\/([^/'"?#]+)/);
+    return m ? m[1] : null;
+  }
+  if (node.type === 'BinaryExpression' && node.operator === '+') return absoluteHostOf(node.left);
+  return null;
+}
+
+// v10: collect per-file channel + Referrer-Policy facts for the tracer:
+// BroadcastChannel vars (name -> channel), MessageChannel port vars
+// (name -> {channelId, port}), and element referrerPolicy assignments
+// (element var -> policy). The channelId is the `new MessageChannel()`
+// site, so a port can be followed across files that import it.
+function collectChannelCtx(ast, filePath) {
+  const broadcastChannels = new Map();
+  const messagePorts = new Map();
+  const referrerPolicies = new Map();
+  const stringConsts = new Map();
+  walk(ast, (n) => {
+    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init && n.init.type === 'StringLiteral') stringConsts.set(n.id.name, n.init.value);
+  });
+  const channelNameOf = (node) => {
+    if (!node) return null;
+    if (node.type === 'StringLiteral') return node.value;
+    if (node.type === 'Identifier' && stringConsts.has(node.name)) return stringConsts.get(node.name);
+    return null;
+  };
+  walk(ast, (n) => {
+    if (n.type === 'VariableDeclarator' && n.init && n.init.type === 'NewExpression') {
+      const cal = n.init.callee;
+      if (cal && cal.type === 'Identifier' && cal.name === 'BroadcastChannel') {
+        const ch = channelNameOf(n.init.arguments[0]);
+        if (n.id.type === 'Identifier' && ch) broadcastChannels.set(n.id.name, ch);
+      }
+      if (cal && cal.type === 'Identifier' && cal.name === 'MessageChannel') {
+        const line = n.loc ? n.loc.start.line : '?';
+        const cid = `MessageChannel@${filePath}:${line}`;
+        if (n.id.type === 'ObjectPattern') {
+          for (const pr of n.id.properties || []) {
+            if (pr.type === 'ObjectProperty') {
+              const key = propName(pr.key);
+              if ((key === 'port1' || key === 'port2') && pr.value.type === 'Identifier') {
+                messagePorts.set(pr.value.name, { channelId: cid, port: key });
+              }
+            }
+          }
+        }
+        if (n.id.type === 'Identifier') {
+          messagePorts.set(`${n.id.name}.port1`, { channelId: cid, port: 'port1' });
+          messagePorts.set(`${n.id.name}.port2`, { channelId: cid, port: 'port2' });
+        }
+      }
+    }
+    if (n.type === 'AssignmentExpression' && n.left && n.left.type === 'MemberExpression' &&
+        memberProp(n.left) === 'referrerPolicy' && n.right && n.right.type === 'StringLiteral') {
+      const obj = exprStr(n.left.object);
+      if (obj) referrerPolicies.set(obj.split('.')[0], n.right.value);
+    }
+  });
+  return { broadcastChannels, messagePorts, referrerPolicies };
 }
 
 // ---- leak classification (static) ----
@@ -856,6 +1035,10 @@ function classifySinkLeak({ sink, originAnalysis, content }) {
       if (/location\.origin/.test(text)) return { ...base, isLeak: false, kind: 'same-origin-subresource', resolution: 'CONFIRMED', reason: 'tainted value in a same-origin subresource URL (location.origin)' };
       return { ...base, isLeak: false, kind: 'same-origin-subresource', resolution: 'CONFIRMED', reason: 'tainted value in a relative subresource URL — same-origin, not a leak' };
     }
+    case 'broadcast-channel':
+      return { ...base, isLeak: true, kind: 'broadcast-channel-send', resolution: 'CONFIRMED', reason: `tainted value posted to BroadcastChannel '${sink.channel || '?'}' — readable by any same-origin context, not just the intended receiver` };
+    case 'messagechannel':
+      return { ...base, isLeak: false, kind: 'addressed-channel-send', resolution: 'CONFIRMED', reason: `tainted value posted to a specific MessageChannel port (${sink.port || '?'} of ${sink.channel || '?'}) — an addressed transfer hop, not a broadcast` };
     case 'window.name':
       return { ...base, isLeak: true, kind: 'window-name-leak', resolution: 'CONFIRMED', reason: 'tainted value written to window.name — readable by any same-origin window after navigation' };
     case 'clipboard':
@@ -880,10 +1063,15 @@ function classifySinkLeak({ sink, originAnalysis, content }) {
 }
 
 // ---- main static entry ----
-function analyzeTaint({ ast, content, filePath = '<inline>', analysis = null, moduleContext = null } = {}) {
+// referrerPolicy (v10, optional): a page-level Referrer-Policy, e.g.
+// from an HTML <meta name="referrer"> tag supplied by the caller
+// (project/HTML analysis). Applies to Referer-header findings; a
+// request-level or element-level policy in the JS wins over it.
+function analyzeTaint({ ast, content, filePath = '<inline>', analysis = null, moduleContext = null, referrerPolicy = null } = {}) {
   const empty = { filePath, sources: [], hops: [], sinks: [], leaks: [], nonLeaks: [], graph: { nodes: [], edges: [] }, summary: { sources: 0, sinks: 0, leaks: 0 }, resolution: 'NOT_ANALYZED' };
   if (!ast) return { ...empty, resolution: 'UNKNOWN', note: 'no AST — taint not analysed' };
   const { sources, urlReadTexts } = findSources({ ast, content, analysis });
+  const channelCtx = collectChannelCtx(ast, filePath);
   const fnMap = buildFunctionMap(ast, moduleContext);
   const originByListener = new Map(((analysis && analysis.originAnalyses) || []).map((o) => [o.listenerId, o]));
   // Guard lookup: sink line -> control-flow guard info (per listener).
@@ -969,7 +1157,7 @@ function analyzeTaint({ ast, content, filePath = '<inline>', analysis = null, mo
         }
       }
     });
-    const traced = traceTaintFromSeed({ seedNode: scopeNode, seedVars, seedExprs, fnMap, content, filePath, guardLookup });
+    const traced = traceTaintFromSeed({ seedNode: scopeNode, seedVars, seedExprs, fnMap, content, filePath, guardLookup, channelCtx, pageReferrerPolicy: referrerPolicy });
     for (const h of traced.hops) allHops.push({ ...h, sourceLabels: scopeSources.map((s) => s.label), sourceKinds: scopeSources.map((s) => s.kind) });
     for (const sk of traced.sinks) allSinks.push({ ...sk, sourceLabels: scopeSources.map((s) => s.label) });
   }
@@ -1020,6 +1208,86 @@ function analyzeTaint({ ast, content, filePath = '<inline>', analysis = null, mo
       leaks.push({ ...c, file: filePath, path: allHops.filter((h) => h.labels && h.labels.some((l) => (sk.labels || []).includes(l))) });
     } else {
       nonLeaks.push({ ...c, file: filePath });
+    }
+  }
+  // v10: Referer-header leaks. The credential is in the page URL (a
+  // callback param, or the whole URL read), and the page loads a
+  // third-party subresource / fetch with a CLEAN request URL — the
+  // credential still leaves in the Referer header. A suppressing
+  // Referrer-Policy (request init, element, or page meta) turns it into
+  // a non-leak. A request already flagged as a tainted sink leak at the
+  // same location is the stronger evidence and is not double-reported.
+  {
+    const credentialInUrl = sources.some((s) => s.kind === 'callback-param' && ['code', 'id_token', 'access_token', 'token'].includes(s.key)) ||
+      sources.some((s) => s.kind === 'url-location');
+    if (credentialInUrl) {
+      const taintedLocs = new Set(allSinks.map((s) => s.location ? `${s.location.start.line}:${s.location.start.column}` : ''));
+      const headerRequests = [];
+      walk(ast, (n) => {
+        if (n.type === 'CallExpression' && n.callee) {
+          const cal = n.callee;
+          const isFetch = (cal.type === 'Identifier' && cal.name === 'fetch') ||
+            (cal.type === 'MemberExpression' && memberProp(cal) === 'fetch');
+          if (isFetch && n.arguments[0]) {
+            const host = absoluteHostOf(n.arguments[0]);
+            if (host) {
+              let policy = referrerPolicy || null;
+              let policySource = referrerPolicy ? 'meta' : null;
+              if (n.arguments[1] && n.arguments[1].type === 'ObjectExpression') {
+                for (const p of n.arguments[1].properties || []) {
+                  if (propName(p.key) === 'referrerPolicy' && p.value && p.value.type === 'StringLiteral') {
+                    policy = p.value.value; policySource = 'fetch-init';
+                  }
+                }
+              }
+              headerRequests.push({ kind: 'fetch', host, location: locOf(n), policy, policySource });
+            }
+          }
+          if (cal.type === 'MemberExpression' && memberProp(cal) === 'setAttribute' &&
+              n.arguments[0] && n.arguments[0].type === 'StringLiteral' &&
+              (n.arguments[0].value === 'src' || n.arguments[0].value === 'href') && n.arguments[1]) {
+            const host = absoluteHostOf(n.arguments[1]);
+            if (host) {
+              const elVar = exprStr(cal.object).split('.')[0];
+              const policy = channelCtx.referrerPolicies.get(elVar) || referrerPolicy || null;
+              const policySource = channelCtx.referrerPolicies.has(elVar) ? 'element-policy' : (referrerPolicy ? 'meta' : null);
+              headerRequests.push({ kind: 'subresource-url', host, location: locOf(n), policy, policySource });
+            }
+          }
+        }
+        if (n.type === 'AssignmentExpression' && n.left && n.left.type === 'MemberExpression') {
+          const prop = memberProp(n.left);
+          if ((prop === 'src' || prop === 'href') && !/^location$/.test(exprStr(n.left.object))) {
+            const host = absoluteHostOf(n.right);
+            if (host) {
+              const elVar = exprStr(n.left.object).split('.')[0];
+              const policy = channelCtx.referrerPolicies.get(elVar) || referrerPolicy || null;
+              const policySource = channelCtx.referrerPolicies.has(elVar) ? 'element-policy' : (referrerPolicy ? 'meta' : null);
+              headerRequests.push({ kind: 'subresource-url', host, location: locOf(n), policy, policySource });
+            }
+          }
+        }
+      });
+      for (const req of headerRequests) {
+        const locKey = req.location ? `${req.location.start.line}:${req.location.start.column}` : '';
+        if (taintedLocs.has(locKey)) continue;
+        const labels = [...new Set(sources.filter((s) => s.kind === 'callback-param' || s.kind === 'url-location').map((s) => s.label))];
+        if (req.policy && referrerPolicySuppresses(req.policy)) {
+          nonLeaks.push({
+            isLeak: false, kind: 'referer-suppressed', labels, file: filePath, sink: req.kind,
+            location: req.location, resolution: 'CONFIRMED',
+            reason: `credential-bearing page URL would be sent as Referer to ${req.host}, but Referrer-Policy '${req.policy}' (${req.policySource}) suppresses the full URL cross-site`,
+            referrerPolicy: req.policy, referrerPolicySource: req.policySource, via: 'referer-header',
+          });
+        } else {
+          leaks.push({
+            isLeak: true, kind: 'referer-leak', labels, file: filePath, sink: req.kind,
+            location: req.location, resolution: 'PARTIALLY_RESOLVED',
+            reason: `credential-bearing page URL is sent as the Referer header to ${req.host} — confirm the host is untrusted (request URL itself is clean; the leak is the header)`,
+            via: 'referer-header',
+          });
+        }
+      }
     }
   }
   // Taint graph: source -> hops -> sink, plus leak nodes.
@@ -1220,4 +1488,5 @@ module.exports = {
   TAINT_KEYS, PROFILE_FIELDS, labelForKey, isTaintKey, isWeakReceipt,
   analyzeTaint, classifySinkLeak, classifyTargetOriginNode, sinkOfNode,
   detectRuntimeLeaks, stitchTaint, findSources, traceTaintFromSeed,
+  collectChannelCtx, isSanitiserCall, referrerPolicySuppresses, absoluteHostOf,
 };
