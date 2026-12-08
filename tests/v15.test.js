@@ -232,7 +232,7 @@ function binaryAvailable(bin, args) {
   } catch { return false; }
 }
 const ASTGREP_OK = () => binaryAvailable(process.env.ASTGREP_BIN || 'ast-grep', ['--version']);
-const BEARER_OK = () => binaryAvailable(process.env.BEARER_BIN || 'bearer', ['version']);
+const BEARER_OK = () => binaryAvailable(process.env.BEARER_BIN || 'bearer', ['version', '--disable-version-check']);
 
 test('v15 cross-check: ast-grep rules run and behave as locators, incl. the double-quote fix', (t) => {
   const { runAstGrep } = require('../scripts/cross-check-astgrep');

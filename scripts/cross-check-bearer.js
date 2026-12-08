@@ -84,7 +84,9 @@ function resolveBinary() {
 
 function bearerVersion(bin) {
   // `bearer version` writes its version line to STDERR, not stdout.
-  const res = spawnSync(bin, ['version'], { encoding: 'utf8' });
+  // --disable-version-check: see runBearer (the version check phones
+  // home to api.cycode.com and must not run in this leg at all).
+  const res = spawnSync(bin, ['version', '--disable-version-check'], { encoding: 'utf8' });
   const text = ((res.stdout || '') + '\n' + (res.stderr || '')).trim();
   return text.split('\n')[0];
 }
@@ -101,7 +103,14 @@ function runBearer(bin, dir) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'v15-bearer-'));
   const outFile = path.join(tmp, 'bearer.json');
   try {
-    const res = spawnSync(bin, ['scan', dir, '--format', 'json', '--output', outFile, '--quiet'], {
+    // --disable-version-check is REQUIRED, not cosmetic: without it
+    // every scan phones home to api.cycode.com for an update check,
+    // which the runtime gates on a user approval; under full-suite
+    // load that gate held the scan and it came back with 0 findings
+    // (reproduced twice: full suite 315/317, both Bearer live tests
+    // empty at 46-65 s, while standalone/4-file runs pass). With the
+    // flag the scan is fully local and deterministic.
+    const res = spawnSync(bin, ['scan', dir, '--format', 'json', '--output', outFile, '--quiet', '--disable-version-check'], {
       cwd: ROOT, encoding: 'utf8', timeout: 30 * 60 * 1000, maxBuffer: 512 * 1024 * 1024,
     });
     // Bearer exits 1 when findings exist; 0 when clean. Anything else
