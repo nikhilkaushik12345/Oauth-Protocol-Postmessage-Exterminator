@@ -146,11 +146,19 @@ function resolveChainedLocation({ mapRaws, generatedLine, generatedColumn }) {
 // dir holds bundleFile (e.g. bundle.js) whose sourceMappingURL points at
 // the first map; each resolved source is then followed: if that source
 // file carries its own sourceMappingURL, its map is the next link.
-// A source file with no sourceMappingURL ends the chain (MAPPED). A
-// sourceMappingURL whose map file is absent is BROKEN_CHAIN, naming the
-// missing map file and the source that pointed at it. Inline data: URIs
-// are decoded by parseMap at every link. At most 10 links are followed;
-// a longer chain is reported as BROKEN_CHAIN (cycle / runaway guard).
+// A source file with no sourceMappingURL ends the chain (MAPPED,
+// chainEnd 'no-map-on-source'). A sourceMappingURL whose map file is
+// absent is BROKEN_CHAIN, naming the missing map file and the source
+// that pointed at it. Inline data: URIs are decoded by parseMap at
+// every link. At most 10 links are followed; a longer chain is reported
+// as BROKEN_CHAIN (cycle / runaway guard, chainEnd 'link-limit').
+// v10: a chain that ends because the intermediate FILE itself is absent
+// is now distinguished, not just flagged: chainEnd
+// 'source-absent-with-sibling-map' when a `<source>.map` sits on disk
+// (the link is unconfirmed — the file's own sourceMappingURL cannot be
+// read — candidateMap set, linkConfirmed false) vs chainEnd
+// 'source-absent' when no sibling map exists either. The position is
+// MAPPED in both cases; chainEnd says why the chain stops.
 function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }) {
   const fs = require('fs');
   const path = require('path');
@@ -194,14 +202,28 @@ function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }
     // Follow the resolved source: does it carry its own source map?
     const sourcePath = path.join(currentDir, r.pos.source);
     if (!fs.existsSync(sourcePath)) {
-      // Position is MAPPED; the source file itself is absent on disk, so
-      // no further link can be followed. Report the position honestly
-      // and flag the missing source file instead of inventing a next link.
+      // v10: the chain ends because the intermediate file itself is
+      // absent — and the resolver now says WHICH ending this is. A
+      // sibling `<source>.map` on disk means the build emitted a map
+      // for this source, so the chain may continue through it — but the
+      // source file is gone, so its sourceMappingURL cannot be read and
+      // the link is UNCONFIRMED (chainEnd
+      // 'source-absent-with-sibling-map', candidateMap set,
+      // linkConfirmed false). With no sibling map, the file simply has
+      // no map to follow (chainEnd 'source-absent'). Either way the
+      // position itself IS mapped — the distinction is about why the
+      // chain stops, not about the position.
+      const siblingMap = `${sourcePath}.map`;
+      const hasSiblingMap = fs.existsSync(siblingMap);
       return {
         status: 'MAPPED',
         original: { source: r.pos.source, line: r.pos.line, column: r.pos.column, name: r.pos.name },
         chain, missingLink: null, missingSource: r.pos.source, missingMap: null,
-        reason: `chain ends at link ${link}: original source file not on disk: ${r.pos.source}`,
+        chainEnd: hasSiblingMap ? 'source-absent-with-sibling-map' : 'source-absent',
+        ...(hasSiblingMap ? { candidateMap: path.relative(dir, siblingMap), linkConfirmed: false } : {}),
+        reason: hasSiblingMap
+          ? `chain ends at link ${link}: original source file not on disk: ${r.pos.source} — a sibling map exists (${path.basename(siblingMap)}) but the source file's sourceMappingURL cannot be read, so the link is unconfirmed`
+          : `chain ends at link ${link}: original source file not on disk: ${r.pos.source} (no sibling map on disk either)`,
       };
     }
     const sourceContent = fs.readFileSync(sourcePath, 'utf8');
@@ -210,7 +232,9 @@ function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }
       return {
         status: 'MAPPED',
         original: { source: r.pos.source, line: r.pos.line, column: r.pos.column, name: r.pos.name },
-        chain, missingLink: null, missingSource: null, missingMap: null, reason: null,
+        chain, missingLink: null, missingSource: null, missingMap: null,
+        chainEnd: 'no-map-on-source',
+        reason: `chain ends at link ${link}: ${r.pos.source} is on disk and carries no sourceMappingURL — the original has no map`,
       };
     }
     if (nextUrl.startsWith('data:')) {
@@ -228,7 +252,7 @@ function resolveChainFromDir({ dir, bundleFile, generatedLine, generatedColumn }
     }
     currentDir = path.dirname(sourcePath);
   }
-  return { status: 'BROKEN_CHAIN', original: null, chain, missingLink: chain.length, missingSource: chain[chain.length - 1].source, missingMap: null, reason: 'chain exceeded 10 links — treated as broken (cycle or runaway)' };
+  return { status: 'BROKEN_CHAIN', original: null, chain, missingLink: chain.length, missingSource: chain[chain.length - 1].source, missingMap: null, chainEnd: 'link-limit', reason: 'chain exceeded 10 links — treated as broken (cycle or runaway)' };
 }
 
 module.exports = { resolveLocation, resolveChainedLocation, resolveChainFromDir, validateMap, parseMap, extractSourceMappingURL, traceMappingAvailable: Boolean(TraceMap) };

@@ -17,9 +17,18 @@ const BUILTINS = new Set([
   'console', 'JSON', 'Object', 'Array', 'Promise', 'RegExp', 'URL', 'URLSearchParams',
 ]);
 
-// Functions whose body registers a message listener with a parameter:
-// name -> param name. Mirrors discovery.js's wrapper detection (kept local
-// so the graph does not depend on discover()'s internal map).
+// Functions whose body registers a message listener with a parameter.
+// v10: aligned with discovery.js's v9 call-site fix — each wrapper is
+// recorded with the INDEX of its callback parameter and, when the event
+// type is itself a parameter, the index of that type parameter:
+//   { callbackParam, callbackIndex, typeParam, typeIndex, typeLiteral }
+// A generic helper such as React DOM's ensureListeningTo(target, type,
+// handler) — whose body calls addEventListener(type, handler) — is a
+// wrapper ONLY for call sites passing the literal 'message' as the
+// type; every other call site is not a message registration, and the
+// callback is taken at callbackIndex, not always arguments[0]. The
+// pre-v10 shape recorded only the callback param NAME, which made
+// every call to such a helper a phantom registration.
 function findWrappers(ast) {
   const wrappers = new Map();
   const findCalls = (body, paramNames) => {
@@ -28,8 +37,21 @@ function findWrappers(ast) {
       if (!node || typeof node.type !== 'string') return;
       if (node.type === 'CallExpression' && node.callee && node.callee.type === 'MemberExpression') {
         const prop = node.callee.property && (node.callee.property.name || node.callee.property.value);
-        if (prop === 'addEventListener' && node.arguments[0] && node.arguments[0].type === 'StringLiteral' && node.arguments[0].value === 'message' && node.arguments[1] && node.arguments[1].type === 'Identifier' && paramNames.includes(node.arguments[1].name)) {
-          found.push(node.arguments[1].name);
+        if (prop === 'addEventListener' && node.arguments[1] && node.arguments[1].type === 'Identifier' && paramNames.includes(node.arguments[1].name)) {
+          const typeArg = node.arguments[0];
+          const rec = {
+            callbackParam: node.arguments[1].name,
+            callbackIndex: paramNames.indexOf(node.arguments[1].name),
+            typeParam: null, typeIndex: null, typeLiteral: null,
+          };
+          if (typeArg && typeArg.type === 'StringLiteral' && typeArg.value === 'message') {
+            rec.typeLiteral = 'message';
+            found.push(rec);
+          } else if (typeArg && typeArg.type === 'Identifier' && paramNames.includes(typeArg.name)) {
+            rec.typeParam = typeArg.name;
+            rec.typeIndex = paramNames.indexOf(typeArg.name);
+            found.push(rec);
+          }
         }
       }
       for (const k of Object.keys(node)) {
@@ -46,23 +68,23 @@ function findWrappers(ast) {
     FunctionDeclaration(p) {
       const name = p.node.id && p.node.id.name;
       if (!name) return;
-      for (const param of findCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(name, param);
+      for (const rec of findCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(name, rec);
     },
     VariableDeclarator(p) {
       const n = p.node;
       if (n.id && n.id.type === 'Identifier' && n.init && (n.init.type === 'FunctionExpression' || n.init.type === 'ArrowFunctionExpression')) {
-        for (const param of findCalls(n.init.body, (n.init.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(n.id.name, param);
+        for (const rec of findCalls(n.init.body, (n.init.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(n.id.name, rec);
       }
     },
     ClassMethod(p) {
       const mName = p.node.key && (p.node.key.name || p.node.key.value);
       if (!mName) return;
-      for (const param of findCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, param);
+      for (const rec of findCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, rec);
     },
     ObjectMethod(p) {
       const mName = p.node.key && (p.node.key.name || p.node.key.value);
       if (!mName) return;
-      for (const param of findCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, param);
+      for (const rec of findCalls(p.node.body, (p.node.params || []).map((pr) => pr.name).filter(Boolean))) wrappers.set(mName, rec);
     },
   });
   return wrappers;
@@ -124,8 +146,17 @@ function buildCallGraph(ast, content, hash, consts) {
     const callee = node.callee;
     if (!callee) return { kind: 'unknown', name: '?', resolution: 'UNKNOWN' };
     if (callee.type === 'Identifier') {
+      // A registration wrapper is a wrapper FIRST: the function exists
+      // in this file (fnByName), but the call's meaning is a listener
+      // registration, not a plain call. targetId is kept so the `calls`
+      // edge to the helper body still fires.
+      if (wrappers.has(callee.name)) {
+        const rec = wrappers.get(callee.name);
+        const out = { kind: 'wrapper', name: callee.name, wrapper: rec, resolution: 'PARTIALLY_RESOLVED', detail: rec.typeLiteral === 'message' ? `registration wrapper (callback param ${rec.callbackParam} at index ${rec.callbackIndex})` : `registration wrapper (callback param ${rec.callbackParam} at index ${rec.callbackIndex}, type param ${rec.typeParam} at index ${rec.typeIndex} — only a 'message' call site registers)` };
+        if (fnByName.has(callee.name)) out.targetId = fnByName.get(callee.name);
+        return out;
+      }
       if (fnByName.has(callee.name)) return { kind: 'function', name: callee.name, targetId: fnByName.get(callee.name), resolution: 'EXACTLY_RESOLVED' };
-      if (wrappers.has(callee.name)) return { kind: 'wrapper', name: callee.name, resolution: 'PARTIALLY_RESOLVED', detail: `registration wrapper (param ${wrappers.get(callee.name)})` };
       if (pmAliases.has(callee.name)) return { kind: 'postMessage-alias', name: callee.name, targetWindow: pmAliases.get(callee.name), resolution: 'EXACTLY_RESOLVED' };
       if (BUILTINS.has(callee.name)) return { kind: 'builtin', name: callee.name, resolution: 'EXACTLY_RESOLVED' };
       return { kind: 'unknown', name: callee.name, resolution: 'UNKNOWN' };
@@ -133,12 +164,19 @@ function buildCallGraph(ast, content, hash, consts) {
     if (callee.type === 'MemberExpression') {
       const full = exprStr(callee);
       const last = full.split('.').pop();
-      if (fnByName.has(full)) return { kind: 'function', name: full, targetId: fnByName.get(full), resolution: 'EXACTLY_RESOLVED' };
-      if (fnByName.has(last)) return { kind: 'function', name: last, targetId: fnByName.get(last), resolution: 'PARTIALLY_RESOLVED', detail: `matched by method name on ${full}` };
       const prop = callee.property && (callee.property.name || callee.property.value);
       if (prop === 'postMessage') return { kind: 'postMessage', name: full, targetWindow: exprStr(callee.object), resolution: 'EXACTLY_RESOLVED' };
       if (prop === 'addEventListener') return { kind: 'addEventListener', name: full, resolution: 'EXACTLY_RESOLVED' };
-      if (wrappers.has(prop)) return { kind: 'wrapper', name: prop, resolution: 'PARTIALLY_RESOLVED', detail: `registration wrapper method ${full}` };
+      // Wrapper methods first, for the same shadowing reason as above.
+      if (wrappers.has(prop)) {
+        const rec = wrappers.get(prop);
+        const out = { kind: 'wrapper', name: prop, wrapper: rec, resolution: 'PARTIALLY_RESOLVED', detail: rec.typeLiteral === 'message' ? `registration wrapper method ${full} (callback param ${rec.callbackParam} at index ${rec.callbackIndex})` : `registration wrapper method ${full} (callback param ${rec.callbackParam} at index ${rec.callbackIndex}, type param ${rec.typeParam} at index ${rec.typeIndex} — only a 'message' call site registers)` };
+        if (fnByName.has(full)) out.targetId = fnByName.get(full);
+        else if (fnByName.has(last)) out.targetId = fnByName.get(last);
+        return out;
+      }
+      if (fnByName.has(full)) return { kind: 'function', name: full, targetId: fnByName.get(full), resolution: 'EXACTLY_RESOLVED' };
+      if (fnByName.has(last)) return { kind: 'function', name: last, targetId: fnByName.get(last), resolution: 'PARTIALLY_RESOLVED', detail: `matched by method name on ${full}` };
       return { kind: 'method', name: full, resolution: 'PARTIALLY_RESOLVED', detail: 'method on an object whose definition is not in this file' };
     }
     if (callee.type === 'Import') {
@@ -172,12 +210,31 @@ function buildCallGraph(ast, content, hash, consts) {
       if (fnByName.has(callerName)) addEdge(fnByName.get(callerName), id, 'contains');
       else if (callerName === '<top-level>') addEdge(`fn:${hash.slice(0, 12)}:<top-level>`, id, 'contains');
       if (r.targetId) addEdge(id, r.targetId, 'calls', r.resolution);
-      // Wrapper call with a function argument: the handler is registered.
-      if (r.kind === 'wrapper') {
-        const handlerArg = node.arguments.find((a) => a && (a.type === 'FunctionExpression' || a.type === 'ArrowFunctionExpression' || a.type === 'Identifier'));
-        if (handlerArg) {
-          const hName = handlerArg.type === 'Identifier' ? handlerArg.name : 'anonymous';
-          addEdge(id, fnByName.get(hName) || `unknown:${hash.slice(0, 12)}:${hName}`, 'registers', 'wrapper call registers handler');
+      // Wrapper call with a function argument: the handler is registered
+      // — but ONLY when the call site passes the literal 'message' as
+      // the type (when the wrapper takes a type parameter), and the
+      // callback is taken at the recorded callbackIndex, not always
+      // arguments[0]. A call site passing another type ('click', ...)
+      // registers nothing; the site still records the wrapper facts
+      // (typeMatched false) so the non-registration is explicit.
+      if (r.kind === 'wrapper' && r.wrapper) {
+        const rec = r.wrapper;
+        let typeMatched = true;
+        if (rec.typeIndex != null) {
+          const typeArg = node.arguments[rec.typeIndex];
+          typeMatched = !!(typeArg && typeArg.type === 'StringLiteral' && typeArg.value === 'message');
+        }
+        site.wrapper = {
+          name: r.name, callbackParam: rec.callbackParam, callbackIndex: rec.callbackIndex,
+          typeParam: rec.typeParam, typeIndex: rec.typeIndex, typeLiteral: rec.typeLiteral,
+          typeMatched,
+        };
+        if (typeMatched) {
+          const handlerArg = node.arguments[rec.callbackIndex];
+          if (handlerArg && (handlerArg.type === 'FunctionExpression' || handlerArg.type === 'ArrowFunctionExpression' || handlerArg.type === 'Identifier')) {
+            const hName = handlerArg.type === 'Identifier' ? handlerArg.name : 'anonymous';
+            addEdge(id, fnByName.get(hName) || `unknown:${hash.slice(0, 12)}:${hName}`, 'registers', 'wrapper call registers handler');
+          }
         }
       }
     },

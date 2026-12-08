@@ -770,6 +770,18 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
   // (useEffect return, onUnmounted, onDestroy, componentWillUnmount)
   // is marked lifecycle.live=false — it is not reported as live.
   const busForwardsVerified = [];
+  // v10: resolve a bus identifier to the module it was imported from
+  // (relative path, or null for a local binding). Two files can import
+  // different bus modules under the same identifier — the module, not
+  // the identifier, is the bus's identity across files.
+  const busModuleOf = (busExpr) => {
+    if (!moduleContext || !moduleContext.importsByFile) return null;
+    const imps = moduleContext.importsByFile.get(filePath);
+    if (!imps) return null;
+    if (!/^[A-Za-z_$][\w$]*$/.test(busExpr)) return null;
+    const imp = imps.get(busExpr);
+    return imp ? imp.fromFile : null;
+  };
   try {
     const fw = analyseFramework({ ast, content });
     const claimedSubCalls = new Set();
@@ -802,7 +814,7 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
       if (!outer) continue;
       const forwarded = fwd.argExpr === outer.eventParam ? 'event'
         : fwd.argExpr === `${outer.eventParam}.data` ? 'event.data' : 'data';
-      busForwardsVerified.push({ bus: fwd.bus, channel: fwd.channel, forwarded, outerListenerId: outer.id, outerFile: filePath });
+      busForwardsVerified.push({ bus: fwd.bus, channel: fwd.channel, forwarded, outerListenerId: outer.id, outerFile: filePath, busModule: busModuleOf(fwd.bus) });
       for (const sub of fw.busSubscriptions) {
         if (sub.bus !== fwd.bus || sub.channel !== fwd.channel) continue;
         pushBusListener(sub, { bus: sub.bus, channel: sub.channel, forwarded, outerListenerId: outer.id });
@@ -812,12 +824,18 @@ function discover({ ast, content, filePath, hash, moduleContext = null }) {
     // from modules.js). The subscriber is attributed with outerListenerId
     // null; project.js verifies the forward against the emitting file's
     // analysed listeners and drops the attribution if it was not a real
-    // message listener after all.
+    // message listener after all. v10: the bus MODULE must match too —
+    // a subscriber importing busA and an emitter importing busB are
+    // different buses even when both identifiers are `bus` and the
+    // channel is the same. A local bus (no import on either side) can
+    // never forward across files, so it never matches here.
     if (moduleContext && moduleContext.busForwards) {
       for (const sub of fw.busSubscriptions) {
-        const xf = moduleContext.busForwards.find((b) => b.bus === sub.bus && b.channel === sub.channel && b.file !== filePath);
+        const subModule = busModuleOf(sub.bus);
+        const xf = moduleContext.busForwards.find((b) => b.bus === sub.bus && b.channel === sub.channel && b.file !== filePath &&
+          b.busModule != null && subModule != null && b.busModule === subModule);
         if (!xf) continue;
-        pushBusListener(sub, { bus: sub.bus, channel: sub.channel, forwarded: 'unknown', outerListenerId: null, outerFile: xf.file });
+        pushBusListener(sub, { bus: sub.bus, channel: sub.channel, forwarded: 'unknown', outerListenerId: null, outerFile: xf.file, busModule: xf.busModule });
       }
     }
     // Lifecycle removals: a removeEventListener('message', handler) whose

@@ -202,6 +202,13 @@ function buildModuleGraph(dir) {
       },
     });
     // v9: static bus forwards — bus.emit('channel', ...) calls.
+    // v10: each forward carries busModule — the file the bus identifier
+    // was imported from (relative to dir), or null when the bus is a
+    // local binding. Two files can import DIFFERENT bus modules under
+    // the same identifier and emit on the same channel; keying on
+    // bus+channel alone collides them (last-forward-wins). A local bus
+    // can never forward across files, so busModule null means the
+    // forward is file-local.
     traverse(p.ast, {
       CallExpression(pathNode) {
         const n = pathNode.node;
@@ -210,7 +217,14 @@ function buildModuleGraph(dir) {
         if (!BUS_EMIT_METHODS.has(prop)) return;
         const chan = n.arguments[0];
         if (chan && chan.type === 'StringLiteral' && n.arguments[1]) {
-          busForwards.push({ bus: exprStr(n.callee.object), channel: chan.value, file: path.relative(dir, fp) });
+          const busExpr = exprStr(n.callee.object);
+          let busModule = null;
+          if (n.callee.object && n.callee.object.type === 'Identifier') {
+            const imps = importsByFile.get(fp);
+            const imp = imps && imps.get(n.callee.object.name);
+            if (imp) busModule = path.relative(dir, imp.fromFile);
+          }
+          busForwards.push({ bus: busExpr, channel: chan.value, file: path.relative(dir, fp), busModule });
         }
       },
     });

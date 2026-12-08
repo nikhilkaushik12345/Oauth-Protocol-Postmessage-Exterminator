@@ -12,13 +12,13 @@ const { shortHash } = require('./redact');
 const ANALYSIS_VERSION = '2.0.0';
 const cache = new Map(); // hash -> result (in-memory; content-hash keyed)
 
-function analyzeSource({ content, filePath = '<inline>', moduleContext = null }) {
+function analyzeSource({ content, filePath = '<inline>', moduleContext = null, referrerPolicy = null }) {
   const { hash } = { hash: require('./ids').scriptHash(content) };
   // A module context (cross-file helpers/config) changes the result, so it
   // is part of the cache key — never serve a single-file result for a
   // project analysis or vice versa.
-  const ctxKey = moduleContext ? require('./redact').shortHash(JSON.stringify([...(moduleContext.helpers || new Map()).keys(), ...(moduleContext.configValues || new Map()).keys(), ...((moduleContext.busForwards || []).map((b) => `${b.bus}:${b.channel}:${b.file}`))])) : 'single';
-  const cacheKey = `${hash}:${ANALYSIS_VERSION}:${ctxKey}`;
+  const ctxKey = moduleContext ? require('./redact').shortHash(JSON.stringify([...(moduleContext.helpers || new Map()).keys(), ...(moduleContext.configValues || new Map()).keys(), ...((moduleContext.busForwards || []).map((b) => `${b.bus}:${b.channel}:${b.file}:${b.busModule || ''}`))])) : 'single';
+  const cacheKey = `${hash}:${ANALYSIS_VERSION}:${ctxKey}:${referrerPolicy || ''}`;
   if (cache.has(cacheKey)) {
     const hit = cache.get(cacheKey);
     return { ...hit, cacheHit: true };
@@ -153,6 +153,7 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
     if (clean._busHop) {
       clean.busHop = { bus: clean._busHop.bus, channel: clean._busHop.channel, forwarded: clean._busHop.forwarded, outerListenerId: clean._busHop.outerListenerId || null };
       if (clean._busHop.outerFile) clean.busHop.outerFile = clean._busHop.outerFile;
+      if (clean._busHop.busModule) clean.busHop.busModule = clean._busHop.busModule;
       delete clean._busHop;
     }
     result.listeners.push(clean);
@@ -183,7 +184,7 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
   let taint = null;
   try {
     const { analyzeTaint } = require('./taint');
-    taint = analyzeTaint({ ast: parsed.ast, content, filePath, analysis: { ...result, listeners }, moduleContext: ctx });
+    taint = analyzeTaint({ ast: parsed.ast, content, filePath, analysis: { ...result, listeners }, moduleContext: ctx, referrerPolicy });
   } catch (e) {
     taint = { filePath, sources: [], hops: [], sinks: [], leaks: [], nonLeaks: [], graph: { nodes: [], edges: [] }, summary: { sources: 0, sinks: 0, leaks: 0 }, resolution: 'UNKNOWN', note: `taint analysis failed: ${e.message}` };
   }

@@ -168,6 +168,13 @@ function analyzeProject(dir) {
     // v9: static cross-file bus forwards (bus+channel+file); verified
     // against the emitting file's analysed listeners below.
     busForwards: graph.busForwards,
+    // v10: imports keyed by RELATIVE file path, so discovery can resolve
+    // a subscriber's bus identifier to the module it was imported from
+    // (bus-module keying — see modules.js).
+    importsByFile: new Map([...graph.importsByFile.entries()].map(([abs, imps]) => [
+      path.relative(dir, abs),
+      new Map([...imps.entries()].map(([local, imp]) => [local, { fromFile: path.relative(dir, imp.fromFile), exportedName: imp.exportedName }])),
+    ])),
   };
   const store = new EvidenceStore({ analysisVersion: ANALYSIS_VERSION, sourceRef: dir });
   const listeners = [];
@@ -200,6 +207,28 @@ function analyzeProject(dir) {
     }
   }
   const { correlations, unresolvedCorrelations } = correlateProject({ senders, listeners, originAnalyses, configValues: graph.configValues, store });
+  // v10: cross-window / cross-context taint stitching (storage,
+  // window.name, BroadcastChannel, MessageChannel, postMessage chains).
+  // Per-file taint is already computed by analyzeSource above.
+  let crossWindow = null;
+  try {
+    const taintByFile = new Map();
+    for (const fp of graph.files) {
+      const content = fs.readFileSync(fp, 'utf8');
+      const r = analyzeSource({ content, filePath: path.relative(dir, fp), moduleContext });
+      if (r.taint) taintByFile.set(path.relative(dir, fp), r.taint);
+    }
+    const { analyzeCrossWindow } = require('./crosswindow');
+    crossWindow = analyzeCrossWindow({
+      dir, taintByFile,
+      project: {
+        dir, files: graph.files.map((f) => path.relative(dir, f)),
+        listeners, senders, originAnalyses, dataflows, callbackPages,
+      },
+    });
+  } catch (e) {
+    crossWindow = { dir, paths: [], checkedNoPath: [], summary: { paths: 0, leaks: 0, blocked: 0, noLeak: 0, checkedNoPath: 0 }, error: `cross-window analysis failed: ${e.message}` };
+  }
   // v9: cross-file bus-forward verification. A bus listener whose hop has
   // no outerListenerId was attributed from the static cross-file table; it
   // is kept only when some OTHER file's analysed listeners contain a
@@ -210,17 +239,22 @@ function analyzeProject(dir) {
   // dropped, never kept on a static guess.
   const busAttributionRejected = [];
   {
-    const verifiedByKey = new Map(); // `${bus}:${channel}` -> verified forward
+    // v10: verified forwards are keyed on bus+channel+BUS MODULE, not
+    // bus+channel alone — two files emitting on the same bus+channel
+    // through different bus modules no longer share one verified
+    // forward (last-forward-wins). A local bus keys on its file, so it
+    // can only ever verify within that file (already handled same-file).
+    const verifiedByKey = new Map(); // `${bus}:${channel}:${busModule|local:<file>}` -> verified forward
     for (const fr of fileResults) {
       for (const bf of fr.busForwards || []) {
-        verifiedByKey.set(`${bf.bus}:${bf.channel}`, { ...bf, file: fr.file });
+        verifiedByKey.set(`${bf.bus}:${bf.channel}:${bf.busModule || `local:${fr.file}`}`, { ...bf, file: fr.file });
       }
     }
     const originById = new Map(originAnalyses.map((o) => [o.listenerId, o]));
     const droppedIds = new Set();
     for (const l of listeners) {
       if (!l.busHop || l.busHop.outerListenerId) continue;
-      const verified = verifiedByKey.get(`${l.busHop.bus}:${l.busHop.channel}`);
+      const verified = verifiedByKey.get(`${l.busHop.bus}:${l.busHop.channel}:${l.busHop.busModule || `local:${l.file}`}`);
       if (!verified || verified.file === l.file) {
         droppedIds.add(l.id);
         busAttributionRejected.push({
@@ -269,6 +303,7 @@ function analyzeProject(dir) {
     unresolvedCorrelations,
     importEdges,
     busAttributionRejected,
+    crossWindow,
     evidence: snap.evidence, edges: snap.edges,
   };
 }

@@ -153,6 +153,19 @@ function analyseFramework({ ast, content }) {
       if (parent && parent.isVariableDeclarator() && parent.node.id && parent.node.id.type === 'Identifier') {
         recordFunctionRole(p.node, p, parent.node.id.name);
       }
+      // { loader: async ({ request }) => {...} } — a route-object
+      // loader/action, or { GET: async (req) => {...} } route handler.
+      // v10: minified bundles keep the property key ('loader') even
+      // when the function itself is anonymous.
+      if (parent && parent.isObjectProperty() && parent.node.key) {
+        const key = parent.node.key.name || parent.node.key.value;
+        if (key) recordFunctionRole(p.node, p, key);
+      }
+    },
+    ObjectMethod(p) {
+      // ({ loader({ request }) {...} }) — an object-method route role.
+      const key = p.node.key && (p.node.key.name || p.node.key.value);
+      if (key) recordFunctionRole(p.node, p, key);
     },
     CallExpression(p) {
       const n = p.node;
@@ -319,6 +332,28 @@ function analyseFramework({ ast, content }) {
     const isServerAction = fnHasUseServer(fnNode) || (fileHasUseServer && name);
     const bodyText = exprStr(fnNode.body || fnNode);
     const locals = localSpVars(fnNode);
+    // v10: the local name bound to `request` — minification renames it
+    // ({request: e} -> e), so `request.url` never appears literally.
+    // The alias is the name-independent signal for the structural roles.
+    let requestAlias = null;
+    if (first && first.type === 'Identifier' && first.name === 'request') requestAlias = 'request';
+    else if (first && first.type === 'ObjectPattern') {
+      for (const pr of first.properties || []) {
+        if (pr.type === 'ObjectProperty' && (pr.key.name === 'request' || pr.key.value === 'request')) {
+          requestAlias = pr.value && pr.value.type === 'Identifier' ? pr.value.name : 'request';
+        }
+      }
+    }
+    const readsRequestUrl = requestAlias
+      ? new RegExp(`\\b${requestAlias}\\.url\\b`).test(bodyText)
+      : /request\.url/.test(bodyText);
+    const oauthReads = () => {
+      const out = [];
+      for (const g of getCallsIn(fnNode, locals)) {
+        if (OAUTH_PARAMS.has(g.name)) out.push(g.name);
+      }
+      return [...new Set(out)];
+    };
     // React Router loader / action: named loader|action, reads request.url
     // search params (or formData for actions).
     if ((name === 'loader' || name === 'action') && hasRequest) {
@@ -328,7 +363,7 @@ function analyseFramework({ ast, content }) {
         addParam(g.name, name, g.node);
       }
       loaders.push({
-        kind: name, name, params: [...new Set(readParams)],
+        kind: name, name, basis: 'name', params: [...new Set(readParams)],
         readsRequestUrl: /request\.url/.test(bodyText),
         location: locOf(fnNode), snippet: snippetOf(content, fnNode, 200),
       });
@@ -336,7 +371,11 @@ function analyseFramework({ ast, content }) {
     }
     // Next.js server action: 'use server' directive + reads a callback
     // param (formData.get / searchParams.get) or a token-ish value.
-    if (isServerAction && name) {
+    // v10: the directive is the role signal, not the name — an anonymous
+    // function with a function-level directive is a server action too
+    // (basis 'directive'); a file-level directive still needs a name,
+    // or every function in the file would be claimed.
+    if (isServerAction && (name || fnHasUseServer(fnNode))) {
       const readParams = [];
       // A server action's first parameter IS the formData object
       // (handleCallback(formData) { formData.get('code') }) — a .get() on
@@ -348,14 +387,15 @@ function analyseFramework({ ast, content }) {
         addParam(g.name, 'server-action', g.node);
       }
       serverActions.push({
-        name, params: [...new Set(readParams)],
+        name, params: [...new Set(readParams)], basis: 'directive',
         directive: fileHasUseServer ? 'file-level' : 'function-level',
         location: locOf(fnNode), snippet: snippetOf(content, fnNode, 200),
       });
       return;
     }
-    // Next.js route handler: exported GET/POST/... that redirects.
-    if (name && /^(GET|POST|PUT|PATCH|DELETE)$/.test(name)) {
+    // The redirect a route handler returns, if any — shared by the
+    // named and the structural branches below.
+    const findRedirect = () => {
       let redirect = null;
       const walk = (node) => {
         if (!node || typeof node.type !== 'string' || redirect) return;
@@ -376,11 +416,62 @@ function analyseFramework({ ast, content }) {
         }
       };
       walk(fnNode.body);
+      return redirect;
+    };
+    // Next.js route handler: exported GET/POST/... that redirects.
+    if (name && /^(GET|POST|PUT|PATCH|DELETE)$/.test(name)) {
+      const redirect = findRedirect();
       routeHandlers.push({
-        method: name, redirect,
+        method: name, basis: 'name', redirect,
         location: locOf(fnNode), snippet: snippetOf(content, fnNode, 200),
       });
       return;
+    }
+    // v10: structural route handler — minification strips the method
+    // name, but a function that redirects with code/state in the target
+    // URL is a callback route handler whatever it is called.
+    // Precedence: the redirect check runs BEFORE the structural
+    // loader/action checks below, because a GET handler reads
+    // request.url searchParams too — the redirect is what makes it a
+    // route handler rather than a loader.
+    {
+      const redirect = findRedirect();
+      if (redirect && (redirect.carriesCode || redirect.carriesState)) {
+        routeHandlers.push({
+          method: 'unknown', basis: 'structural', redirect,
+          location: locOf(fnNode), snippet: snippetOf(content, fnNode, 200),
+        });
+        return;
+      }
+    }
+    // v10: structural loader / action — minification strips the name,
+    // but the shape survives: a function that reads a `request.url`
+    // searchParams (loader) or request.formData (action) for OAuth
+    // params IS the role, whatever it is called. The real React bundle's
+    // loader is `async function DT({request:e}){...new URL(e.url)...}`.
+    if (hasRequest && readsRequestUrl) {
+      const readParams = oauthReads();
+      if (readParams.length) {
+        for (const p of readParams) addParam(p, 'loader-structural', fnNode);
+        loaders.push({
+          kind: 'loader', name, basis: 'structural', params: readParams,
+          readsRequestUrl: true,
+          location: locOf(fnNode), snippet: snippetOf(content, fnNode, 200),
+        });
+        return;
+      }
+    }
+    if (hasRequest && /formData\s*\(/.test(bodyText)) {
+      const readParams = oauthReads();
+      if (readParams.length) {
+        for (const p of readParams) addParam(p, 'action-structural', fnNode);
+        loaders.push({
+          kind: 'action', name, basis: 'structural', params: readParams,
+          readsRequestUrl: false,
+          location: locOf(fnNode), snippet: snippetOf(content, fnNode, 200),
+        });
+        return;
+      }
     }
     // Next.js page with searchParams props: Page({ searchParams }).
     if (hasSearchParamsProp) {
