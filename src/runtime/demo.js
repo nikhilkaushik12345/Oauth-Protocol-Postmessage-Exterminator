@@ -124,13 +124,16 @@ async function runFlow(flow, { provider = 'auto', server = null } = {}) {
       staticScan,
       finalEvaluate: cfg.finalEvaluate,
     });
+    const flowDir = FLOW_DIRS[flow] || '';
     const lifecycle = traceLifecycle({
       flow, timeline: session.timeline, summary: session.summary,
       sessionValue: session.sessionValue, staticScan,
+      staticExchanges: (staticScan.exchanges || []).filter((ex) => String(ex.file || '').includes(flowDir)),
+      runtimeLeaks: detectRuntimeLeaks({ timeline: session.timeline, staticScan }),
+      sessionCookies: require('../exchange').sessionFromRuntime({ timeline: session.timeline }),
     });
     // Taint: static leaks for this flow's directory + runtime leaks from
     // the taint timeline + the stitched static↔runtime graph.
-    const flowDir = FLOW_DIRS[flow] || '';
     const staticLeaks = (staticScan.taintLeaks || []).filter((l) => String(l.file || '').includes(flowDir));
     const runtimeLeaks = detectRuntimeLeaks({ timeline: session.timeline, staticScan });
     const stitched = stitchTaint({ staticTaint: { leaks: staticLeaks, sinks: [] }, timeline: session.timeline, staticScan });

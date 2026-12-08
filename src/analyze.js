@@ -188,6 +188,29 @@ function analyzeSource({ content, filePath = '<inline>', moduleContext = null })
     taint = { filePath, sources: [], hops: [], sinks: [], leaks: [], nonLeaks: [], graph: { nodes: [], edges: [] }, summary: { sources: 0, sinks: 0, leaks: 0 }, resolution: 'UNKNOWN', note: `taint analysis failed: ${e.message}` };
   }
   result.taint = taint;
+  // v10 — server round-trip: token-exchange detection + session-cookie
+  // flags + the stitched leak/exchange correlation (additive; never
+  // affects listener/sender counts or benchmark scoring).
+  let exchange = null; let sessionCookies = null; let exchangeCorrelation = null;
+  try {
+    const { analyseExchange, analyseSessionCookies, correlateExchange } = require('./exchange');
+    exchange = analyseExchange({ ast: parsed.ast, content, filePath, taint });
+    sessionCookies = analyseSessionCookies({ ast: parsed.ast, content, filePath });
+    const codeLeaks = (taint.leaks || []).filter((l) => (l.labels || []).includes('code'));
+    exchangeCorrelation = correlateExchange({
+      exchanges: exchange.exchanges,
+      leaks: codeLeaks.map((l) => ({ ...l, file: filePath })),
+      sessionCookie: sessionCookies.sessionCookie,
+      callbackFiles: callbackPage && callbackPage.isCallbackPage ? [filePath] : [],
+    });
+  } catch (e) {
+    exchange = { filePath, exchanges: [], posts: [], exchangeCount: 0, resolution: 'UNKNOWN', note: `exchange analysis failed: ${e.message}` };
+    sessionCookies = { filePath, cookies: [], sessionCookie: null, resolution: 'UNKNOWN' };
+    exchangeCorrelation = { exchanges: [], findings: [], verdict: 'unverified', exchangeCount: 0 };
+  }
+  result.exchange = exchange;
+  result.sessionCookies = sessionCookies;
+  result.exchangeCorrelation = exchangeCorrelation;
   // Phase 4: OAuth lifecycle graph from evidence (additive).
   try {
     const { buildLifecycle } = require('./lifecycle');

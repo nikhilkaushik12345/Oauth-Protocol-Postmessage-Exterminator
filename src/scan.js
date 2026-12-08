@@ -76,6 +76,8 @@ function aggregate({ target, analyses, importGraph, externalScripts, gate, confi
   const originStateDistribution = {};
   const taintLeaks = [];
   const taintSources = [];
+  const exchanges = [];
+  const sessionCookies = [];
   const taintTotals = { sources: 0, hops: 0, sinks: 0, leaks: 0, sanitisers: 0 };
   for (const a of analyses) {
     const r = a.result;
@@ -94,6 +96,13 @@ function aggregate({ target, analyses, importGraph, externalScripts, gate, confi
       taintTotals.sanitisers += r.taint.summary.sanitisers || 0;
       for (const l of r.taint.leaks || []) taintLeaks.push({ ...l, file: a.file });
       for (const s of r.taint.sources || []) taintSources.push({ ...s, file: a.file });
+    }
+    // v10: token exchanges + session-cookie flags per file (additive).
+    if (r.exchange) {
+      for (const ex of r.exchange.exchanges || []) exchanges.push({ ...ex, file: a.file });
+    }
+    if (r.sessionCookies) {
+      for (const c of r.sessionCookies.cookies || []) sessionCookies.push({ ...c, file: a.file });
     }
     if (!r.parseOk) parseFailures.push({ file: a.file, errors: (r.parseErrors || []).map((e) => e.message) });
     for (const l of r.listeners) listeners.push({ ...l, file: a.file });
@@ -161,10 +170,13 @@ function aggregate({ target, analyses, importGraph, externalScripts, gate, confi
       taintSinks: taintTotals.sinks,
       taintLeaks: taintTotals.leaks,
       taintSanitisers: taintTotals.sanitisers,
+      exchanges: exchanges.length,
+      sessionCookies: sessionCookies.length,
     },
     originStateDistribution,
     listeners, senders, originAnalyses, dataflows, callbackPages,
     taint: taintTotals, taintLeaks, taintSources, taintReviewQueue,
+    exchanges, sessionCookies,
     configValues: [...configValues.entries()].map(([name, v]) => ({ name, value: v.value, file: v.file, kind: v.kind })),
     importGraph, externalScripts, parseFailures,
     correlations, unresolvedCorrelations,

@@ -39,9 +39,18 @@ function startDemoServer(port = 0) {
       const urlPath = decodeURIComponent(req.url.split('?')[0]);
       if (req.method === 'POST' && urlPath === '/token') {
         // Simulated token exchange: consume the body, never log it.
+        // Sets the synthetic session cookie with all three flags
+        // (HttpOnly + Secure + SameSite=Lax) so the v10 exchange
+        // correlation can observe the session defence live. Secure is
+        // meaningful here because the demo runs on http://127.0.0.1,
+        // which browsers treat as a secure context. The cookie value
+        // is synthetic and is never logged anywhere.
         req.resume(); req.on('end', () => {
           const body = JSON.stringify({ access_token: 'SYNTHETIC_ACCESS_TOKEN', token_type: 'Bearer', expires_in: 3600 });
-          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.writeHead(200, {
+            'Content-Type': 'application/json',
+            'Set-Cookie': 'demo-session=SYNTHETIC_SESSION; HttpOnly; Secure; SameSite=Lax; Path=/',
+          });
           res.end(body);
         });
         return;

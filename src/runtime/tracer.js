@@ -85,7 +85,7 @@ function buildTimeline({ events = [], popups = [], frames = [], navigations = []
   for (const p of popups) items.push({ kind: 'popup', at: p.at, url: p.url, openerUrl: p.openerUrl });
   for (const f of frames) items.push({ kind: 'frame', at: f.at || t0, url: f.url, name: f.name, parentUrl: f.parentUrl });
   for (const n of navigations) items.push({ kind: 'navigation', at: n.at, url: n.url, frameName: n.name || null });
-  for (const np of networkPosts) items.push({ kind: 'network-post', at: np.at || t0, url: np.url, method: np.method || 'POST', status: np.status != null ? np.status : null });
+  for (const np of networkPosts) items.push({ kind: 'network-post', at: np.at || t0, url: np.url, method: np.method || 'POST', status: np.status != null ? np.status : null, setCookie: np.setCookie || null });
   for (const e of events) {
     const item = { ...e, at: e.at || t0 };
     // TAINT TIMELINE: every event says which taint labels it carried
@@ -172,7 +172,7 @@ function formatTimeline(timeline) {
     if (e.kind === 'popup') return `${t} POPUP      ${e.url} (opener ${e.openerUrl})`;
     if (e.kind === 'frame') return `${t} FRAME      ${e.url}${e.name ? ` name=${e.name}` : ''}`;
     if (e.kind === 'navigation') return `${t} NAVIGATE   ${e.url}`;
-    if (e.kind === 'network-post') return `${t} POST       ${e.method} ${e.url}${e.status != null ? ` [${e.status}]` : ''}`;
+    if (e.kind === 'network-post') return `${t} POST       ${e.method} ${e.url}${e.status != null ? ` [${e.status}]` : ''}${e.setCookie ? ` set-cookie: ${e.setCookie}` : ''}`;
     return `${t} ${e.kind}`;
   }).join('\n');
 }
@@ -228,7 +228,16 @@ async function recordSessionCdp({ url, actions = null, timeoutMs = 30000, static
       });
       p.on('response', (res) => {
         const hit = networkPosts.find((r) => r.url === res.url() && r.status == null);
-        if (hit) hit.status = res.status();
+        if (hit) {
+          hit.status = res.status();
+          // v10: capture the Set-Cookie response header (flags only are
+          // ever reported — the session value is synthetic and is never
+          // logged). Used by the exchange correlation's session defence.
+          try {
+            const headers = res.headers();
+            if (headers['set-cookie']) hit.setCookie = headers['set-cookie'];
+          } catch { /* header read failed — setCookie stays null */ }
+        }
       });
     };
     context.on('page', (p) => hookPage(p, false));

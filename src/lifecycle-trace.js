@@ -31,7 +31,7 @@ function stageBase(stage) {
   };
 }
 
-function traceLifecycle({ flow = 'unknown', timeline = [], summary = {}, sessionValue = null, staticScan = null } = {}) {
+function traceLifecycle({ flow = 'unknown', timeline = [], summary = {}, sessionValue = null, staticScan = null, staticExchanges = null, runtimeLeaks = null, sessionCookies = null } = {}) {
   const events = Array.isArray(timeline) ? timeline : [];
   const sends = events.filter((e) => e.kind === 'send');
   const invokes = events.filter((e) => e.kind === 'invoke');
@@ -133,6 +133,14 @@ function traceLifecycle({ flow = 'unknown', timeline = [], summary = {}, session
   } else {
     tok.gaps.push('no POST to a token endpoint was observed');
   }
+  // v10: static exchange evidence for this flow's own files.
+  const flowExchanges = (staticExchanges || []).filter((ex) => {
+    const f = String(ex.file || '');
+    return f.includes(`/${flow}/`) || f.startsWith(`${flow}/`);
+  });
+  for (const ex of flowExchanges) {
+    tok.evidence.push(`static exchange in ${ex.file}:${ex.location ? ex.location.start.line : '?'} — POST ${ex.url} (code in ${ex.codeIn}, ${ex.transport})`);
+  }
   stages.push(tok);
 
   // session — id_token delivery or a session marker in page state.
@@ -156,10 +164,44 @@ function traceLifecycle({ flow = 'unknown', timeline = [], summary = {}, session
   stages.push(sess);
 
   const gaps = stages.filter((s) => s.status === 'UNKNOWN').map((s) => `${s.stage}: ${s.gaps.join('; ') || 'unobserved'}`);
+  // v10: exchange correlation — one verdict for the whole flow.
+  // compromised: a code leak is observed BEFORE the token POST (by
+  // timeline order). defended: exactly one token POST, no code leak
+  // before it, and the session cookie carries HttpOnly + Secure +
+  // SameSite (runtime response headers). Anything else is unverified
+  // with the reason named.
+  const correlation = { verdict: 'unverified', evidence: [], reasons: [] };
+  const codeRuntimeLeaks = (runtimeLeaks || []).filter((l) => (l.labels || []).includes('code'));
+  const firstPostAt = tokenPosts.length ? Math.min(...tokenPosts.map((p) => p.at || Infinity)) : null;
+  const leakBefore = codeRuntimeLeaks.filter((l) => firstPostAt != null && l.at != null && l.at < firstPostAt);
+  const cookie = sessionCookies && sessionCookies.sessionCookie;
+  const cookieComplete = cookie && cookie.httpOnly === true && cookie.secure === true && !!cookie.sameSite;
+  if (leakBefore.length) {
+    correlation.verdict = 'compromised';
+    correlation.evidence.push(`${leakBefore.length} code leak(s) observed before the token POST: ${leakBefore.map((l) => l.kind).join(', ')}`);
+    correlation.reasons.push('the code leaked before the exchange completed, so the exchange is compromised');
+  } else if (tokenPosts.length === 1 && codeRuntimeLeaks.length === 0 && cookieComplete) {
+    correlation.verdict = 'defended';
+    correlation.evidence.push(`exactly one token POST (${tokenPosts[0].url}), no code leak observed, session cookie '${cookie.name}' carries HttpOnly + Secure + SameSite=${cookie.sameSite}`);
+  } else {
+    if (tokenPosts.length === 0) correlation.reasons.push('no token POST was observed');
+    else if (tokenPosts.length > 1) correlation.reasons.push(`${tokenPosts.length} token POSTs observed — the code is not consumed exactly once`);
+    if (codeRuntimeLeaks.length) correlation.reasons.push(`${codeRuntimeLeaks.length} code leak(s) observed (not before the exchange, so ordering is unverified, not compromised)`);
+    if (!cookie) correlation.reasons.push('no session cookie observed in token responses');
+    else if (!cookieComplete) {
+      const missing = [];
+      if (!cookie.httpOnly) missing.push('HttpOnly');
+      if (!cookie.secure) missing.push('Secure');
+      if (!cookie.sameSite) missing.push('SameSite');
+      correlation.reasons.push(`session cookie '${cookie.name || '?'}' is missing ${missing.join(', ')}`);
+    }
+    if (!correlation.reasons.length) correlation.reasons.push('no evidence either way');
+  }
   return {
     flow,
     stages,
     gaps,
+    correlation,
     summary: {
       sends: summary.sends || 0,
       invokes: summary.invokes || 0,
@@ -177,6 +219,11 @@ function formatLifecycle(trace) {
     lines.push(`  [${s.status}] ${s.stage}: in=${s.messagesIn} out=${s.messagesOut} listenersHit=${s.listenersHit} validations passed=${s.validations.passed} failed=${s.validations.failed} unvalidated=${s.validations.unvalidated} unknown=${s.validations.unknown}`);
     for (const e of s.evidence) lines.push(`    evidence: ${e}`);
     for (const g of s.gaps) lines.push(`    gap: ${g}`);
+  }
+  if (trace.correlation) {
+    lines.push(`  exchange correlation: ${trace.correlation.verdict}`);
+    for (const e of trace.correlation.evidence || []) lines.push(`    evidence: ${e}`);
+    for (const r of trace.correlation.reasons || []) lines.push(`    reason: ${r}`);
   }
   return lines.join('\n');
 }
