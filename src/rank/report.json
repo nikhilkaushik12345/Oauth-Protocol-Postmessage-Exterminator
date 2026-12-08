@@ -1,6 +1,6 @@
 {
-  "version": "11.0.0",
-  "generatedAt": "2026-12-08T03:15:26.227Z",
+  "version": "12.0.0",
+  "generatedAt": "2026-12-08T04:16:12.384Z",
   "verdict": "HYPOTHESIS_ONLY — every ranker below ranks hypotheses; none decides a finding and none overrides the deterministic verdict.",
   "splits": {
     "seeds": [
@@ -19,18 +19,19 @@
     "ok": true,
     "violations": [],
     "notes": [
-      "feature 'hasAllowlist' perfectly separates class 'ALLOWLIST_VALIDATION' (21/21 in-class, 0/288 out-of-class) — approved AST/raw feature, informational only",
-      "feature 'hasRegex' perfectly separates class 'REGEX_VALIDATION' (21/21 in-class, 0/288 out-of-class) — approved AST/raw feature, informational only",
-      "feature 'hasIndirect' perfectly separates class 'INDIRECT_VALIDATION' (7/7 in-class, 0/302 out-of-class) — approved AST/raw feature, informational only",
-      "feature 'hasUrlComponent' perfectly separates class 'URL_COMPONENT_VALIDATION' (8/8 in-class, 0/301 out-of-class) — approved AST/raw feature, informational only"
+      "feature 'hasExact' perfectly separates class 'EXACT_ORIGIN_VALIDATION' (370/370 in-class, 0/1028 out-of-class) — approved AST/raw feature, informational only",
+      "feature 'hasAllowlist' perfectly separates class 'ALLOWLIST_VALIDATION' (253/253 in-class, 0/1145 out-of-class) — approved AST/raw feature, informational only",
+      "feature 'hasRegex' perfectly separates class 'REGEX_VALIDATION' (181/181 in-class, 0/1217 out-of-class) — approved AST/raw feature, informational only",
+      "feature 'hasIndirect' perfectly separates class 'INDIRECT_VALIDATION' (79/79 in-class, 0/1319 out-of-class) — approved AST/raw feature, informational only",
+      "feature 'hasUrlComponent' perfectly separates class 'URL_COMPONENT_VALIDATION' (89/89 in-class, 0/1309 out-of-class) — approved AST/raw feature, informational only"
     ]
   },
   "mainNbAst": {
     "legacy": {
-      "train": 247,
-      "test": 62,
-      "accuracy": 0.9354838709677419,
-      "correct": "58/62",
+      "train": 1118,
+      "test": 280,
+      "accuracy": 0.9964285714285714,
+      "correct": "279/280",
       "fixtureStraddle": [
         "118-listener-readd.js",
         "160-listener-remove-reregister.js",
@@ -54,453 +55,513 @@
     "seeded": [
       {
         "seed": "v11-20261208",
-        "train": 189,
-        "validation": 58,
-        "test": 62,
-        "testAccuracy": 0.8870967741935484,
-        "testCorrect": "55/62",
-        "validationAccuracy": 0.9137931034482759,
-        "validationCorrect": "53/58",
+        "train": 840,
+        "validation": 276,
+        "test": 282,
+        "testAccuracy": 0.9893617021276596,
+        "testCorrect": "279/282",
+        "validationAccuracy": 0.9963768115942029,
+        "validationCorrect": "275/276",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 40,
-            "correct": 40
+            "total": 73,
+            "correct": 71
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 5,
-            "correct": 5
-          },
-          "URL_COMPONENT_VALIDATION": {
-            "total": 3,
-            "correct": 0
+            "total": 27,
+            "correct": 26
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 51,
+            "correct": 51
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 36,
+            "correct": 36
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 2
+            "total": 16,
+            "correct": 16
           },
           "INDIRECT_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 16
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 29
           },
           "UNKNOWN": {
             "total": 1,
-            "correct": 0
+            "correct": 1
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 18
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 15
           }
         }
       },
       {
         "seed": "v11-seed-2",
-        "train": 185,
-        "validation": 59,
-        "test": 65,
-        "testAccuracy": 0.9384615384615385,
-        "testCorrect": "61/65",
-        "validationAccuracy": 0.9491525423728814,
-        "validationCorrect": "56/59",
+        "train": 830,
+        "validation": 283,
+        "test": 285,
+        "testAccuracy": 0.9964912280701754,
+        "testCorrect": "284/285",
+        "validationAccuracy": 0.9893992932862191,
+        "validationCorrect": "280/283",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 44,
-            "correct": 43
-          },
-          "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 5,
-            "correct": 4
-          },
-          "URL_COMPONENT_VALIDATION": {
-            "total": 2,
-            "correct": 2
-          },
-          "ALLOWLIST_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 79,
+            "correct": 78
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 37,
+            "correct": 37
+          },
+          "NO_ORIGIN_ACCESS_OBSERVED": {
+            "total": 23,
+            "correct": 23
+          },
+          "ALLOWLIST_VALIDATION": {
+            "total": 51,
+            "correct": 51
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 2
+            "total": 16,
+            "correct": 16
           },
           "INDIRECT_VALIDATION": {
-            "total": 2,
-            "correct": 2
+            "total": 16,
+            "correct": 16
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 29
           },
           "UNKNOWN": {
             "total": 1,
-            "correct": 0
+            "correct": 1
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 18
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 15
           }
         }
       },
       {
         "seed": "v11-seed-3",
-        "train": 181,
-        "validation": 66,
-        "test": 62,
-        "testAccuracy": 0.9516129032258065,
-        "testCorrect": "59/62",
-        "validationAccuracy": 0.9545454545454546,
-        "validationCorrect": "63/66",
+        "train": 837,
+        "validation": 280,
+        "test": 281,
+        "testAccuracy": 0.99644128113879,
+        "testCorrect": "280/281",
+        "validationAccuracy": 0.9964285714285714,
+        "validationCorrect": "279/280",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 38,
-            "correct": 37
+            "total": 74,
+            "correct": 73
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 9,
-            "correct": 8
-          },
-          "ALLOWLIST_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 24,
+            "correct": 24
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 37,
+            "correct": 37
+          },
+          "ALLOWLIST_VALIDATION": {
+            "total": 51,
+            "correct": 51
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 2
+            "total": 16,
+            "correct": 16
           },
           "INDIRECT_VALIDATION": {
-            "total": 2,
-            "correct": 2
+            "total": 16,
+            "correct": 16
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 29
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 1
           },
           "URL_COMPONENT_VALIDATION": {
-            "total": 1,
-            "correct": 1
+            "total": 18,
+            "correct": 18
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 15
           }
         }
       }
     ],
-    "seededMean": 0.9257237386269644,
-    "seededMin": 0.8870967741935484,
-    "seededMax": 0.9516129032258065
+    "seededMean": 0.9940980704455417,
+    "seededMin": 0.9893617021276596,
+    "seededMax": 0.9964912280701754
   },
   "rawNbLexical": {
     "legacy": {
-      "train": 185,
-      "test": 47,
-      "accuracy": 0.7659574468085106,
-      "correct": "36/47",
+      "train": 1056,
+      "test": 265,
+      "accuracy": 0.5509433962264151,
+      "correct": "146/265",
       "fixtureStraddle": [],
       "note": "legacy rule straddles no fixture"
     },
     "seeded": [
       {
         "seed": "v11-20261208",
-        "train": 139,
-        "validation": 47,
-        "test": 46,
-        "testAccuracy": 0.717391304347826,
-        "testCorrect": "33/46",
-        "validationAccuracy": 0.8085106382978723,
-        "validationCorrect": "38/47",
+        "train": 793,
+        "validation": 264,
+        "test": 264,
+        "testAccuracy": 0.5416666666666666,
+        "testCorrect": "143/264",
+        "validationAccuracy": 0.5075757575757576,
+        "validationCorrect": "134/264",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 31,
-            "correct": 29
+            "total": 63,
+            "correct": 37
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 3,
-            "correct": 2
+            "total": 21,
+            "correct": 19
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 3,
-            "correct": 1
+            "total": 50,
+            "correct": 29
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 1
+            "total": 36,
+            "correct": 31
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 1
           },
           "INDIRECT_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 15,
+            "correct": 4
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 7
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 0
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 3
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 12
           }
         }
       },
       {
         "seed": "v11-seed-2",
-        "train": 139,
-        "validation": 47,
-        "test": 46,
-        "testAccuracy": 0.717391304347826,
-        "testCorrect": "33/46",
-        "validationAccuracy": 0.7659574468085106,
-        "validationCorrect": "36/47",
+        "train": 793,
+        "validation": 264,
+        "test": 264,
+        "testAccuracy": 0.553030303030303,
+        "testCorrect": "146/264",
+        "validationAccuracy": 0.5151515151515151,
+        "validationCorrect": "136/264",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 31,
-            "correct": 29
+            "total": 63,
+            "correct": 41
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 3,
-            "correct": 1
+            "total": 21,
+            "correct": 21
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 3,
-            "correct": 1
+            "total": 50,
+            "correct": 38
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 1
+            "total": 36,
+            "correct": 27
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 3
           },
           "INDIRECT_VALIDATION": {
-            "total": 1,
-            "correct": 1
+            "total": 15,
+            "correct": 0
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 3
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 0
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 1
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 12
           }
         }
       },
       {
         "seed": "v11-seed-3",
-        "train": 139,
-        "validation": 47,
-        "test": 46,
-        "testAccuracy": 0.717391304347826,
-        "testCorrect": "33/46",
-        "validationAccuracy": 0.6382978723404256,
-        "validationCorrect": "30/47",
+        "train": 793,
+        "validation": 264,
+        "test": 264,
+        "testAccuracy": 0.5378787878787878,
+        "testCorrect": "142/264",
+        "validationAccuracy": 0.5795454545454546,
+        "validationCorrect": "153/264",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 31,
-            "correct": 31
+            "total": 63,
+            "correct": 42
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 3,
-            "correct": 1
+            "total": 21,
+            "correct": 20
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 3,
-            "correct": 0
+            "total": 50,
+            "correct": 30
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 0
+            "total": 36,
+            "correct": 22
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 1
           },
           "INDIRECT_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 15,
+            "correct": 5
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 4
           },
           "UNKNOWN": {
             "total": 1,
-            "correct": 1
+            "correct": 0
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 6
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 12
           }
         }
       }
     ],
-    "seededMean": 0.717391304347826,
-    "seededMin": 0.717391304347826,
-    "seededMax": 0.717391304347826
+    "seededMean": 0.5441919191919192,
+    "seededMin": 0.5378787878787878,
+    "seededMax": 0.553030303030303
   },
   "mlpRawLexical": {
     "legacy": {
-      "train": 185,
-      "test": 47,
-      "accuracy": 0.8085106382978723,
-      "correct": "38/47",
+      "train": 1056,
+      "test": 265,
+      "accuracy": 0.49056603773584906,
+      "correct": "130/265",
       "fixtureStraddle": [],
       "note": "legacy rule straddles no fixture"
     },
     "seeded": [
       {
         "seed": "v11-20261208",
-        "train": 139,
-        "validation": 47,
-        "test": 46,
-        "testAccuracy": 0.6956521739130435,
-        "testCorrect": "32/46",
-        "validationAccuracy": 0.7659574468085106,
-        "validationCorrect": "36/47",
+        "train": 793,
+        "validation": 264,
+        "test": 264,
+        "testAccuracy": 0.4318181818181818,
+        "testCorrect": "114/264",
+        "validationAccuracy": 0.44696969696969696,
+        "validationCorrect": "118/264",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 31,
-            "correct": 30
+            "total": 63,
+            "correct": 47
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 3,
-            "correct": 1
+            "total": 21,
+            "correct": 17
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 3,
-            "correct": 0
+            "total": 50,
+            "correct": 15
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 1
+            "total": 36,
+            "correct": 31
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 2
           },
           "INDIRECT_VALIDATION": {
-            "total": 1,
+            "total": 15,
             "correct": 0
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
+            "total": 29,
             "correct": 0
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 0
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 0
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 2
           }
         }
       },
       {
         "seed": "v11-seed-2",
-        "train": 139,
-        "validation": 47,
-        "test": 46,
-        "testAccuracy": 0.717391304347826,
-        "testCorrect": "33/46",
-        "validationAccuracy": 0.7659574468085106,
-        "validationCorrect": "36/47",
+        "train": 793,
+        "validation": 264,
+        "test": 264,
+        "testAccuracy": 0.4621212121212121,
+        "testCorrect": "122/264",
+        "validationAccuracy": 0.4166666666666667,
+        "validationCorrect": "110/264",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 31,
-            "correct": 31
+            "total": 63,
+            "correct": 44
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 3,
-            "correct": 1
+            "total": 21,
+            "correct": 20
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 3,
-            "correct": 0
+            "total": 50,
+            "correct": 27
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 1
+            "total": 36,
+            "correct": 29
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 1
           },
           "INDIRECT_VALIDATION": {
-            "total": 1,
+            "total": 15,
             "correct": 0
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
+            "total": 29,
             "correct": 0
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 0
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 0
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 1
           }
         }
       },
       {
         "seed": "v11-seed-3",
-        "train": 139,
-        "validation": 47,
-        "test": 46,
-        "testAccuracy": 0.6956521739130435,
-        "testCorrect": "32/46",
-        "validationAccuracy": 0.7021276595744681,
-        "validationCorrect": "33/47",
+        "train": 793,
+        "validation": 264,
+        "test": 264,
+        "testAccuracy": 0.4393939393939394,
+        "testCorrect": "116/264",
+        "validationAccuracy": 0.5075757575757576,
+        "validationCorrect": "134/264",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 31,
-            "correct": 31
+            "total": 63,
+            "correct": 47
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 3,
-            "correct": 1
+            "total": 21,
+            "correct": 20
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 3,
-            "correct": 0
+            "total": 50,
+            "correct": 22
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 0
+            "total": 36,
+            "correct": 24
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
+            "total": 16,
             "correct": 0
           },
           "INDIRECT_VALIDATION": {
-            "total": 1,
+            "total": 15,
             "correct": 0
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
+            "total": 29,
             "correct": 0
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 0
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 0
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 3
           }
         }
       }
     ],
-    "seededMean": 0.7028985507246377,
-    "seededMin": 0.6956521739130435,
-    "seededMax": 0.717391304347826
+    "seededMean": 0.4444444444444444,
+    "seededMin": 0.4318181818181818,
+    "seededMax": 0.4621212121212121
   },
   "mlpAst": {
     "legacy": {
-      "train": 247,
-      "test": 62,
-      "accuracy": 0.8870967741935484,
-      "correct": "55/62",
+      "train": 1118,
+      "test": 280,
+      "accuracy": 0.9857142857142858,
+      "correct": "276/280",
       "fixtureStraddle": [
         "118-listener-readd.js",
         "160-listener-remove-reregister.js",
@@ -524,182 +585,182 @@
     "seeded": [
       {
         "seed": "v11-20261208",
-        "train": 189,
-        "validation": 58,
-        "test": 62,
-        "testAccuracy": 0.8387096774193549,
-        "testCorrect": "52/62",
-        "validationAccuracy": 0.8620689655172413,
-        "validationCorrect": "50/58",
+        "train": 840,
+        "validation": 276,
+        "test": 282,
+        "testAccuracy": 0.9645390070921985,
+        "testCorrect": "272/282",
+        "validationAccuracy": 0.9565217391304348,
+        "validationCorrect": "264/276",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 40,
-            "correct": 40
+            "total": 73,
+            "correct": 73
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 5,
-            "correct": 4
-          },
-          "URL_COMPONENT_VALIDATION": {
-            "total": 3,
-            "correct": 0
+            "total": 27,
+            "correct": 27
           },
           "ALLOWLIST_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 51,
+            "correct": 51
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 36,
+            "correct": 36
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 7
           },
           "INDIRECT_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 16
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 29
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 0
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 18
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 15
           }
         }
       },
       {
         "seed": "v11-seed-2",
-        "train": 185,
-        "validation": 59,
-        "test": 65,
-        "testAccuracy": 0.8769230769230769,
-        "testCorrect": "57/65",
-        "validationAccuracy": 0.8983050847457628,
-        "validationCorrect": "53/59",
+        "train": 830,
+        "validation": 283,
+        "test": 285,
+        "testAccuracy": 0.9754385964912281,
+        "testCorrect": "278/285",
+        "validationAccuracy": 0.9823321554770318,
+        "validationCorrect": "278/283",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 44,
-            "correct": 43
-          },
-          "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 5,
-            "correct": 4
-          },
-          "URL_COMPONENT_VALIDATION": {
-            "total": 2,
-            "correct": 1
-          },
-          "ALLOWLIST_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 79,
+            "correct": 79
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 37,
+            "correct": 37
+          },
+          "NO_ORIGIN_ACCESS_OBSERVED": {
+            "total": 23,
+            "correct": 23
+          },
+          "ALLOWLIST_VALIDATION": {
+            "total": 51,
+            "correct": 51
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 16
           },
           "INDIRECT_VALIDATION": {
-            "total": 2,
-            "correct": 1
+            "total": 16,
+            "correct": 16
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 29
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 0
+          },
+          "URL_COMPONENT_VALIDATION": {
+            "total": 18,
+            "correct": 18
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 9
           }
         }
       },
       {
         "seed": "v11-seed-3",
-        "train": 181,
-        "validation": 66,
-        "test": 62,
-        "testAccuracy": 0.8548387096774194,
-        "testCorrect": "53/62",
-        "validationAccuracy": 0.9090909090909091,
-        "validationCorrect": "60/66",
+        "train": 837,
+        "validation": 280,
+        "test": 281,
+        "testAccuracy": 0.9786476868327402,
+        "testCorrect": "275/281",
+        "validationAccuracy": 0.9785714285714285,
+        "validationCorrect": "274/280",
         "perClassTest": {
           "EXACT_ORIGIN_VALIDATION": {
-            "total": 38,
-            "correct": 37
+            "total": 74,
+            "correct": 74
           },
           "NO_ORIGIN_ACCESS_OBSERVED": {
-            "total": 9,
-            "correct": 8
-          },
-          "ALLOWLIST_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 24,
+            "correct": 24
           },
           "REGEX_VALIDATION": {
-            "total": 4,
-            "correct": 4
+            "total": 37,
+            "correct": 37
+          },
+          "ALLOWLIST_VALIDATION": {
+            "total": 51,
+            "correct": 51
           },
           "HOSTNAME_ONLY_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 16
           },
           "INDIRECT_VALIDATION": {
-            "total": 2,
-            "correct": 0
+            "total": 16,
+            "correct": 16
           },
           "PARTIAL_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 29,
+            "correct": 29
           },
           "UNKNOWN": {
             "total": 1,
             "correct": 0
           },
           "URL_COMPONENT_VALIDATION": {
-            "total": 1,
-            "correct": 0
+            "total": 18,
+            "correct": 18
+          },
+          "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+            "total": 15,
+            "correct": 10
           }
         }
       }
     ],
-    "seededMean": 0.8568238213399505,
-    "seededMin": 0.8387096774193549,
-    "seededMax": 0.8769230769230769
+    "seededMean": 0.9728750968053889,
+    "seededMin": 0.9645390070921985,
+    "seededMax": 0.9786476868327402
   },
   "calibration": {
     "seed": "v11-20261208",
-    "ece": 0.08855278383467344,
-    "accuracy": 0.8870967741935484,
-    "total": 62,
+    "ece": 0.005827441755210533,
+    "accuracy": 0.9893617021276596,
+    "total": 282,
     "bins": [
-      {
-        "bin": 4,
-        "range": [
-          0.4,
-          0.5
-        ],
-        "n": 1,
-        "correct": 1,
-        "meanConfidence": 0.4821108149302963,
-        "accuracy": 1,
-        "gap": -0.5178891850697037
-      },
       {
         "bin": 5,
         "range": [
           0.5,
           0.6
         ],
-        "n": 6,
+        "n": 1,
         "correct": 0,
-        "meanConfidence": 0.5133403231495903,
+        "meanConfidence": 0.5339554651866627,
         "accuracy": 0,
-        "gap": 0.5133403231495903
+        "gap": 0.5339554651866627
       },
       {
         "bin": 6,
@@ -707,23 +768,11 @@
           0.6,
           0.7
         ],
-        "n": 2,
-        "correct": 2,
-        "meanConfidence": 0.6288894847953651,
-        "accuracy": 1,
-        "gap": -0.3711105152046349
-      },
-      {
-        "bin": 8,
-        "range": [
-          0.8,
-          0.9
-        ],
         "n": 1,
         "correct": 0,
-        "meanConfidence": 0.8780108052282499,
+        "meanConfidence": 0.6451414602497795,
         "accuracy": 0,
-        "gap": 0.8780108052282499
+        "gap": 0.6451414602497795
       },
       {
         "bin": 9,
@@ -731,76 +780,83 @@
           0.9,
           1
         ],
-        "n": 52,
-        "correct": 52,
-        "meanConfidence": 0.9947671223433656,
-        "accuracy": 1,
-        "gap": -0.005232877656634383
+        "n": 280,
+        "correct": 279,
+        "meanConfidence": 0.9947705655373824,
+        "accuracy": 0.9964285714285714,
+        "gap": -0.0016580058911890294
       }
     ],
     "perClass": {
       "EXACT_ORIGIN_VALIDATION": {
-        "total": 40,
-        "correct": 40,
-        "meanConfidence": 0.9848030782578808,
-        "accuracy": 1,
-        "gap": -0.015196921742119174
+        "total": 73,
+        "correct": 71,
+        "meanConfidence": 0.9883260495482674,
+        "accuracy": 0.9726027397260274,
+        "gap": 0.015723309822240017
       },
       "NO_ORIGIN_ACCESS_OBSERVED": {
-        "total": 5,
-        "correct": 5,
-        "meanConfidence": 0.9878041895766785,
-        "accuracy": 1,
-        "gap": -0.012195810423321518
-      },
-      "URL_COMPONENT_VALIDATION": {
-        "total": 3,
-        "correct": 0,
-        "meanConfidence": 0.5037368002933483,
-        "accuracy": 0,
-        "gap": 0.5037368002933483
+        "total": 27,
+        "correct": 26,
+        "meanConfidence": 0.9889344030675038,
+        "accuracy": 0.9629629629629629,
+        "gap": 0.025971440104540888
       },
       "ALLOWLIST_VALIDATION": {
-        "total": 4,
-        "correct": 4,
-        "meanConfidence": 0.9883699615948733,
+        "total": 51,
+        "correct": 51,
+        "meanConfidence": 0.9905296356689857,
         "accuracy": 1,
-        "gap": -0.011630038405126664
+        "gap": -0.009470364331014336
       },
       "REGEX_VALIDATION": {
-        "total": 4,
-        "correct": 4,
-        "meanConfidence": 0.9813443130517976,
+        "total": 36,
+        "correct": 36,
+        "meanConfidence": 0.9991450981985278,
         "accuracy": 1,
-        "gap": -0.01865568694820241
+        "gap": -0.0008549018014721854
       },
       "HOSTNAME_ONLY_VALIDATION": {
-        "total": 2,
-        "correct": 2,
-        "meanConfidence": 0.6288894847953651,
+        "total": 16,
+        "correct": 16,
+        "meanConfidence": 0.998124509409659,
         "accuracy": 1,
-        "gap": -0.3711105152046349
+        "gap": -0.001875490590340978
       },
       "INDIRECT_VALIDATION": {
-        "total": 2,
-        "correct": 0,
-        "meanConfidence": 0.5148055693188222,
-        "accuracy": 0,
-        "gap": 0.5148055693188222
+        "total": 16,
+        "correct": 16,
+        "meanConfidence": 0.998327006118454,
+        "accuracy": 1,
+        "gap": -0.0016729938815459588
       },
       "PARTIAL_VALIDATION": {
-        "total": 1,
-        "correct": 0,
-        "meanConfidence": 0.5392203993798526,
-        "accuracy": 0,
-        "gap": 0.5392203993798526
+        "total": 29,
+        "correct": 29,
+        "meanConfidence": 0.9964492629258764,
+        "accuracy": 1,
+        "gap": -0.0035507370741235667
       },
       "UNKNOWN": {
         "total": 1,
-        "correct": 0,
-        "meanConfidence": 0.8780108052282499,
-        "accuracy": 0,
-        "gap": 0.8780108052282499
+        "correct": 1,
+        "meanConfidence": 0.9946487788054614,
+        "accuracy": 1,
+        "gap": -0.005351221194538569
+      },
+      "URL_COMPONENT_VALIDATION": {
+        "total": 18,
+        "correct": 18,
+        "meanConfidence": 0.9987539772796996,
+        "accuracy": 1,
+        "gap": -0.0012460227203003882
+      },
+      "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED": {
+        "total": 15,
+        "correct": 15,
+        "meanConfidence": 0.9711411052434796,
+        "accuracy": 1,
+        "gap": -0.02885889475652037
       }
     }
   },
@@ -877,93 +933,52 @@
       "93-switch-exact.js",
       "25-dynamic-regex.js"
     ],
-    "evalSetSize": 303,
-    "baseAccuracy": 0.9636963696369637,
-    "baseCorrect": "292/303",
-    "feedbackAccuracy": 0.9636963696369637,
-    "feedbackCorrect": "292/303",
-    "delta": 0,
+    "evalSetSize": 1392,
+    "baseAccuracy": 0.9942528735632183,
+    "baseCorrect": "1384/1392",
+    "feedbackAccuracy": 0.9964080459770115,
+    "feedbackCorrect": "1387/1392",
+    "delta": 0.0021551724137931494,
     "note": "HYPOTHESIS_ONLY — feedback changes ranker training weights only; it never changes a deterministic verdict, a fixture label, or detection logic."
   },
   "errorFamilies": {
-    "totalErrors": 14,
+    "totalErrors": 5,
     "byFamily": {
-      "crosswindow": {
+      "switch": {
         "errors": [
           {
-            "fixture": "346-crosswindow-broadcastchannel-mismatch",
-            "truth": "URL_COMPONENT_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
+            "fixture": "93-switch-exact.js",
+            "truth": "EXACT_ORIGIN_VALIDATION",
+            "predicted": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
           },
           {
-            "fixture": "347-crosswindow-broadcastchannel-guarded",
-            "truth": "URL_COMPONENT_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
-          },
-          {
-            "fixture": "347-crosswindow-broadcastchannel-guarded",
-            "truth": "URL_COMPONENT_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
+            "fixture": "46-switch-origin.js",
+            "truth": "EXACT_ORIGIN_VALIDATION",
+            "predicted": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
           }
         ],
-        "candidateFeatures": [],
-        "nextExperiment": "No single missing AST feature explains these errors; the family needs a new deterministic analysis (not a ranker tweak) — e.g. a finer validation-kind distinction — before any ranking change."
-      },
-      "other": {
-        "errors": [
+        "candidateFeatures": [
           {
-            "fixture": "59-indirect-two-hop.js",
-            "truth": "INDIRECT_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
-          },
-          {
-            "fixture": "60-indirect-negated.js",
-            "truth": "INDIRECT_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
-          },
-          {
-            "fixture": "174-origin-indexof-zero.js",
-            "truth": "PARTIAL_VALIDATION",
-            "predicted": "ALLOWLIST_VALIDATION"
-          },
-          {
-            "fixture": "336-map-get-unknown-key.js",
-            "truth": "UNKNOWN",
-            "predicted": "NO_ORIGIN_ACCESS_OBSERVED"
-          },
-          {
-            "fixture": "08-partial-startswith.js",
-            "truth": "PARTIAL_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
-          },
-          {
-            "fixture": "173-origin-startswith-partial.js",
-            "truth": "PARTIAL_VALIDATION",
-            "predicted": "EXACT_ORIGIN_VALIDATION"
+            "feature": "guardedSink",
+            "rateInTrueClass": 0.93
           }
         ],
-        "candidateFeatures": [],
-        "nextExperiment": "No single missing AST feature explains these errors; the family needs a new deterministic analysis (not a ranker tweak) — e.g. a finer validation-kind distinction — before any ranking change."
+        "nextExperiment": "Add / sharpen the deterministic AST fact behind 'guardedSink' (present in 93% of correctly-labelled EXACT_ORIGIN_VALIDATION entries, absent in the error) and re-run the benchmark — the feature must come from the analyser, never from the label."
       },
       "framework/bus": {
         "errors": [
-          {
-            "fixture": "317-sdk-bus-two-channels.js",
-            "truth": "EXACT_ORIGIN_VALIDATION",
-            "predicted": "NO_ORIGIN_ACCESS_OBSERVED"
-          },
           {
             "fixture": "337-real-bundle-react",
             "truth": "NO_ORIGIN_ACCESS_OBSERVED",
             "predicted": "UNKNOWN"
           },
           {
-            "fixture": "364-bus-module-collision",
-            "truth": "NO_ORIGIN_ACCESS_OBSERVED",
-            "predicted": "UNKNOWN"
+            "fixture": "337-real-bundle-react",
+            "truth": "EXACT_ORIGIN_VALIDATION",
+            "predicted": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED"
           },
           {
-            "fixture": "364-bus-module-collision",
+            "fixture": "318-sdk-bus-project",
             "truth": "EXACT_ORIGIN_VALIDATION",
             "predicted": "NO_ORIGIN_ACCESS_OBSERVED"
           }
@@ -971,37 +986,26 @@
         "candidateFeatures": [
           {
             "feature": "originRead",
-            "rateInTrueClass": 0.97
+            "rateInTrueClass": 0.98
           },
           {
-            "feature": "hasExact",
+            "feature": "dataRead",
             "rateInTrueClass": 0.97
           },
           {
             "feature": "sinkPresent",
-            "rateInTrueClass": 0.91
+            "rateInTrueClass": 0.95
           }
         ],
-        "nextExperiment": "Add / sharpen the deterministic AST fact behind 'originRead' (present in 97% of correctly-labelled EXACT_ORIGIN_VALIDATION entries, absent in the error) and re-run the benchmark — the feature must come from the analyser, never from the label."
-      },
-      "callback": {
-        "errors": [
-          {
-            "fixture": "120-function-constructor.js",
-            "truth": "UNKNOWN",
-            "predicted": "NO_ORIGIN_ACCESS_OBSERVED"
-          }
-        ],
-        "candidateFeatures": [],
-        "nextExperiment": "No single missing AST feature explains these errors; the family needs a new deterministic analysis (not a ranker tweak) — e.g. a finer validation-kind distinction — before any ranking change."
+        "nextExperiment": "Add / sharpen the deterministic AST fact behind 'originRead' (present in 98% of correctly-labelled NO_ORIGIN_ACCESS_OBSERVED entries, absent in the error) and re-run the benchmark — the feature must come from the analyser, never from the label."
       }
     }
   },
   "largerModelDecision": {
-    "mlpVsRawNbSeededMeanGain": -0.014,
+    "mlpVsRawNbSeededMeanGain": -0.1,
     "adoptMargin": 0.03,
     "mlpAdopted": false,
-    "reason": "MLP on raw lexical features gains -0.014 seeded-mean over raw NB, below the 0.03 margin — NOT adopted; the raw NB ranker stays. The MLP result is recorded, not hidden.",
+    "reason": "MLP on raw lexical features gains -0.100 seeded-mean over raw NB, below the 0.03 margin — NOT adopted; the raw NB ranker stays. The MLP result is recorded, not hidden.",
     "embeddingTrial": {
       "attempts": [
         {
@@ -1045,6 +1049,51 @@
       "reproduce": "curl the six weight files from https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main/ into <dir>/ (config.json, tokenizer.json, tokenizer_config.json, vocab.txt, onnx/model_quantized.onnx, onnx/config.json), npm install @xenova/transformers@2.17.2 in a scratch dir (NOT a repo dependency), then run src/rank/embedding-eval.mjs with EMBEDDING_MODEL_DIR=<dir>",
       "vsRawNbCvGain": 0.122,
       "vsRawNbHeldOutGain": 0.128
+    },
+    "embeddingOptIn": {
+      "handwritten": {
+        "available": true,
+        "model": "Xenova/all-MiniLM-L6-v2",
+        "modelDir": "/home/hatch/workspace/oauth-postmessage-platform/local-model",
+        "runtimeDir": "/home/hatch/workspace/oauth-postmessage-platform/embedding-runtime",
+        "generated": false,
+        "entries": 233,
+        "looAccuracy": 0.8540772532188842,
+        "looCorrect": "199/233",
+        "heldOutAccuracy": 0.8936170212765957,
+        "heldOutCorrect": "42/47",
+        "cvMean": 0.8630897317298798,
+        "cvFolds": [
+          0.894,
+          0.809,
+          0.787,
+          0.957,
+          0.87
+        ],
+        "note": "HYPOTHESIS_ONLY — the embedding ranker ranks hypotheses from raw source text; it never decides a finding and never overrides the deterministic verdict."
+      },
+      "fullCorpus": {
+        "available": true,
+        "model": "Xenova/all-MiniLM-L6-v2",
+        "modelDir": "/home/hatch/workspace/oauth-postmessage-platform/local-model",
+        "runtimeDir": "/home/hatch/workspace/oauth-postmessage-platform/embedding-runtime",
+        "generated": true,
+        "entries": 1321,
+        "looAccuracy": 0.874337623012869,
+        "looCorrect": "1155/1321",
+        "heldOutAccuracy": 0.9245283018867925,
+        "heldOutCorrect": "245/265",
+        "cvMean": 0.91142081189251,
+        "cvFolds": [
+          0.925,
+          0.909,
+          0.909,
+          0.909,
+          0.905
+        ],
+        "note": "HYPOTHESIS_ONLY — the embedding ranker ranks hypotheses from raw source text; it never decides a finding and never overrides the deterministic verdict."
+      },
+      "generatedAt": "2026-12-08T04:07:11.876Z"
     }
   }
 }

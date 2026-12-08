@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { analyzeSource, clearCache } = require('../src/analyze');
+const { analyzeSource, clearCache, setDiskCacheEnabled } = require('../src/analyze');
 const { runBenchmark } = require('../benchmark/run');
 
 test('exact origin listener + sender are found, sink is guarded', () => {
@@ -52,6 +52,12 @@ test('parse errors are recorded, not silently skipped', () => {
 });
 
 test('cache: identical content is a cache hit, changed content is not reused', () => {
+  // v12: the disk cache persists across processes, so a fresh process can
+  // hit disk on the first analysis of content cached by an earlier run
+  // (a disk hit reports cacheHit: true). This test pins the IN-MEMORY
+  // cache, so it runs with the disk cache off; disk behaviour is pinned
+  // separately in tests/v12.test.js with isolated temp dirs.
+  setDiskCacheEnabled(false);
   clearCache();
   const src = `window.addEventListener('message', (e)=>{});`;
   const r1 = analyzeSource({ content: src, filePath: 'c.js' });
@@ -60,6 +66,7 @@ test('cache: identical content is a cache hit, changed content is not reused', (
   assert.equal(r2.cacheHit, true);
   const r3 = analyzeSource({ content: src + '\n// change', filePath: 'c.js' });
   assert.equal(r3.cacheHit, false);
+  setDiskCacheEnabled(true);
 });
 
 test('benchmark: all fixtures pass, no listener/sender false positives', () => {

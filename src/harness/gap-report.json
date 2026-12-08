@@ -1,73 +1,78 @@
 {
-  "generatedAt": "2026-12-08T03:14:28.151Z",
+  "generatedAt": "2026-12-08T04:31:09.719Z",
   "analysisVersion": "2.0.0",
   "benchmark": {
-    "fixtures": 374,
-    "passed": 374,
+    "fixtures": 1463,
+    "passed": 1463,
     "failed": [],
     "listener": {
-      "tp": 309,
+      "tp": 1398,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "sender": {
-      "tp": 203,
+      "tp": 748,
       "fp": 0,
       "fn": 0,
       "precision": 1,
       "recall": 1
     },
     "originClassificationAccuracy": 1,
-    "originResolutionRate": 0.9838187702265372,
+    "originResolutionRate": 0.9964234620886981,
     "promotion": "NO_REGRESSION"
   },
   "perStateAccuracy": [
-    {
-      "state": "PARTIAL_VALIDATION",
-      "accuracy": 1,
-      "total": 4
-    },
     {
       "state": "UNKNOWN",
       "accuracy": 1,
       "total": 5
     },
     {
-      "state": "INDIRECT_VALIDATION",
+      "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED",
       "accuracy": 1,
-      "total": 7
+      "total": 72
     },
     {
-      "state": "URL_COMPONENT_VALIDATION",
+      "state": "INDIRECT_VALIDATION",
       "accuracy": 1,
-      "total": 8
+      "total": 79
     },
     {
       "state": "HOSTNAME_ONLY_VALIDATION",
       "accuracy": 1,
-      "total": 9
+      "total": 81
     },
     {
-      "state": "ALLOWLIST_VALIDATION",
+      "state": "URL_COMPONENT_VALIDATION",
       "accuracy": 1,
-      "total": 21
-    },
-    {
-      "state": "REGEX_VALIDATION",
-      "accuracy": 1,
-      "total": 21
+      "total": 89
     },
     {
       "state": "NO_ORIGIN_ACCESS_OBSERVED",
       "accuracy": 1,
-      "total": 32
+      "total": 120
+    },
+    {
+      "state": "PARTIAL_VALIDATION",
+      "accuracy": 1,
+      "total": 148
+    },
+    {
+      "state": "REGEX_VALIDATION",
+      "accuracy": 1,
+      "total": 181
+    },
+    {
+      "state": "ALLOWLIST_VALIDATION",
+      "accuracy": 1,
+      "total": 253
     },
     {
       "state": "EXACT_ORIGIN_VALIDATION",
       "accuracy": 1,
-      "total": 202
+      "total": 370
     }
   ],
   "unresolvedQuestions": [

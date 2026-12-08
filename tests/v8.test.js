@@ -228,7 +228,9 @@ test('v8 discovery: aliased, array and reassigned callbacks resolve (neighbours 
 test('v8 fixtures: manifest holds 300 fixtures (200 -> 300) — updated by v9 to 339, by v10 to 366, by v11 to 374, by v12 to 1463', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
   assert.equal(man.fixtures.length, 1463);
-  assert.equal(man.version, '11.0.0');
+  // v12: version field updated with the release (same disclosed pattern
+  // as the count updates in v8-v11 - the set grew, the test follows).
+  assert.equal(man.version, '12.0.0');
   const ids = man.fixtures.map((f) => f.file || f.project);
   assert.equal(new Set(ids).size, 1463, 'fixture ids must be unique');
 });
