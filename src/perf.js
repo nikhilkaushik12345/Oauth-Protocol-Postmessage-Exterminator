@@ -17,6 +17,13 @@ function listFixtureFiles(root) {
   try {
     names = fs.readdirSync(dir).filter((n) => n.endsWith('.js')).sort();
   } catch { return []; }
+  // v12: generated fixtures live in fixtures/generated/ as individual
+  // files — include them all so perf covers the full corpus.
+  try {
+    for (const n of fs.readdirSync(path.join(dir, 'generated'))) {
+      if (n.endsWith('.js')) names.push(path.join('generated', n));
+    }
+  } catch { /* no generated dir yet */ }
   // Include fixture directories (e.g. 22-cross-module-helper) as their entry
   // file when one exists; otherwise they are skipped and noted.
   const skipped = [];

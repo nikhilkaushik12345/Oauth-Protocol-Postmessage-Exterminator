@@ -1,0 +1,8 @@
+// v12 generated fixture: shape=destructured validation=allowlist-includes sink=innerhtml data=destructured
+// Ground truth is the construction parameter, not a hand label.
+const ALLOWED = ['https://app.example.com', 'https://partner.example.com'];
+window.addEventListener('message', ({ origin, data }) => {
+  if (!ALLOWED.includes(origin)) return;
+  const { html } = data;
+  document.body.innerHTML = html;
+});

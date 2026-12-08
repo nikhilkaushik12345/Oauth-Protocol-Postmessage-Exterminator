@@ -1,0 +1,6 @@
+// v12 generated fixture: shape=onmessage validation=none-no-origin sink=innerhtml data=aliased
+// Ground truth is the construction parameter, not a hand label.
+window.onmessage = (event) => {
+  const d = event.data;
+  document.body.innerHTML = d.html;
+};
