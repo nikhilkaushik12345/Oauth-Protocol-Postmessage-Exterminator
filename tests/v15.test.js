@@ -216,3 +216,157 @@ test('v15 parallel scan attribution matches the serial scan', async () => {
   assert.deepEqual(parallel.taintAttribution, serial.taintAttribution);
   assert.equal(parallel.totals.taintLeaks, serial.totals.taintLeaks);
 });
+
+// v15 cross-check legs: ast-grep + Bearer (tool-survey candidates #5/#6).
+// Both were re-measured in v15 on the 12-fixture survey trial set and
+// reproduce the survey exactly (ast-grep 5 findings, Bearer 18), then
+// run over the full 1582-file corpus with the accounting closed.
+// The live smoke tests skip gracefully when the optional binary is not
+// installed (these legs are optional tools, not hard dependencies);
+// the committed-record tests below pin the measured numbers and never
+// skip.
+function binaryAvailable(bin, args) {
+  try {
+    require('child_process').execFileSync(bin, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return true;
+  } catch { return false; }
+}
+const ASTGREP_OK = () => binaryAvailable(process.env.ASTGREP_BIN || 'ast-grep', ['--version']);
+const BEARER_OK = () => binaryAvailable(process.env.BEARER_BIN || 'bearer', ['version']);
+
+test('v15 cross-check: ast-grep rules run and behave as locators, incl. the double-quote fix', (t) => {
+  const { runAstGrep } = require('../scripts/cross-check-astgrep');
+  const bin = process.env.ASTGREP_BIN || 'ast-grep';
+  if (!ASTGREP_OK()) { t.skip('ast-grep not installed (optional cross-check leg)'); return; }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'v15-astgrep-'));
+  try {
+    for (const f of ['01-exact-origin.js', '02-no-origin.js', '17-wildcard-sender.js']) {
+      fs.copyFileSync(path.join(ROOT, 'fixtures', f), path.join(dir, f));
+    }
+    // Double-quoted wildcard send: the survey's rule wrote '*' and
+    // ast-grep matches string literals quote-sensitively, so the
+    // as-surveyed rule missed it. The v15 rules list both quote styles.
+    fs.writeFileSync(path.join(dir, 'dq-wildcard.js'),
+      'window.opener.postMessage({type: "code", code: t}, "*");\n');
+    const findings = runAstGrep(bin, dir);
+    const byRule = {};
+    for (const f of findings) (byRule[f.ruleId] = byRule[f.ruleId] || []).push(f.file.split('/').pop());
+    assert.deepEqual((byRule['postmessage-wildcard'] || []).sort(), ['17-wildcard-sender.js', 'dq-wildcard.js']);
+    assert.deepEqual(byRule['postmessage-listener-innerhtml'] || [], ['02-no-origin.js']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v15 cross-check: Bearer rules run and behave as locators/inventory, not verdicts', (t) => {
+  const { runBearer } = require('../scripts/cross-check-bearer');
+  const bin = process.env.BEARER_BIN || 'bearer';
+  if (!BEARER_OK()) { t.skip('Bearer not installed (optional cross-check leg)'); return; }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'v15-bearer-'));
+  try {
+    for (const f of ['01-exact-origin.js', '02-no-origin.js', '17-wildcard-sender.js']) {
+      fs.copyFileSync(path.join(ROOT, 'fixtures', f), path.join(dir, f));
+    }
+    const findings = runBearer(bin, dir);
+    const byId = {};
+    for (const f of findings) (byId[f.id] = byId[f.id] || []).push(f.filename);
+    // Origin rule fires on the GUARDED listener too (inventory, not verdict).
+    assert.deepEqual((byId['javascript_lang_message_handler_origin'] || []).sort(), ['01-exact-origin.js', '02-no-origin.js']);
+    assert.deepEqual(byId['javascript_lang_post_message_origin'] || [], ['17-wildcard-sender.js']);
+    assert.deepEqual(byId['javascript_lang_dangerous_insert_html'] || [], ['02-no-origin.js']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v15 cross-check: --trial runs reproduce the survey exactly (ast-grep 5, Bearer 18)', (t) => {
+  const ast = require('../scripts/cross-check-astgrep');
+  const bea = require('../scripts/cross-check-bearer');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'v15-trial-'));
+  const astOk = ASTGREP_OK();
+  const bearerOk = BEARER_OK();
+  if (!astOk && !bearerOk) { t.skip('neither ast-grep nor Bearer installed (optional cross-check legs)'); return; }
+  try {
+    if (astOk) {
+      const rec = ast.main(['--trial', '--out', path.join(dir, 'a.json')]);
+      assert.equal(rec.totals.findings, 5);
+      assert.deepEqual(rec.totals.byRule, { 'postmessage-listener-innerhtml': 3, 'postmessage-wildcard': 2 });
+      assert.equal(rec.comparison.wildcard.platformWildcardSendersCovered, 2);
+      assert.equal(rec.comparison.innerHtml.hitsOnUnguardedListeners, 3);
+      assert.equal(rec.comparison.innerHtml.platformUnguardedSinksMissed.length, 1);
+    }
+    if (bearerOk) {
+      const rec = bea.main(['--trial', '--out', path.join(dir, 'b.json')]);
+      assert.equal(rec.totals.findings, 18);
+      assert.deepEqual(rec.totals.byRule, {
+        javascript_lang_dangerous_insert_html: 5,
+        javascript_lang_message_handler_origin: 11,
+        javascript_lang_post_message_origin: 2,
+      });
+      assert.equal(rec.comparison.listenerInventory.platformListenersCovered, 11);
+      assert.equal(rec.comparison.listenerInventory.platformListeners, 13);
+      assert.equal(rec.comparison.innerHtml.hitsOnUnguardedListeners, 4);
+      assert.equal(rec.comparison.innerHtml.onGuardedListeners, 1);
+      assert.equal(rec.comparison.innerHtml.platformUnguardedSinksMissed.length, 0);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v15 cross-check: committed ast-grep record is read and compared, with the accounting closed', () => {
+  const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'cross-check-astgrep-v15.json'), 'utf8'));
+  assert.equal(rec.version, '15.0.0');
+  assert.equal(rec.astGrepVersion, 'ast-grep 0.51.3');
+  assert.equal(rec.corpus.filesWalked, 1582);
+  assert.deepEqual(rec.platformTotals, { files: 1582, listeners: 1453, unguardedListeners: 216, wildcardSenders: 339, unguardedInnerHtmlSinks: 50, unguardedInnerHtmlSinksConfirmed: 37 });
+  assert.equal(rec.totals.findings, 514);
+  assert.deepEqual(rec.totals.byRule, { 'postmessage-listener-innerhtml': 175, 'postmessage-wildcard': 339 });
+  const c = rec.comparison;
+  assert.ok(c.note.includes('LOCATORS, not verdicts'));
+  // Wildcard: the v15 quote fix takes coverage 336/339 -> 339/339.
+  assert.equal(c.wildcard.agreedWithPlatform, 339);
+  assert.equal(c.wildcard.platformWildcardSendersCovered, 339);
+  assert.deepEqual(c.wildcard.platformWildcardSendersUncovered, []);
+  // innerHTML: 19 findings in unguarded listeners, 31 sinks missed,
+  // and the accounting closes on the 50-sink population (37 confirmed
+  // + 13 possible/destructured).
+  assert.equal(c.innerHtml.hitsOnUnguardedListeners, 19);
+  assert.equal(c.innerHtml.onGuardedListeners, 156);
+  assert.equal(c.innerHtml.platformUnguardedSinksMissed.length, 31);
+  assert.equal(c.innerHtml.hitsOnUnguardedListeners + c.innerHtml.platformUnguardedSinksMissed.length, c.innerHtml.platformUnguardedSinks);
+});
+
+test('v15 cross-check: committed Bearer record is read and compared, with the accounting closed', () => {
+  const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'cross-check-bearer-v15.json'), 'utf8'));
+  assert.equal(rec.version, '15.0.0');
+  assert.match(rec.bearerVersion, /2\.1\.3/);
+  assert.equal(rec.corpus.filesWalked, 1582);
+  assert.deepEqual(rec.platformTotals, { files: 1582, listeners: 1453, unguardedListeners: 216, wildcardSenders: 339, unguardedInnerHtmlSinks: 50, unguardedInnerHtmlSinksConfirmed: 37 });
+  assert.equal(rec.totals.findings, 1369);
+  assert.deepEqual(rec.totals.byRule, {
+    javascript_lang_dangerous_insert_html: 420,
+    javascript_lang_message_handler_origin: 612,
+    javascript_lang_post_message_origin: 336,
+    javascript_lang_logger_leak: 1,
+  });
+  const c = rec.comparison;
+  assert.ok(c.note.includes('LOCATORS / INVENTORY, not verdicts'));
+  // Wildcard: 336/339 — the 3 missed are all in the minified
+  // proof-run bundles, where Bearer finds nothing at all.
+  assert.equal(c.wildcard.agreedWithPlatform, 336);
+  assert.equal(c.wildcard.platformWildcardSendersCovered, 336);
+  assert.equal(c.wildcard.platformWildcardSendersUncovered.length, 3);
+  assert.ok(c.wildcard.platformWildcardSendersUncovered.every((u) => u.file.includes('proof-run')));
+  // Listener inventory: only plain addEventListener registrations.
+  assert.equal(c.listenerInventory.platformListenersCovered, 612);
+  assert.equal(c.listenerInventory.platformListenersMissed.length, 841);
+  assert.equal(c.listenerInventory.platformListenersCovered + c.listenerInventory.platformListenersMissed.length, c.listenerInventory.platformListeners);
+  // innerHTML: 49 findings in unguarded listeners, 1 sink missed
+  // (the minified Vue bundle), accounting closes on 50 sinks.
+  assert.equal(c.innerHtml.hitsOnUnguardedListeners, 49);
+  assert.equal(c.innerHtml.onGuardedListeners, 368);
+  assert.equal(c.innerHtml.platformUnguardedSinksMissed.length, 1);
+  assert.equal(c.innerHtml.platformUnguardedSinksMissed[0].file, 'fixtures/proof-run/vue-iframe-storage/bundle.js');
+  assert.equal(c.innerHtml.hitsOnUnguardedListeners + c.innerHtml.platformUnguardedSinksMissed.length, c.innerHtml.platformUnguardedSinks);
+});

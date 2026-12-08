@@ -1,0 +1,6 @@
+# v15 re-measurement of the survey's two ast-grep rules (0.51.3).
+# Reconstructed from docs/research/tool-survey-measured-runs.md §4.5:
+# wildcard `$OBJ.postMessage($_, '*')`; innerHTML-in-listener
+# `$_.innerHTML = $DATA` inside `$_.addEventListener('message', $FUNC)`.
+ruleDirs:
+  - sg-rules

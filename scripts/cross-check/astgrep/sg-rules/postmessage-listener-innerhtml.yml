@@ -1,0 +1,15 @@
+id: postmessage-listener-innerhtml
+language: JavaScript
+# v15 fix: same quote-sensitivity as the wildcard rule — the survey's
+# inside-pattern wrote 'message' single-quoted, so double-quoted
+# addEventListener("message", ...) registrations (all minified bundles)
+# never matched. Both quote styles are listed explicitly.
+rule:
+  pattern: $_.innerHTML = $DATA
+  inside:
+    any:
+      - pattern: $_.addEventListener('message', $FUNC)
+      - pattern: $_.addEventListener("message", $FUNC)
+    stopBy: end
+message: innerHTML sink inside a message listener
+severity: warning

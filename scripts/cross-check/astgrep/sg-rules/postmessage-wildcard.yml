@@ -1,0 +1,14 @@
+id: postmessage-wildcard
+language: JavaScript
+# v15 fix: the survey's rule wrote the literal as '*' (single quotes),
+# and ast-grep matches string literals quote-sensitively — so it missed
+# every double-quoted wildcard send, including all 3 in the minified
+# proof-run bundles. Both quote styles are listed explicitly (ast-grep
+# 0.51.3 has no metavariable-constraint field for this). Verified on
+# the trial set (still 2/2) and on the proof-run bundles (now found).
+rule:
+  any:
+    - pattern: $OBJ.postMessage($_, '*')
+    - pattern: $OBJ.postMessage($_, "*")
+message: wildcard postMessage targetOrigin
+severity: warning

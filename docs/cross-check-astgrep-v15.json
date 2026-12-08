@@ -1,0 +1,202 @@
+{
+  "version": "15.0.0",
+  "generatedAt": "2026-12-08T08:09:52.296Z",
+  "tool": "ast-grep (@ast-grep/cli, npm) with the two custom rules in scripts/cross-check/astgrep/",
+  "astGrepVersion": "ast-grep 0.51.3",
+  "config": "scripts/cross-check/astgrep/sgconfig.yml",
+  "corpus": {
+    "dir": "fixtures",
+    "fixtures": 1489,
+    "filesWalked": 1582
+  },
+  "platformTotals": {
+    "files": 1582,
+    "listeners": 1453,
+    "unguardedListeners": 216,
+    "wildcardSenders": 339,
+    "unguardedInnerHtmlSinks": 50,
+    "unguardedInnerHtmlSinksConfirmed": 37
+  },
+  "totals": {
+    "findings": 514,
+    "byRule": {
+      "postmessage-listener-innerhtml": 175,
+      "postmessage-wildcard": 339
+    }
+  },
+  "comparison": {
+    "note": "ast-grep rules are LOCATORS, not verdicts. The innerHTML rule fires only on assignments lexically inside an inline addEventListener callback, so it misses innerHTML sinks in named-function listeners; agreement is measured per listener against the deterministic analyser, never assumed.",
+    "wildcard": {
+      "findings": 339,
+      "agreedWithPlatform": 339,
+      "platformWildcardSenders": 339,
+      "platformWildcardSendersCovered": 339,
+      "platformWildcardSendersUncovered": []
+    },
+    "innerHtml": {
+      "findings": 175,
+      "hitsOnUnguardedListeners": 19,
+      "onGuardedListeners": 156,
+      "unmatched": 0,
+      "platformUnguardedSinks": 50,
+      "platformUnguardedSinksConfirmed": 37,
+      "platformUnguardedSinksMissed": [
+        {
+          "file": "fixtures/160-listener-remove-reregister.js",
+          "line": 7,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/253-callback-conditional-handler-choice.js",
+          "line": 6,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/315-sdk-bus-forward-unguarded-trap.js",
+          "line": 13,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/329-forwarding-wrapper-unguarded-trap.js",
+          "line": 6,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/332-ternary-handler-choice.js",
+          "line": 8,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-aliased-none-no-origin-innerhtml-aliased.js",
+          "line": 5,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-aliased-none-no-origin-innerhtml-destructured.js",
+          "line": 5,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/generated/gen-aliased-none-no-origin-innerhtml-direct.js",
+          "line": 4,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-aliased-none-reads-origin-innerhtml-aliased.js",
+          "line": 6,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-aliased-none-reads-origin-innerhtml-destructured.js",
+          "line": 6,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/generated/gen-aliased-none-reads-origin-innerhtml-direct.js",
+          "line": 5,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-class-method-none-no-origin-innerhtml-aliased.js",
+          "line": 6,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-class-method-none-no-origin-innerhtml-destructured.js",
+          "line": 6,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/generated/gen-class-method-none-no-origin-innerhtml-direct.js",
+          "line": 5,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-class-method-none-reads-origin-innerhtml-aliased.js",
+          "line": 7,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-class-method-none-reads-origin-innerhtml-destructured.js",
+          "line": 7,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/generated/gen-class-method-none-reads-origin-innerhtml-direct.js",
+          "line": 6,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-onmessage-none-no-origin-innerhtml-aliased.js",
+          "line": 5,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-onmessage-none-no-origin-innerhtml-destructured.js",
+          "line": 5,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/generated/gen-onmessage-none-no-origin-innerhtml-direct.js",
+          "line": 4,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-onmessage-none-reads-origin-innerhtml-aliased.js",
+          "line": 6,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-onmessage-none-reads-origin-innerhtml-destructured.js",
+          "line": 6,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/generated/gen-onmessage-none-reads-origin-innerhtml-direct.js",
+          "line": 5,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-wrapper-none-no-origin-innerhtml-aliased.js",
+          "line": 8,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-wrapper-none-no-origin-innerhtml-destructured.js",
+          "line": 8,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/generated/gen-wrapper-none-no-origin-innerhtml-direct.js",
+          "line": 7,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-wrapper-none-reads-origin-innerhtml-aliased.js",
+          "line": 9,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/generated/gen-wrapper-none-reads-origin-innerhtml-destructured.js",
+          "line": 9,
+          "dataReachesSink": false
+        },
+        {
+          "file": "fixtures/generated/gen-wrapper-none-reads-origin-innerhtml-direct.js",
+          "line": 8,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/proof-run/vue-iframe-storage/bundle.js",
+          "line": 1,
+          "dataReachesSink": true
+        },
+        {
+          "file": "fixtures/proof-run/vue-iframe-storage/src/main.js",
+          "line": 24,
+          "dataReachesSink": true
+        }
+      ]
+    }
+  }
+}
