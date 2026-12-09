@@ -2,7 +2,7 @@
 
 > **Naming (2026-12-09):** everything built so far (v1–v18) is the **Detector Part** — static + runtime detection of postMessage/OAuth issues in code. The new work in `phase0/` is **Oauth Phase 0** — universal login-entry and SSO-button discovery in the browser. The two parts share the repo, the allowlist rule, and the honesty contract (deterministic analysis is the authority; UNKNOWN is a valid result), but Phase 0 does not modify Detector Part code.
 
-**Repository (decided 2026-12-08, not yet created on GitHub):** **OAuth Protocol PostMessage Exterminator** — slug `oauth-protocol-postmessage-exterminator`, owner `nikhilkaushik12345`, intended remote `https://github.com/nikhilkaushik12345/oauth-protocol-postmessage-exterminator`. No remote is configured yet and nothing has been pushed: GitHub App creation failed 403 (Resource not accessible by integration), so the user must create the empty repository at github.com/new first, then tell us — only then do we add the remote and push. See `docs/release.md`.
+**Repository (created 2026-12-09 by the user, GitHub App installed):** **OAuth Protocol PostMessage Exterminator** — `https://github.com/nikhilkaushik12345/Oauth-Protocol-Postmessage-Exterminator` (public, `main`, empty at creation). No remote is configured locally yet and nothing has been pushed — the push is done separately by the parent process. See `docs/release.md`.
 
 **v18.0.0** — dead-exact guard refinement: an origin guard that compares
 against a literal no serialized origin can ever equal is now labelled
