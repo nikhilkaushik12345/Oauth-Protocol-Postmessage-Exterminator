@@ -5,18 +5,18 @@
     "modelDir": "/home/hatch/workspace/oauth-postmessage-platform/local-model",
     "runtimeDir": "/home/hatch/workspace/oauth-postmessage-platform/embedding-runtime",
     "generated": false,
-    "entries": 256,
-    "looAccuracy": 0.85546875,
-    "looCorrect": "219/256",
-    "heldOutAccuracy": 0.8653846153846154,
-    "heldOutCorrect": "45/52",
-    "cvMean": 0.8593514328808448,
+    "entries": 266,
+    "looAccuracy": 0.8533834586466166,
+    "looCorrect": "227/266",
+    "heldOutAccuracy": 0.8703703703703703,
+    "heldOutCorrect": "47/54",
+    "cvMean": 0.8570929419986022,
     "cvFolds": [
-      0.865,
-      0.824,
-      0.765,
-      0.941,
-      0.902
+      0.87,
+      0.849,
+      0.755,
+      0.925,
+      0.887
     ],
     "note": "HYPOTHESIS_ONLY — the embedding ranker ranks hypotheses from raw source text; it never decides a finding and never overrides the deterministic verdict."
   },
@@ -26,20 +26,20 @@
     "modelDir": "/home/hatch/workspace/oauth-postmessage-platform/local-model",
     "runtimeDir": "/home/hatch/workspace/oauth-postmessage-platform/embedding-runtime",
     "generated": true,
-    "entries": 1344,
-    "looAccuracy": 0.8742559523809523,
-    "looCorrect": "1175/1344",
-    "heldOutAccuracy": 0.9219330855018587,
-    "heldOutCorrect": "248/269",
-    "cvMean": 0.9107224102535649,
+    "entries": 1354,
+    "looAccuracy": 0.8737075332348597,
+    "looCorrect": "1183/1354",
+    "heldOutAccuracy": 0.9188191881918819,
+    "heldOutCorrect": "249/271",
+    "cvMean": 0.9099056990569906,
     "cvFolds": [
-      0.922,
+      0.919,
       0.911,
-      0.877,
-      0.922,
+      0.875,
+      0.923,
       0.922
     ],
     "note": "HYPOTHESIS_ONLY — the embedding ranker ranks hypotheses from raw source text; it never decides a finding and never overrides the deterministic verdict."
   },
-  "generatedAt": "2026-12-08T17:05:19.818Z"
+  "generatedAt": "2026-12-09T07:08:54.256Z"
 }

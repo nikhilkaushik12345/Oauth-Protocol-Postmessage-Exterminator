@@ -20,6 +20,10 @@ test('mutation generator produces labelled variants the analyser agrees with', (
     assert.equal(r.listeners.length, 1, `${e.file}: listeners`);
     assert.equal(r.originAnalyses[0].state, e.originStates[0], `${e.file}: expected ${e.originStates[0]}, got ${r.originAnalyses[0].state}`);
     assert.equal(r.senders.length, e.senders, `${e.file}: senders`);
+    // v18: also check the sender target origins — the old senderToWildcard
+    // transform replaced the guard's origin instead of the sender's, so
+    // its WILDCARD label never matched the content and nothing caught it.
+    assert.deepEqual(r.senders.map((s) => s.targetOrigin.classification), e.senderTargetOrigins, `${e.file}: sender origins`);
   }
 });
 

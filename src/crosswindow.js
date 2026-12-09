@@ -143,6 +143,9 @@ function analyzeCrossWindow({ dir, project = null, taintByFile = null } = {}) {
   const WEAK_STATES = new Set([
     'NO_ORIGIN_ACCESS_OBSERVED', 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED',
     'PARTIAL_VALIDATION', 'HOSTNAME_ONLY_VALIDATION',
+    // v18: a dead-exact guard never passes, so a chain into that
+    // listener is not blocked by it.
+    'DEAD_EXACT_ORIGIN_VALIDATION',
   ]);
 
   // Resolve a port expression in a file to (channelId, port):

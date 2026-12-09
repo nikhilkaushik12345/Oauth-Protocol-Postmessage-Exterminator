@@ -343,7 +343,7 @@ function renderOrigin(data) {
 ${counts.length ? `<h3>Origin-state distribution (benchmark rows)</h3><table><tr><th>Origin state</th><th>Fixtures</th></tr>${counts.map(([st, n]) => `<tr><td>${esc(st)}</td><td>${fmt(n)}</td></tr>`).join('')}</table>` : '<p class="empty">No origin-state distribution available — benchmark/results.json is missing.</p>'}
 <h3>Regexes observed in live-analysed samples</h3>
 ${regexRows.length ? `<table><tr><th>Fixture</th><th>Regex</th><th>Origin state</th></tr>${regexRows.join('')}</table>` : '<p class="empty">No regex validations were observed in the live-analysed sample fixtures. This is a real empty result for these samples, not a missing-data error — regex fixtures (e.g. 04/05/25/26/38) are covered by the benchmark table above.</p>'}
-<p class="note">Origin states: EXACT / ALLOWLIST / URL_COMPONENT / HOSTNAME_ONLY / REGEX / INDIRECT / PARTIAL / ORIGIN_ACCESSED_NO_VALIDATION / NO_ORIGIN_ACCESS / UNKNOWN. A regex state is never promoted to EXACT, however strict it looks.</p></section>`;
+<p class="note">Origin states: EXACT / ALLOWLIST / URL_COMPONENT / HOSTNAME_ONLY / REGEX / INDIRECT / PARTIAL / DEAD_EXACT (v18 — an exact comparison against a literal no serialized origin can ever equal, e.g. :443 or a trailing slash; it guards nothing) / ORIGIN_ACCESSED_NO_VALIDATION / NO_ORIGIN_ACCESS / UNKNOWN. A regex state is never promoted to EXACT, however strict it looks.</p></section>`;
 }
 
 function renderResearch(data) {

@@ -181,7 +181,7 @@ test('v11 rank:report: per-split numbers, calibration, feedback, families — ve
   // generalise better), raw NB 0.717 -> 0.544, MLP-raw 0.703 -> 0.444,
   // calibration ECE 0.089 -> 0.006, errors 14 in 4 families -> 5 in 2
   // (switch 2, framework/bus 3), feedback delta +0.000 -> +0.002.
-  assert.equal(report.version, '17.0.0'); // v17: version bump (report.js 16.0.0 -> 17.0.0, embedding adopted as the default ranker); feedback delta now +0.003 (1406/1411 -> 1410/1411, eval n=1411) and 5 errors in 3 families, pinned in tests/v12.test.js
+  assert.equal(report.version, '18.0.0'); // v18: version bump (report.js 17.0.0 -> 18.0.0, dead-exact class added); feedback delta now +0.002 (1417/1421 -> 1420/1421, eval n=1421) and 9 errors in 3 families, pinned in tests/v12.test.js
   assert.ok(report.verdict.startsWith('HYPOTHESIS_ONLY'));
   assert.equal(report.leakageCheck.ok, true);
   assert.equal(report.mainNbAst.seeded.length, 3, 'three seeded splits, not one lucky split');
@@ -192,6 +192,8 @@ test('v11 rank:report: per-split numbers, calibration, feedback, families — ve
   // 1408/1411, eval n=1411) — a real, small movement, not a tuned one.
   // v17: FB-012/013/015 re-reviewed (120/195/336 resolved); delta
   // +0.003 (1406/1411 -> 1410/1411, eval n=1411), pinned in v12.test.js.
+  // v18: eval set 1411 -> 1421 with the 10 new fixtures; delta +0.002
+  // (1417/1421 -> 1420/1421), pinned in v12.test.js.
   assert.equal(report.feedbackLearning.applied, 15);
   assert.ok(report.errorFamilies.totalErrors > 0, 'errors are reported, not hidden');
   assert.ok(Object.keys(report.errorFamilies.byFamily).length > 0, 'families reported');
@@ -311,12 +313,13 @@ test('v11 embedding trial: measured numbers recorded; model NOT adopted as a dep
 });
 
 // ---- Manifest ----
-test('v11 manifest: 374 fixtures at version 11.0.0 — updated by v12 to 1463 at 12.0.0, by v13 to 1477 at 13.0.0, by v14 to 1489 at 14.0.0', () => {
+test('v11 manifest: 374 fixtures at version 11.0.0 — updated by v12 to 1463 at 12.0.0, by v13 to 1477 at 13.0.0, by v14 to 1489 at 14.0.0, by v18 to 1499 at 18.0.0', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
   // v12: expectation updated because the fixture set grew (same disclosed
   // pattern as v8–v11): 374 hand-written + 1088 generated = 1463.
   // v13: 1463 + 14 hand-written pinning fixtures (377-390) = 1477.
   // v14: 1477 + 12 scoped-taint fixtures (391-402) = 1489.
-  assert.equal(man.version, '14.0.0');
-  assert.equal(man.fixtures.length, 1489);
+  // v18: 1489 + 10 dead-exact pinning fixtures (403-412) = 1499.
+  assert.equal(man.version, '18.0.0');
+  assert.equal(man.fixtures.length, 1499);
 });

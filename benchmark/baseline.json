@@ -1,9 +1,9 @@
 {
-  "fixtures": 1489,
-  "passed": 1489,
+  "fixtures": 1499,
+  "passed": 1499,
   "failed": [],
   "listener": {
-    "tp": 1426,
+    "tp": 1436,
     "fp": 0,
     "fn": 0,
     "precision": 1,
@@ -17,7 +17,7 @@
     "recall": 1
   },
   "originClassificationAccuracy": 1,
-  "originResolutionRate": 0.9964936886395512,
+  "originResolutionRate": 0.9986072423398329,
   "rows": [
     {
       "file": "01-exact-origin.js",
@@ -2375,14 +2375,14 @@
       "expectedSenders": 0,
       "gotSenders": 0,
       "expectedStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "Function-constructor callback — UNKNOWN, never guessed",
+      "notes": "Function-constructor callback — body is a string literal, parsed and analysed (v17); exact-origin guard",
       "correlations": 0
     },
     {
@@ -3307,14 +3307,14 @@
       "expectedSenders": 0,
       "gotSenders": 0,
       "expectedStates": [
-        "EXACT_ORIGIN_VALIDATION"
+        "DEAD_EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "EXACT_ORIGIN_VALIDATION"
+        "DEAD_EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "Exact comparison with trailing slash — EXACT in form, never passes (limitation noted)",
+      "notes": "v18: DEAD_EXACT_ORIGIN_VALIDATION — exact comparison with trailing slash never passes; the early-return guard guarded its sink before v18 (wrongly) and no longer does. File header comment predates v18; fixture file left byte-identical (embedding-corpus precedent, v17).",
       "correlations": 0
     },
     {
@@ -3325,14 +3325,14 @@
       "expectedSenders": 0,
       "gotSenders": 0,
       "expectedStates": [
-        "EXACT_ORIGIN_VALIDATION"
+        "DEAD_EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "EXACT_ORIGIN_VALIDATION"
+        "DEAD_EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "Exact comparison incl. :443 — EXACT in form, never passes (limitation noted)",
+      "notes": "v18: DEAD_EXACT_ORIGIN_VALIDATION — exact comparison incl. :443 never passes. Sink was already unguarded (positive-return shape); only the state label changes. File header comment predates v18; fixture file left byte-identical (embedding-corpus precedent, v17).",
       "correlations": 0
     },
     {
@@ -3813,14 +3813,14 @@
       "expectedSenders": 0,
       "gotSenders": 0,
       "expectedStates": [
-        "UNKNOWN"
+        "NO_ORIGIN_ACCESS_OBSERVED"
       ],
       "gotStates": [
-        "UNKNOWN"
+        "NO_ORIGIN_ACCESS_OBSERVED"
       ],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "Listener registered with a Function-constructor handler: handler body unresolvable, state UNKNOWN (v5 correction — the registration itself is real)",
+      "notes": "Listener registered with a Function-constructor handler: body is a string literal, parsed and analysed (v17); data only, innerHTML sink",
       "correlations": 0
     },
     {
@@ -6387,14 +6387,14 @@
       "expectedSenders": 0,
       "gotSenders": 0,
       "expectedStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "gotStates": [
-        "UNKNOWN"
+        "EXACT_ORIGIN_VALIDATION"
       ],
       "expectedSenderOrigins": [],
       "gotSenderOrigins": [],
-      "notes": "v9 PINNED GAP: Map.get with a computed key — UNKNOWN",
+      "notes": "v17 RESOLVED: Map.get with a call-site-bound key — pick('message') supplies the literal; exact-origin guard",
       "correlations": 0
     },
     {
@@ -29416,10 +29416,190 @@
       ],
       "notes": "v14 scoped taint: code posted to the registered service worker (sw.js), which fetches it to a third party (service-worker scope)",
       "correlations": 0
+    },
+    {
+      "file": "403-dead-exact-port-443-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 dead-exact: :443 early-return guard never passes; sink unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "404-dead-exact-trailing-slash-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 dead-exact: trailing-slash early-return guard never passes; sink unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "405-dead-exact-port-80-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 dead-exact: http :80 (default port) early-return guard never passes; sink unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "406-dead-exact-path-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 dead-exact: origin-with-path early-return guard never passes; sink unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "407-dead-exact-uppercase-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 dead-exact: uppercase-host early-return guard never passes; sink unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "408-dead-exact-userinfo-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 dead-exact: userinfo early-return guard never passes; sink unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "409-live-exact-nondefault-port-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 live control: :8443 is a non-default port, guard is live EXACT; sink guarded",
+      "correlations": 0
+    },
+    {
+      "file": "410-live-exact-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 live control: plain exact early-return guard stays EXACT; sink guarded",
+      "correlations": 0
+    },
+    {
+      "file": "411-dead-exact-switch-case.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 dead-exact, switch shape: :443 case literal can never match; sink in the case unguarded",
+      "correlations": 0
+    },
+    {
+      "file": "412-dead-exact-const-guard.js",
+      "pass": true,
+      "expectedListeners": 1,
+      "gotListeners": 1,
+      "expectedSenders": 0,
+      "gotSenders": 0,
+      "expectedStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "gotStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "expectedSenderOrigins": [],
+      "gotSenderOrigins": [],
+      "notes": "v18 dead-exact, const-resolved shape: TRUSTED resolves to a :443 literal; guard dead, sink unguarded",
+      "correlations": 0
     }
   ],
   "baseline": {
-    "passed": 200,
+    "passed": 1489,
     "listenerPrecision": 1,
     "originAccuracy": 1
   },

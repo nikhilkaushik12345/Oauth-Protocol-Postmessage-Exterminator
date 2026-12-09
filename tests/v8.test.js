@@ -225,16 +225,17 @@ test('v8 discovery: aliased, array and reassigned callbacks resolve (neighbours 
   assert.equal(assigned.originAnalyses[0].state, 'EXACT_ORIGIN_VALIDATION');
 });
 
-test('v8 fixtures: manifest holds 300 fixtures (200 -> 300) — updated by v9 to 339, by v10 to 366, by v11 to 374, by v12 to 1463, by v13 to 1477, by v14 to 1489', () => {
+test('v8 fixtures: manifest holds 300 fixtures (200 -> 300) — updated by v9 to 339, by v10 to 366, by v11 to 374, by v12 to 1463, by v13 to 1477, by v14 to 1489, by v18 to 1499', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
-  assert.equal(man.fixtures.length, 1489);
+  assert.equal(man.fixtures.length, 1499);
   // v12: version field updated with the release (same disclosed pattern
   // as the count updates in v8-v11 - the set grew, the test follows).
   // v13: 1463 + 14 hand-written pinning fixtures (377-390).
   // v14: 1477 + 12 scoped-taint fixtures (391-402) = 1489.
-  assert.equal(man.version, '14.0.0');
+  // v18: 1489 + 10 dead-exact pinning fixtures (403-412) = 1499.
+  assert.equal(man.version, '18.0.0');
   const ids = man.fixtures.map((f) => f.file || f.project);
-  assert.equal(new Set(ids).size, 1489, 'fixture ids must be unique');
+  assert.equal(new Set(ids).size, 1499, 'fixture ids must be unique');
 });
 
 test('v8 chained-map projects: benchmark counts for 201-206 hold (3/3, 3/3, 3/3, 3/3, 3/3, 2/2)', () => {

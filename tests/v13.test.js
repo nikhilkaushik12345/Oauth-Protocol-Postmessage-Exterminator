@@ -176,12 +176,12 @@ test('v13 ranker: the v12 error families close under fixture-held-out training �
   assert.equal(sched.features.sinkPresent, 0);
 });
 
-test('v13 manifest: 1477 fixtures at 13.0.0 (1463 + 14 pinning fixtures) — updated by v14 to 1489 at 14.0.0', () => {
+test('v13 manifest: 1477 fixtures at 13.0.0 (1463 + 14 pinning fixtures) — updated by v14 to 1489 at 14.0.0, by v18 to 1499 at 18.0.0', () => {
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures', 'manifest.json'), 'utf8'));
-  assert.equal(man.version, '14.0.0');
-  assert.equal(man.fixtures.length, 1489, `manifest total must be 1489, got ${man.fixtures.length}`);
+  assert.equal(man.version, '18.0.0');
+  assert.equal(man.fixtures.length, 1499, `manifest total must be 1499, got ${man.fixtures.length}`);
   const ids = man.fixtures.map((fx) => fx.file || fx.project);
-  assert.equal(new Set(ids).size, 1489, 'fixture ids must be unique');
+  assert.equal(new Set(ids).size, 1499, 'fixture ids must be unique');
   for (let i = 377; i <= 390; i++) {
     const fx = man.fixtures.find((x) => (x.file || '').startsWith(`${i}-`));
     assert.ok(fx, `fixture ${i} in manifest`);

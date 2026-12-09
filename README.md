@@ -2,6 +2,36 @@
 
 **Repository (decided 2026-12-08, not yet created on GitHub):** **OAuth Protocol PostMessage Exterminator** — slug `oauth-protocol-postmessage-exterminator`, owner `nikhilkaushik12345`, intended remote `https://github.com/nikhilkaushik12345/oauth-protocol-postmessage-exterminator`. No remote is configured yet and nothing has been pushed: GitHub App creation failed 403 (Resource not accessible by integration), so the user must create the empty repository at github.com/new first, then tell us — only then do we add the remote and push. See `docs/release.md`.
 
+**v18.0.0** — dead-exact guard refinement: an origin guard that compares
+against a literal no serialized origin can ever equal is now labelled
+`DEAD_EXACT_ORIGIN_VALIDATION`, not `EXACT` in form
+(`src/origin.js` `deadExactReason` — a WHATWG round-trip: parse the
+literal and compare against its serialized `.origin`; default ports
+`:443`/`:80`, trailing slash, path/query/fragment, userinfo and
+non-lowercase scheme/host all fail the round-trip, while a non-default
+port such as `:8443` and the opaque-origin value `null` stay live).
+A dead guard guards nothing: its sink is unlinked in both guard
+linkers (`src/origin.js` and `src/dataflow.js` control flow) and counts
+as weak receipt in taint (`src/taint.js`, `src/crosswindow.js`), so a
+tainted sink under a dead guard leaks and under a live guard stays a
+guarded-sink non-leak. Fixtures 169/170 relabelled (169's
+early-return sink was wrongly guarded before v18); 10 pinning fixtures
+403–412 cover each dead shape plus live controls, and the ranker gains
+a `hasDeadExact` feature (31 features). `scanDirectory` now aggregates
+`taint.nonLeaks` at scan level (v17 left-open — 28 in `fixtures/taint`,
+per-file counts sum to the scan total, serial and parallel agree).
+The v18 work also caught and fixed a real harness bug: the
+`senderToWildcard` mutation replaced the guard's origin instead of the
+sender's, so its `WILDCARD` label never matched its content; the
+transform now targets the postMessage call and the test asserts sender
+origins. Rank re-measured on the new corpus: embedding hand-written
+LOO 0.853 (227/266), full corpus 0.874 (1183/1354); `rank:report`
+18.0.0, main NB seeded 0.986, raw NB 0.954, ECE 0.016, feedback
++0.002 (1417/1421 → 1420/1421), 9 errors in 3 families (the 4 new ones
+are the rare new `DEAD_EXACT` class mispredicted by the NB — the
+deterministic analyser is the authority and is 1499/1499). See
+`PHASE_REPORT.md` for the v18 section.
+
 **v17.0.0** — the MiniLM embedding ranker is now the DEFAULT ranker
 (user-approved 2026-12-08; was opt-in since v12). Xenova/all-MiniLM-L6-v2,
 cosine 3-NN over raw source text, re-measured fresh on the current corpus

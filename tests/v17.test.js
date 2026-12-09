@@ -233,25 +233,25 @@ test('v17 default ranker: dispatcher uses the embedding ranker by default when p
   for (const r of results) assert.ok(r.similarity >= -1.000001 && r.similarity <= 1.000001, `cosine similarity in [-1, 1] (float epsilon allowed): ${r.similarity}`);
 });
 
-test('v17 default ranker: committed embedding record pins the fresh v17 re-measurement', () => {
+test('v17 default ranker: committed embedding record pins the fresh v17 re-measurement — updated by v18 to the fresh v18 re-measurement', () => {
   const record = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'rank', 'embedding-v12.json'), 'utf8'));
-  // Filename is historical (v12); contents are the fresh v17 run:
+  // Filename is historical (v12); contents are the fresh v18 run:
   // npm run rank:embedding + npm run rank:embedding -- --generated.
-  assert.equal(record.handwritten.entries, 256);
-  assert.equal(record.handwritten.looCorrect, '219/256');
-  assert.equal(record.handwritten.heldOutCorrect, '45/52');
-  assert.ok(Math.abs(record.handwritten.cvMean - 0.859) < 0.005, `hand-written CV ${record.handwritten.cvMean}`);
-  assert.equal(record.fullCorpus.entries, 1344);
-  assert.equal(record.fullCorpus.looCorrect, '1175/1344');
-  assert.equal(record.fullCorpus.heldOutCorrect, '248/269');
-  assert.ok(Math.abs(record.fullCorpus.cvMean - 0.911) < 0.005, `full-corpus CV ${record.fullCorpus.cvMean}`);
+  assert.equal(record.handwritten.entries, 266);
+  assert.equal(record.handwritten.looCorrect, '227/266');
+  assert.equal(record.handwritten.heldOutCorrect, '47/54');
+  assert.ok(Math.abs(record.handwritten.cvMean - 0.857) < 0.005, `hand-written CV ${record.handwritten.cvMean}`);
+  assert.equal(record.fullCorpus.entries, 1354);
+  assert.equal(record.fullCorpus.looCorrect, '1183/1354');
+  assert.equal(record.fullCorpus.heldOutCorrect, '249/271');
+  assert.ok(Math.abs(record.fullCorpus.cvMean - 0.910) < 0.005, `full-corpus CV ${record.fullCorpus.cvMean}`);
   for (const subset of [record.handwritten, record.fullCorpus]) {
     assert.equal(subset.model, 'Xenova/all-MiniLM-L6-v2');
     assert.ok(subset.note.startsWith('HYPOTHESIS_ONLY'), 'ranker stays hypothesis-only');
   }
   const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'rank', 'report.json'), 'utf8'));
-  assert.equal(report.version, '17.0.0');
+  assert.equal(report.version, '18.0.0');
   assert.equal(report.largerModelDecision.embeddingAdopted, true, 'report records the v17 adoption');
-  assert.equal(report.largerModelDecision.embeddingDefault.handwritten.looCorrect, '219/256');
-  assert.equal(report.largerModelDecision.embeddingDefault.fullCorpus.looCorrect, '1175/1344');
+  assert.equal(report.largerModelDecision.embeddingDefault.handwritten.looCorrect, '227/266');
+  assert.equal(report.largerModelDecision.embeddingDefault.fullCorpus.looCorrect, '1183/1354');
 });

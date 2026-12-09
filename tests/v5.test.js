@@ -52,9 +52,14 @@ test('v5: origin.indexOf(prefix) === 0 is PARTIAL, not EXACT', () => {
   assert.equal(fixture('173-origin-startswith-partial.js').originAnalyses[0].state, 'PARTIAL_VALIDATION');
 });
 
-test('v5: trailing-slash / :443 exact comparisons are EXACT in form (limitation documented)', () => {
-  assert.equal(fixture('169-allowlist-trailing-slash.js').originAnalyses[0].state, 'EXACT_ORIGIN_VALIDATION');
-  assert.equal(fixture('170-allowlist-port-confusion.js').originAnalyses[0].state, 'EXACT_ORIGIN_VALIDATION');
+test('v5: trailing-slash / :443 exact comparisons are DEAD_EXACT (v18 — the check never passes; updated from the v5 EXACT-in-form pin, which documented this as a limitation)', () => {
+  assert.equal(fixture('169-allowlist-trailing-slash.js').originAnalyses[0].state, 'DEAD_EXACT_ORIGIN_VALIDATION');
+  assert.equal(fixture('170-allowlist-port-confusion.js').originAnalyses[0].state, 'DEAD_EXACT_ORIGIN_VALIDATION');
+  // The dead guard guards nothing: 169's early-return sink was wrongly
+  // linked before v18 and is now unguarded in both linkers.
+  const r169 = fixture('169-allowlist-trailing-slash.js');
+  assert.equal(r169.originAnalyses[0].operations[0].validationLinked, false);
+  assert.equal(r169.dataflows[0].controlFlow.operations[0].validationLinked, false);
 });
 
 test('v5: JSON / URL dataflow hops reach sinks', () => {

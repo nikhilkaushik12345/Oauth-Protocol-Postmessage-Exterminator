@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-08T18:02:17.338Z",
+  "generatedAt": "2026-12-09T07:16:01.288Z",
   "analysisVersion": "2.0.0",
   "benchmark": {
-    "fixtures": 1489,
-    "passed": 1489,
+    "fixtures": 1499,
+    "passed": 1499,
     "failed": [],
     "listener": {
-      "tp": 1426,
+      "tp": 1436,
       "fp": 0,
       "fn": 0,
       "precision": 1,
@@ -20,7 +20,7 @@
       "recall": 1
     },
     "originClassificationAccuracy": 1,
-    "originResolutionRate": 0.9985974754558204,
+    "originResolutionRate": 0.9986072423398329,
     "promotion": "NO_REGRESSION"
   },
   "perStateAccuracy": [
@@ -28,6 +28,11 @@
       "state": "UNKNOWN",
       "accuracy": 1,
       "total": 2
+    },
+    {
+      "state": "DEAD_EXACT_ORIGIN_VALIDATION",
+      "accuracy": 1,
+      "total": 10
     },
     {
       "state": "ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED",

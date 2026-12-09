@@ -82,9 +82,14 @@ function aggregate({ target, analyses, importGraph, externalScripts, gate, confi
   const originStateDistribution = {};
   const taintLeaks = [];
   const taintSources = [];
+  // v18: the scan-level summary aggregated taintLeaks but not
+  // taint.nonLeaks, so a guarded sink was visible in per-file output
+  // but not in the scan totals. Non-leaks are aggregated here exactly
+  // like leaks (per-file count + scan-level list + totals).
+  const taintNonLeaks = [];
   const exchanges = [];
   const sessionCookies = [];
-  const taintTotals = { sources: 0, hops: 0, sinks: 0, leaks: 0, sanitisers: 0 };
+  const taintTotals = { sources: 0, hops: 0, sinks: 0, leaks: 0, nonLeaks: 0, sanitisers: 0 };
   for (const a of analyses) {
     const r = a.result;
     perFile.push({
@@ -94,6 +99,7 @@ function aggregate({ target, analyses, importGraph, externalScripts, gate, confi
       deobfuscated: Boolean(a.deobfuscated),
       taintSources: (r.taint && r.taint.summary.sources) || 0,
       taintLeaks: (r.taint && r.taint.summary.leaks) || 0,
+      taintNonLeaks: (r.taint && (r.taint.nonLeaks || []).length) || 0,
       taintSanitisers: (r.taint && r.taint.summary.sanitisers) || 0,
     });
     if (r.taint) {
@@ -101,8 +107,10 @@ function aggregate({ target, analyses, importGraph, externalScripts, gate, confi
       taintTotals.hops += r.taint.summary.hops || 0;
       taintTotals.sinks += r.taint.summary.sinks || 0;
       taintTotals.leaks += r.taint.summary.leaks || 0;
+      taintTotals.nonLeaks += (r.taint.nonLeaks || []).length;
       taintTotals.sanitisers += r.taint.summary.sanitisers || 0;
       for (const l of r.taint.leaks || []) taintLeaks.push({ ...l, file: a.file });
+      for (const nl of r.taint.nonLeaks || []) taintNonLeaks.push({ ...nl, file: a.file });
       for (const s of r.taint.sources || []) taintSources.push({ ...s, file: a.file });
     }
     // v10: token exchanges + session-cookie flags per file (additive).
@@ -177,13 +185,14 @@ function aggregate({ target, analyses, importGraph, externalScripts, gate, confi
       taintSources: taintTotals.sources,
       taintSinks: taintTotals.sinks,
       taintLeaks: taintTotals.leaks,
+      taintNonLeaks: taintTotals.nonLeaks,
       taintSanitisers: taintTotals.sanitisers,
       exchanges: exchanges.length,
       sessionCookies: sessionCookies.length,
     },
     originStateDistribution,
     listeners, senders, originAnalyses, dataflows, callbackPages,
-    taint: taintTotals, taintLeaks, taintSources, taintReviewQueue,
+    taint: taintTotals, taintLeaks, taintSources, taintNonLeaks, taintReviewQueue,
     exchanges, sessionCookies,
     configValues: [...configValues.entries()].map(([name, v]) => ({ name, value: v.value, file: v.file, kind: v.kind })),
     importGraph, externalScripts, parseFailures,
@@ -502,7 +511,7 @@ function formatScanSummary(r) {
   lines.push(`  origin states: ${Object.entries(r.originStateDistribution).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'}`);
   lines.push(`  import edges: ${r.totals.importEdges} (static + dynamic import())`);
   lines.push(`  correlations: ${r.totals.correlations}  unresolved senders: ${r.totals.unresolvedSenders}  parse failures: ${r.totals.parseFailures}`);
-  lines.push(`  taint: sources=${r.totals.taintSources} sinks=${r.totals.taintSinks} leaks=${r.totals.taintLeaks} sanitisers=${r.totals.taintSanitisers || 0}`);
+  lines.push(`  taint: sources=${r.totals.taintSources} sinks=${r.totals.taintSinks} leaks=${r.totals.taintLeaks} non-leaks=${r.totals.taintNonLeaks || 0} sanitisers=${r.totals.taintSanitisers || 0}`);
   if (r.taintAttribution) {
     const a = r.taintAttribution;
     lines.push(`  taint attribution (v15 — source-mapped origin): app=${a.app} library=${a.library} unknown-origin=${a.unknown} (library leaks are framework-internal sinks, reported distinctly — see the [library] tags below)`);

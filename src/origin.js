@@ -3,10 +3,54 @@
 // States (never reduced to safe/unsafe):
 // EXACT_ORIGIN_VALIDATION, ALLOWLIST_VALIDATION, URL_COMPONENT_VALIDATION,
 // HOSTNAME_ONLY_VALIDATION, REGEX_VALIDATION, INDIRECT_VALIDATION,
-// PARTIAL_VALIDATION, ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED,
+// PARTIAL_VALIDATION, DEAD_EXACT_ORIGIN_VALIDATION (v18 — an exact
+// comparison against a literal no serialized origin can ever equal:
+// default port :443/:80, trailing slash, path/query/fragment, userinfo,
+// non-lowercase scheme/host; the check never passes, so it guards
+// nothing), ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED,
 // NO_ORIGIN_ACCESS_OBSERVED, UNKNOWN, PARTIALLY_RESOLVED, NOT_ANALYZED
 const { locOf, snippetOf } = require('./parser');
 const { exprStr } = require('./discovery');
+
+// v18 — dead-exact detection. A serialized origin (what event.origin
+// holds, and what any real origin compares equal to) is
+// scheme + '://' + host, with the default port elided and nothing
+// after the host: no trailing slash, no path, query, or fragment, no
+// userinfo, lowercase scheme and host. An exact comparison against a
+// literal that can never equal a serialized origin is dead: the check
+// never passes in reality, so a sink it appears to guard is unguarded
+// (fixture 169's trailing-slash early-return guard wrongly guarded its
+// sink before v18). Detection is a WHATWG round-trip: parse the
+// literal with the URL parser and compare against its serialized
+// `.origin`. Anything that does not survive the round-trip is dead —
+// the rule is sound by construction, because event.origin IS a
+// serialized origin. Returns a human-readable reason, or null when the
+// literal is a live origin value. Deliberately conservative: a literal
+// that parses and round-trips exactly (including a non-default port
+// such as :8443) is live, and the opaque-origin value 'null' is live
+// (opaque-origin senders really do report 'null').
+function deadExactReason(value) {
+  if (typeof value !== 'string') return null;
+  if (value === 'null') return null;
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return 'not a valid absolute URL — no serialized origin can equal it';
+  }
+  const ser = parsed.origin;
+  if (ser === 'null') return `serializes to the opaque origin 'null', not to '${value}'`;
+  if (ser === value) return null;
+  if (/^https?:\/\/[^/]*:(443|80)(?=[/?#]|$)/.test(value) &&
+      ((parsed.protocol === 'https:' && value.includes(':443')) || (parsed.protocol === 'http:' && value.includes(':80')))) {
+    return `default port is elided from serialized origins (serializes to '${ser}')`;
+  }
+  if (value.endsWith('/') && value.slice(0, -1) === ser) return `origins never carry a trailing slash (serializes to '${ser}')`;
+  if (parsed.username || parsed.password) return `origins never include userinfo (serializes to '${ser}')`;
+  if (parsed.pathname !== '/' || parsed.search || parsed.hash) return `origins never include a path, query, or fragment (serializes to '${ser}')`;
+  if (value.toLowerCase() === ser) return `origin scheme/host serialize lowercase (serializes to '${ser}')`;
+  return `never equals a serialized origin (serializes to '${ser}')`;
+}
 
 function walk(node, fn, parent = null) {
   if (!node || typeof node.type !== 'string') return;
@@ -258,7 +302,20 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
         else if (isHostnameOnly) kind = 'HOSTNAME_ONLY_VALIDATION';
         else if (/new URL/.test(otherStr) || /\.origin$/.test(otherStr)) kind = 'URL_COMPONENT_VALIDATION';
         else if (other.type === 'StringLiteral' || typeof resolvedOther === 'string') kind = 'EXACT_ORIGIN_VALIDATION';
-        addValidation({ kind, expression: exprStr(n), operator: n.operator, checkedValue: otherStr, location: locOf(n), snippet: snippetOf(content, n, 250) });
+        // v18: dead-exact — an exact comparison against a literal no
+        // serialized origin can equal (default port, trailing slash,
+        // path, userinfo, case) never passes in reality. It is labelled
+        // DEAD_EXACT_ORIGIN_VALIDATION, not EXACT, and (via
+        // liveValidations in the linking section below) guards nothing.
+        // Only a resolved literal is checked: a live value such as
+        // window.location.origin has no literal to test and stays EXACT.
+        let deadReason = null;
+        if (kind === 'EXACT_ORIGIN_VALIDATION') {
+          const checkedLiteral = other.type === 'StringLiteral' ? other.value : (typeof resolvedOther === 'string' ? resolvedOther : null);
+          if (checkedLiteral !== null) deadReason = deadExactReason(checkedLiteral);
+          if (deadReason) kind = 'DEAD_EXACT_ORIGIN_VALIDATION';
+        }
+        addValidation({ kind, expression: exprStr(n), operator: n.operator, checkedValue: otherStr, location: locOf(n), snippet: snippetOf(content, n, 250), ...(deadReason ? { deadExact: true, deadReason } : {}) });
       }
     }
     // --- call-based validation ---
@@ -342,7 +399,11 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
     if (n.type === 'SwitchStatement' && isOrigin(n.discriminant)) {
       for (const c of n.cases || []) {
         if (c.test && c.test.type === 'StringLiteral' && /^https?:\/\//.test(c.test.value)) {
-          addValidation({ kind: 'EXACT_ORIGIN_VALIDATION', expression: `switch(${exprStr(n.discriminant)}) case '${c.test.value}'`, operator: 'switch-case', checkedValue: c.test.value, location: locOf(n), snippet: snippetOf(content, n, 250) });
+          // v18: a dead-exact case literal (default port, trailing slash,
+          // ...) can never match a serialized origin — the case is dead,
+          // not an exact validation (see deadExactReason).
+          const deadReason = deadExactReason(c.test.value);
+          addValidation({ kind: deadReason ? 'DEAD_EXACT_ORIGIN_VALIDATION' : 'EXACT_ORIGIN_VALIDATION', expression: `switch(${exprStr(n.discriminant)}) case '${c.test.value}'`, operator: 'switch-case', checkedValue: c.test.value, location: locOf(n), snippet: snippetOf(content, n, 250), ...(deadReason ? { deadExact: true, deadReason } : {}) });
         }
       }
     }
@@ -365,6 +426,11 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
   }
 
   // --- validation-to-operation linking (v13) ---
+  // v18: dead-exact validations guard nothing. Guard linking, the
+  // polarity fallback, and the switch guard all read liveValidations
+  // only; the dead records stay in `validations` (and in the state
+  // label) so the dead check is inspectable, never silently dropped.
+  const liveValidations = validations.filter((v) => v.kind !== 'DEAD_EXACT_ORIGIN_VALIDATION');
   const operations = [];
   const sinks = listener.sinks || [];
   // Position helpers: sinks carry line/col locations; guard ranges are
@@ -426,9 +492,11 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
     // Validation calls: regex.test(origin), set.has(origin),
     // origin.startsWith(...), origin.match(...), helper(origin) — all
     // positive checks. A recorded validation expression inside the test
-    // is the same fact; its operator carries the sign.
+    // is the same fact; its operator carries the sign. Dead-exact
+    // validations are excluded (liveValidations): a dead check's
+    // polarity is real but its guard never fires, so it must not link.
     const testStr = exprStr(node);
-    const hit = validations.find((v) => v.expression && testStr.includes(v.expression.slice(0, 40)));
+    const hit = liveValidations.find((v) => v.expression && testStr.includes(v.expression.slice(0, 40)));
     if (hit) return (hit.operator === '!==' || hit.operator === '!=') ? -1 : 1;
     return 0;
   };
@@ -480,7 +548,7 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
     if (node.operator === '!==' || node.operator === '!=') return litSide.value ? -p : p;
     return null;
   };
-  const switchValidation = validations.find((v) => v.operator === 'switch-case');
+  const switchValidation = liveValidations.find((v) => v.operator === 'switch-case');
   const guards = [];
   walk(fnNode, (n) => {
     if (n.type === 'IfStatement') {
@@ -501,7 +569,9 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
       const cases = [];
       let prevGuarded = true; let prevFallsThrough = false;
       for (const c of n.cases || []) {
-        const isGuardedCase = Boolean(c.test && c.test.type === 'StringLiteral' && /^https?:\/\//.test(c.test.value));
+        // v18: a dead-exact case literal can never match a serialized
+        // origin, so its case guards nothing.
+        const isGuardedCase = Boolean(c.test && c.test.type === 'StringLiteral' && /^https?:\/\//.test(c.test.value) && !deadExactReason(c.test.value));
         const guarded = isGuardedCase && (cases.length === 0 || !prevFallsThrough || prevGuarded);
         const fallsThrough = !(c.consequent || []).some((s) => s.type === 'BreakStatement' || s.type === 'ReturnStatement' || s.type === 'ThrowStatement' || s.type === 'ContinueStatement');
         cases.push({ range: c.loc ? { start: c.loc.start, end: c.loc.end } : null, guarded });
@@ -530,13 +600,13 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
         if (g.kind === 'if') {
           // sink inside the consequent of a positive guard, or inside
           // the alternate of a negative guard
-          if (g.polarity === 1 && g.consequent && g.consequent.loc && posInRange(pos, g.consequent.loc)) { guardedBy = validations[0]; guardKind = 'inside-validated-branch'; break; }
-          if (g.polarity === -1 && g.alternate && g.alternate.loc && posInRange(pos, g.alternate.loc)) { guardedBy = validations[0]; guardKind = 'inside-validated-branch'; break; }
+          if (g.polarity === 1 && g.consequent && g.consequent.loc && posInRange(pos, g.consequent.loc)) { guardedBy = liveValidations[0]; guardKind = 'inside-validated-branch'; break; }
+          if (g.polarity === -1 && g.alternate && g.alternate.loc && posInRange(pos, g.alternate.loc)) { guardedBy = liveValidations[0]; guardKind = 'inside-validated-branch'; break; }
           // sink after a return/throw guard whose test-false implies validated.
           // The comparison is >=, not >: Babel loc.end is exclusive, so a
           // minified `return;window...` sink starts exactly at the guard's
           // end column (fixture 182's bundle missed the link with strict >).
-          if (g.polarity === -1 && g.isReturnGuard && g.consequent && g.consequent.loc && !posBefore(pos, g.consequent.loc.end)) { guardedBy = validations[0]; guardKind = 'after-early-return-guard'; break; }
+          if (g.polarity === -1 && g.isReturnGuard && g.consequent && g.consequent.loc && !posBefore(pos, g.consequent.loc.end)) { guardedBy = liveValidations[0]; guardKind = 'after-early-return-guard'; break; }
         } else if (g.kind === 'switch') {
           if (!switchValidation) continue;
           for (const c of g.cases) {
@@ -547,17 +617,17 @@ function analyseOrigin({ listener, content, moduleContext = null }) {
           }
           if (guardedBy) break;
         } else if (g.kind === 'and') {
-          if (g.right && g.right.loc && posInRange(pos, g.right.loc)) { guardedBy = validations[0]; guardKind = 'inside-logical-and-guard'; break; }
+          if (g.right && g.right.loc && posInRange(pos, g.right.loc)) { guardedBy = liveValidations[0]; guardKind = 'inside-logical-and-guard'; break; }
         } else if (g.kind === 'ternary') {
-          if (g.polarity === 1 && g.consequent && g.consequent.loc && posInRange(pos, g.consequent.loc)) { guardedBy = validations[0]; guardKind = 'inside-ternary-consequent'; break; }
-          if (g.polarity === -1 && g.alternate && g.alternate.loc && posInRange(pos, g.alternate.loc)) { guardedBy = validations[0]; guardKind = 'inside-ternary-alternate'; break; }
+          if (g.polarity === 1 && g.consequent && g.consequent.loc && posInRange(pos, g.consequent.loc)) { guardedBy = liveValidations[0]; guardKind = 'inside-ternary-consequent'; break; }
+          if (g.polarity === -1 && g.alternate && g.alternate.loc && posInRange(pos, g.alternate.loc)) { guardedBy = liveValidations[0]; guardKind = 'inside-ternary-alternate'; break; }
         }
       }
     }
     operations.push({ ...s, guardedBy: guardedBy ? guardedBy.kind : null, guardKind, validationLinked: Boolean(guardedBy) });
   }
 
-  const priority = ['EXACT_ORIGIN_VALIDATION', 'ALLOWLIST_VALIDATION', 'URL_COMPONENT_VALIDATION', 'REGEX_VALIDATION', 'HOSTNAME_ONLY_VALIDATION', 'INDIRECT_VALIDATION', 'PARTIAL_VALIDATION'];
+  const priority = ['EXACT_ORIGIN_VALIDATION', 'ALLOWLIST_VALIDATION', 'URL_COMPONENT_VALIDATION', 'REGEX_VALIDATION', 'HOSTNAME_ONLY_VALIDATION', 'INDIRECT_VALIDATION', 'PARTIAL_VALIDATION', 'DEAD_EXACT_ORIGIN_VALIDATION'];
   let state = 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED';
   if (validations.length === 0) state = 'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED';
   else {
@@ -651,4 +721,4 @@ function analyseDataflow({ listener, content, moduleContext = null }) {
   }
   return { chain, dataVars: [...dataVars], resolution: chain.length ? 'PARTIALLY_RESOLVED' : 'NOT_OBSERVED', note: 'intra-callback + one helper-call hop; deeper interprocedural flow is PARTIALLY_RESOLVED unless the helper body was analysed by project.js' };
 }
-module.exports = { analyseOrigin, analyseDataflow };
+module.exports = { analyseOrigin, analyseDataflow, deadExactReason };

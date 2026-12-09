@@ -20,6 +20,10 @@ const FEATURE_NAMES = [
   // NO_ORIGIN_ACCESS_OBSERVED listener has a resolved callback that
   // simply never reads origin — the two are different AST facts).
   'busInheritedValidation', 'callbackResolved',
+  // v18: a dead-exact validation is a distinct deterministic AST fact —
+  // without it the classifier cannot tell a dead guard from no
+  // validation at all (both have hasExact=0 with an origin read).
+  'hasDeadExact',
 ];
 
 function featuresForListener({ listener, originAnalysis, dataflow, isMinified = false, callbackPage = null, dynamicImports = [] }) {
@@ -64,6 +68,8 @@ function featuresForListener({ listener, originAnalysis, dataflow, isMinified = 
   // v12 features.
   f.busInheritedValidation = (originAnalysis.inheritedValidations || []).length > 0 ? 1 : 0;
   f.callbackResolved = listener.callback && listener.callback.resolution && listener.callback.resolution !== 'UNKNOWN' ? 1 : 0;
+  // v18: dead-exact validation present (kind DEAD_EXACT_ORIGIN_VALIDATION).
+  f.hasDeadExact = vals.has('DEAD_EXACT_ORIGIN_VALIDATION') ? 1 : 0;
   return f;
 }
 

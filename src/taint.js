@@ -89,11 +89,15 @@ function isTaintKey(key) { return TAINT_KEY_SET.has(key); }
 // Origin states that count as WEAK validation at receipt. EXACT /
 // ALLOWLIST / URL_COMPONENT / anchored-REGEX are guarded; INDIRECT
 // (helper) is unconfirmed, not weak — recorded, not leaked.
+// v18: DEAD_EXACT_ORIGIN_VALIDATION is weak — the check never passes,
+// so the receipt is effectively unguarded (a dead guard must not
+// suppress a receipt leak or a guarded-sink non-leak).
 const WEAK_RECEIPT_STATES = new Set([
   'NO_ORIGIN_ACCESS_OBSERVED',
   'ORIGIN_ACCESSED_NO_VALIDATION_ESTABLISHED',
   'PARTIAL_VALIDATION',
   'HOSTNAME_ONLY_VALIDATION',
+  'DEAD_EXACT_ORIGIN_VALIDATION',
 ]);
 
 function isWeakReceipt(originAnalysis) {

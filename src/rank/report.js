@@ -197,7 +197,7 @@ function runRankReport({ writeJson = true } = {}) {
   // written by `node src/index.js rank:embedding` when provisioned.
   // v17: the embedding ranker is the DEFAULT ranker (user-approved),
   // so the record is read as `embeddingDefault` — the filename is
-  // historical (v12), the contents are the fresh v17 re-measurement.
+  // historical (v12), the contents are the fresh v18 re-measurement.
   // Absent means the default path was never run here; the default
   // ranker falls back to the deterministic-feature ranker.
   let embeddingDefault = null;
@@ -205,7 +205,7 @@ function runRankReport({ writeJson = true } = {}) {
   if (fs.existsSync(emb12Path)) embeddingDefault = JSON.parse(fs.readFileSync(emb12Path, 'utf8'));
 
   const report = {
-    version: '17.0.0',
+    version: '18.0.0',
     generatedAt: new Date().toISOString(),
     verdict: 'HYPOTHESIS_ONLY — every ranker below ranks hypotheses; none decides a finding and none overrides the deterministic verdict.',
     splits: { seeds: SEEDS, ratios: { train: 0.6, validation: 0.2, test: 0.2 }, rule: 'seeded stratified shuffle; a fixture never straddles splits; split is a pure function of (entries, seed, ratios)' },

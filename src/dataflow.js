@@ -252,6 +252,12 @@ function traceDataflow({ ast, listener, content, moduleContext = null, maxDepth 
 // the AST does not show.
 function analyseControlFlow({ fnNode, validations, sinks, content }) {
   if (!fnNode) return { guards: [], operations: (sinks || []).map((s) => ({ ...s, guardKind: 'unknown-callback', validationLinked: false })), resolution: 'UNKNOWN' };
+  // v18: dead-exact validations guard nothing — exclude them before any
+  // polarity or switch-case reasoning (same rule as origin.js
+  // liveValidations; the dead records stay in the caller's `validations`
+  // so the dead check remains inspectable there).
+  const { deadExactReason } = require('./origin');
+  const liveValidations = (validations || []).filter((v) => v.kind !== 'DEAD_EXACT_ORIGIN_VALIDATION');
   // v13: guard polarity, mirroring origin.js — a test's truth value only
   // implies "origin validated" for a POSITIVE check (origin === trusted,
   // allowlist.has, regex.test, ...). A NEGATIVE check (origin !== trusted)
@@ -290,7 +296,7 @@ function analyseControlFlow({ fnNode, validations, sinks, content }) {
       if (bl !== null) return bl;
     }
     const s = exprStr(node);
-    const hit = (validations || []).find((v) => v.expression && s.includes(v.expression.slice(0, 30)));
+    const hit = liveValidations.find((v) => v.expression && s.includes(v.expression.slice(0, 30)));
     if (hit) return (hit.operator === '!==' || hit.operator === '!=') ? -1 : 1;
     return 0;
   };
@@ -347,7 +353,7 @@ function analyseControlFlow({ fnNode, validations, sinks, content }) {
     if (block.type === 'BlockStatement') return block.body.some((s) => s.type === 'ReturnStatement' || s.type === 'ThrowStatement');
     return false;
   };
-  const switchValidation = (validations || []).find((v) => v.operator === 'switch-case');
+  const switchValidation = liveValidations.find((v) => v.operator === 'switch-case');
   walk(fnNode, (n) => {
     if (n.type === 'IfStatement') {
       const validated = hasValidationIn(n.test);
@@ -376,7 +382,9 @@ function analyseControlFlow({ fnNode, validations, sinks, content }) {
       const cases = [];
       let prevGuarded = true; let prevFallsThrough = false;
       for (const c of n.cases || []) {
-        const isGuardedCase = Boolean(c.test && c.test.type === 'StringLiteral' && /^https?:\/\//.test(c.test.value));
+        // v18: a dead-exact case literal can never match a serialized
+        // origin, so its case guards nothing.
+        const isGuardedCase = Boolean(c.test && c.test.type === 'StringLiteral' && /^https?:\/\//.test(c.test.value) && !deadExactReason(c.test.value));
         const guarded = isGuardedCase && (cases.length === 0 || !prevFallsThrough || prevGuarded);
         const fallsThrough = !(c.consequent || []).some((s) => s.type === 'BreakStatement' || s.type === 'ReturnStatement' || s.type === 'ThrowStatement' || s.type === 'ContinueStatement');
         cases.push({ range: c.loc ? { start: c.loc.start, end: c.loc.end } : null, guarded });

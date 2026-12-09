@@ -61,9 +61,16 @@ const TRANSFORMS = {
     }),
   },
   senderToWildcard: {
+    // v18 fix: String.replace replaces the FIRST occurrence, which is
+    // the guard's origin — the old code turned the guard into
+    // `event.origin !== '*'` (a dead-exact check: no serialized origin
+    // is ever '*') while leaving the sender STATIC, so the declared
+    // WILDCARD expectation never matched the content. The replace now
+    // targets the postMessage call itself; the guard stays live EXACT
+    // and the sender becomes WILDCARD, as declared.
     note: 'sender targetOrigin changed to *',
     apply: (c) => ({
-      content: c.replace(`'${ORIGIN}'`, `'*'`).replace(`"${ORIGIN}"`, `'*'`),
+      content: c.replace(`postMessage(event.data, '${ORIGIN}')`, `postMessage(event.data, '*')`),
       expectedState: 'EXACT_ORIGIN_VALIDATION', expectedSenders: 1, expectedSenderOrigins: ['WILDCARD'],
     }),
   },

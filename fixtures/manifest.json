@@ -1891,20 +1891,20 @@
       "listeners": 1,
       "senders": 0,
       "originStates": [
-        "EXACT_ORIGIN_VALIDATION"
+        "DEAD_EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [],
-      "notes": "Exact comparison with trailing slash \u2014 EXACT in form, never passes (limitation noted)"
+      "notes": "v18: DEAD_EXACT_ORIGIN_VALIDATION \u2014 exact comparison with trailing slash never passes; the early-return guard guarded its sink before v18 (wrongly) and no longer does. File header comment predates v18; fixture file left byte-identical (embedding-corpus precedent, v17)."
     },
     {
       "file": "170-allowlist-port-confusion.js",
       "listeners": 1,
       "senders": 0,
       "originStates": [
-        "EXACT_ORIGIN_VALIDATION"
+        "DEAD_EXACT_ORIGIN_VALIDATION"
       ],
       "senderTargetOrigins": [],
-      "notes": "Exact comparison incl. :443 \u2014 EXACT in form, never passes (limitation noted)"
+      "notes": "v18: DEAD_EXACT_ORIGIN_VALIDATION \u2014 exact comparison incl. :443 never passes. Sink was already unguarded (positive-return shape); only the state label changes. File header comment predates v18; fixture file left byte-identical (embedding-corpus precedent, v17)."
     },
     {
       "file": "171-subdomain-endswith.js",
@@ -16432,9 +16432,109 @@
         "UNKNOWN"
       ],
       "senders": 1
+    },
+    {
+      "file": "403-dead-exact-port-443-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 dead-exact: :443 early-return guard never passes; sink unguarded"
+    },
+    {
+      "file": "404-dead-exact-trailing-slash-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 dead-exact: trailing-slash early-return guard never passes; sink unguarded"
+    },
+    {
+      "file": "405-dead-exact-port-80-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 dead-exact: http :80 (default port) early-return guard never passes; sink unguarded"
+    },
+    {
+      "file": "406-dead-exact-path-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 dead-exact: origin-with-path early-return guard never passes; sink unguarded"
+    },
+    {
+      "file": "407-dead-exact-uppercase-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 dead-exact: uppercase-host early-return guard never passes; sink unguarded"
+    },
+    {
+      "file": "408-dead-exact-userinfo-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 dead-exact: userinfo early-return guard never passes; sink unguarded"
+    },
+    {
+      "file": "409-live-exact-nondefault-port-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 live control: :8443 is a non-default port, guard is live EXACT; sink guarded"
+    },
+    {
+      "file": "410-live-exact-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 live control: plain exact early-return guard stays EXACT; sink guarded"
+    },
+    {
+      "file": "411-dead-exact-switch-case.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 dead-exact, switch shape: :443 case literal can never match; sink in the case unguarded"
+    },
+    {
+      "file": "412-dead-exact-const-guard.js",
+      "listeners": 1,
+      "senders": 0,
+      "originStates": [
+        "DEAD_EXACT_ORIGIN_VALIDATION"
+      ],
+      "senderTargetOrigins": [],
+      "notes": "v18 dead-exact, const-resolved shape: TRUSTED resolves to a :443 literal; guard dead, sink unguarded"
     }
 
   ],
   "notes": "All fixtures are synthetic. No real tokens, codes, or credentials. Expected values are ground truth for the benchmark runner.",
-  "version": "14.0.0"
+  "version": "18.0.0"
 }
