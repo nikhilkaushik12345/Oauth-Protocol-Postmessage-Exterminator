@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-09T07:56:18.319Z",
+  "generatedAt": "2026-12-09T08:12:24.726Z",
   "fixtures": 14,
   "loginEntry": {
     "precision": 1,
@@ -50,7 +50,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 8817
+      "ms": 8787
     },
     {
       "fixture": "02-modal",
@@ -79,7 +79,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 10035
+      "ms": 9985
     },
     {
       "fixture": "03-shadow-dom",
@@ -108,7 +108,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 6740
+      "ms": 6700
     },
     {
       "fixture": "04-iframe",
@@ -137,7 +137,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 8585
+      "ms": 8730
     },
     {
       "fixture": "05-dropdown",
@@ -166,7 +166,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 12256
+      "ms": 12286
     },
     {
       "fixture": "06-icon-only",
@@ -195,7 +195,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 10562
+      "ms": 10657
     },
     {
       "fixture": "07-localized",
@@ -224,7 +224,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 8609
+      "ms": 8704
     },
     {
       "fixture": "08-js-injected",
@@ -253,7 +253,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 6850
+      "ms": 6661
     },
     {
       "fixture": "09-decoys",
@@ -282,7 +282,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 8793
+      "ms": 8705
     },
     {
       "fixture": "10-hamburger",
@@ -311,7 +311,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 9506
+      "ms": 9505
     },
     {
       "fixture": "11-tabbed",
@@ -340,7 +340,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 8697
+      "ms": 8602
     },
     {
       "fixture": "12-more-options",
@@ -369,7 +369,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 15089
+      "ms": 15174
     },
     {
       "fixture": "13-no-login",
@@ -398,7 +398,7 @@
       "surfaceViaMatches": null,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 1656
+      "ms": 1610
     },
     {
       "fixture": "14-routes",
@@ -427,7 +427,7 @@
       "surfaceViaMatches": true,
       "forbiddenLoginFound": [],
       "forbiddenSsoFound": [],
-      "ms": 4825
+      "ms": 4735
     }
   ]
 }
