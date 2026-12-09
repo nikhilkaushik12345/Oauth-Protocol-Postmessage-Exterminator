@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "note": "Hand labels. expectedLoginEntries match a FOUND login entry by normalised name + href suffix. expectedSso match a FOUND SSO button by provider. Fixture 14 has no homepage login link: the login surface must be found by route probing (PATHS), not by a link.",
+  "fixtures": [
+    {
+      "id": "01-basic-nav",
+      "dir": "01-basic-nav",
+      "description": "Nav \"Sign in\" link; login page with Google + GitHub buttons.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        },
+        {
+          "provider": "github"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "02-modal",
+      "dir": "02-modal",
+      "description": "\"Log in\" button opens a dialog with a password field and Google + Apple buttons.",
+      "expectedLoginEntries": [
+        {
+          "name": "Log in",
+          "hrefEndsWith": ""
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        },
+        {
+          "provider": "apple"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry-modal"
+    },
+    {
+      "id": "03-shadow-dom",
+      "dir": "03-shadow-dom",
+      "description": "Login link and SSO button each live in an open shadow root.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "04-iframe",
+      "dir": "04-iframe",
+      "description": "SSO buttons live in a same-origin iframe on the login page.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        },
+        {
+          "provider": "facebook"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "05-dropdown",
+      "dir": "05-dropdown",
+      "description": "Google button hidden behind a \"More options\" dropdown; GitHub visible.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        },
+        {
+          "provider": "github"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "06-icon-only",
+      "dir": "06-icon-only",
+      "description": "Icon-only provider buttons: aria-label, svg title, img alt.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        },
+        {
+          "provider": "github"
+        },
+        {
+          "provider": "apple"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "07-localized",
+      "dir": "07-localized",
+      "description": "Spanish nav \"Iniciar sesión\"; Spanish Google + German GitHub labels.",
+      "expectedLoginEntries": [
+        {
+          "name": "Iniciar sesión",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        },
+        {
+          "provider": "github"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "08-js-injected",
+      "dir": "08-js-injected",
+      "description": "Login link and Google button injected by JS after an 800 ms delay.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "09-decoys",
+      "dir": "09-decoys",
+      "description": "Decoys: nav \"Sign in\" goes to /pricing; footer \"Google\"/\"Facebook\" text is not a button. The real login link is in the footer.",
+      "expectedLoginEntries": [
+        {
+          "name": "Log in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "forbiddenLoginNames": [
+        "Sign in"
+      ],
+      "forbiddenSsoProviders": [
+        "facebook"
+      ]
+    },
+    {
+      "id": "10-hamburger",
+      "dir": "10-hamburger",
+      "description": "Login link hidden behind a hamburger menu button.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "11-tabbed",
+      "dir": "11-tabbed",
+      "description": "Login/signup tabs; SSO under the Log in tab.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        },
+        {
+          "provider": "microsoft"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "12-more-options",
+      "dir": "12-more-options",
+      "description": "SSO behind \"More options\": SAML/SSO button + email magic-link button.",
+      "expectedLoginEntries": [
+        {
+          "name": "Sign in",
+          "hrefEndsWith": "/login.html"
+        }
+      ],
+      "expectedSso": [
+        {
+          "provider": "google"
+        },
+        {
+          "provider": "saml"
+        },
+        {
+          "provider": "magiclink"
+        }
+      ],
+      "expectedLoginSurfaceVia": "clicked-login-entry"
+    },
+    {
+      "id": "13-no-login",
+      "dir": "13-no-login",
+      "description": "Negative control: no login anywhere; \"Sign up\" is registration, not login.",
+      "expectedLoginEntries": [],
+      "expectedSso": [],
+      "expectedLoginVerdict": "UNKNOWN",
+      "expectedSsoVerdict": "UNKNOWN"
+    },
+    {
+      "id": "14-routes",
+      "dir": "14-routes",
+      "description": "No login link on the homepage; /login exists and is listed in sitemap.xml. Surface must come from route probing.",
+      "expectedLoginEntries": [],
+      "expectedSso": [
+        {
+          "provider": "google"
+        }
+      ],
+      "expectedLoginSurfaceVia": "route-PATHS"
+    }
+  ]
+}

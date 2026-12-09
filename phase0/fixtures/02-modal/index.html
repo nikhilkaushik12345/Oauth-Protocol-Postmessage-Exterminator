@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Modal Co</title></head><body>
+<header><button id="loginBtn">Log in</button></header><main><h1>Modal Co</h1></main>
+<div id="dlg" role="dialog" aria-modal="true" hidden>
+<h2>Log in</h2><form><label>Password <input type="password" name="password"></label></form>
+<p>or</p><a class="sso" href="/oauth/google">Continue with Google</a> <a href="/oauth/apple">Sign in with Apple</a></div>
+<script>document.getElementById('loginBtn').addEventListener('click', () => { document.getElementById('dlg').hidden = false; });</script>
+</body></html>

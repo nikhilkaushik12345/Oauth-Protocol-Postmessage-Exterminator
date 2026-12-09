@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Login</title></head><body>
+<h1>Log in</h1><form><label>Email <input type="email" name="email"></label>
+<label>Password <input type="password" name="password"></label>
+<button type="submit">Log in</button></form><p>or continue with</p><button data-provider="github" onclick="location.href='/oauth/github'">Continue with GitHub</button> <button id="moreBtn">More options</button>
+<div id="more" hidden><a class="sso" href="/oauth/google">Continue with Google</a></div>
+<script>document.getElementById('moreBtn').addEventListener('click', () => { document.getElementById('more').hidden = false; });</script></body></html>

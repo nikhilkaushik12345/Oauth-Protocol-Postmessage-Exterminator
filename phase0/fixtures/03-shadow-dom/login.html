@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Login</title></head><body>
+<h1>Log in</h1><form><label>Password <input type="password"></label></form>
+<div id="ssoHost"></div>
+<script>
+const host = document.getElementById('ssoHost');
+const root = host.attachShadow({ mode: 'open' });
+root.innerHTML = '<button onclick="location.href=\'/oauth/google\'">Continue with Google</button>';
+</script></body></html>

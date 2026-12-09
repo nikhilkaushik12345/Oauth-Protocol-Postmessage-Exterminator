@@ -1,0 +1,433 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-09T07:56:18.319Z",
+  "fixtures": 14,
+  "loginEntry": {
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "tp": 12,
+    "fp": 0,
+    "fn": 0,
+    "expected": 12,
+    "predicted": 12
+  },
+  "ssoButton": {
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "tp": 23,
+    "fp": 0,
+    "fn": 0,
+    "expected": 23,
+    "predicted": 23
+  },
+  "perFixture": [
+    {
+      "fixture": "01-basic-nav",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 8817
+    },
+    {
+      "fixture": "02-modal",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-modal",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry-modal",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 10035
+    },
+    {
+      "fixture": "03-shadow-dom",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 6740
+    },
+    {
+      "fixture": "04-iframe",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 8585
+    },
+    {
+      "fixture": "05-dropdown",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 12256
+    },
+    {
+      "fixture": "06-icon-only",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 10562
+    },
+    {
+      "fixture": "07-localized",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 8609
+    },
+    {
+      "fixture": "08-js-injected",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 6850
+    },
+    {
+      "fixture": "09-decoys",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 8793
+    },
+    {
+      "fixture": "10-hamburger",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 9506
+    },
+    {
+      "fixture": "11-tabbed",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 8697
+    },
+    {
+      "fixture": "12-more-options",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "FOUND",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "clicked-login-entry-navigated",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "clicked-login-entry",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 15089
+    },
+    {
+      "fixture": "13-no-login",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "UNKNOWN",
+      "ssoVerdict": "UNKNOWN",
+      "surfaceVia": null,
+      "expectedLoginVerdict": "UNKNOWN",
+      "expectedSsoVerdict": "UNKNOWN",
+      "expectedLoginSurfaceVia": null,
+      "surfaceViaMatches": null,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 1656
+    },
+    {
+      "fixture": "14-routes",
+      "login": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "sso": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "loginVerdict": "UNKNOWN",
+      "ssoVerdict": "FOUND",
+      "surfaceVia": "route-PATHS",
+      "expectedLoginVerdict": null,
+      "expectedSsoVerdict": null,
+      "expectedLoginSurfaceVia": "route-PATHS",
+      "surfaceViaMatches": true,
+      "forbiddenLoginFound": [],
+      "forbiddenSsoFound": [],
+      "ms": 4825
+    }
+  ]
+}
